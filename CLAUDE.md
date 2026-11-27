@@ -26,7 +26,7 @@ throwaway account. Register over HTTP, promote it with SQL when an admin is need
 afterwards:
 
 ```sh
-MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu --cd /mnt/c/Users/jacek/Desktop/boring-forum -- \
+MSYS_NO_PATHCONV=1 wsl.exe -d Debian --cd /mnt/c/Users/jacek/Desktop/boring-forum -- \
   docker compose -f deploy/compose.yml exec -T db psql -U forum -d forum -c \
   "UPDATE users SET primary_group_id = 4 WHERE username_lower = 'qa_tmp_admin'"   # 2 to demote
 ```

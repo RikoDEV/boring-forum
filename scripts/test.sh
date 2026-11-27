@@ -5,7 +5,7 @@
 #   scripts/test.sh --unit          cargo test
 #   scripts/test.sh --all           cargo test, then end-to-end
 # Set BF_TEST_DOCKER to change how Docker is called, for example through WSL:
-#   BF_TEST_DOCKER="env MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu --cd /mnt/c/path/to/repo -- docker"
+#   BF_TEST_DOCKER="env MSYS_NO_PATHCONV=1 wsl.exe -d Debian --cd /mnt/c/path/to/repo -- docker"
 cd "$(dirname "$0")/.."
 D=${BF_TEST_DOCKER:-docker}
 # `npm ci` installs exactly the committed lockfile and never rewrites it, so a test run cannot

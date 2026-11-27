@@ -6,7 +6,7 @@
 # plus about two, set on 2026-11-21; raise one only with the reason in the commit message.
 # Needs the compose database and a built server. Turns on statement logging for a scratch database and counts log lines around
 # each request, on a warm cache. On Windows set W to the WSL prefix:
-#   W="env MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu --cd /mnt/c/path/to/boring-forum --" scripts/query-count.sh
+#   W="env MSYS_NO_PATHCONV=1 wsl.exe -d Debian --cd /mnt/c/path/to/boring-forum --" scripts/query-count.sh
 cd "$(dirname "$0")/.."
 W=${W:-}
 fail=0
