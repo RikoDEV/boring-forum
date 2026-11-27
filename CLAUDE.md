@@ -111,6 +111,10 @@ opened from a `PageHead` button; never an inline form above the list.
 - Checkbox: `label.acp-check`; switch: `input.acp-switch role="switch"`; full-width cell:
   `.acp-wide`; buttons: `div.acp-actions`.
 - Dialogs: `dialog.acp-modal` opened with `showModal()`, as on the Badges page.
+- On/off in a list, table or card is a switch there, `#lib/RowSwitch.svelte` (it saves as it is
+  flipped and flips back if refused): never a "Turn on / Turn off" button, an "(off)" note or an
+  "Off" pill, and no second switch for it in the edit dialog. A table that must fit a phone takes
+  `class="acp-stack"` with `data-label` on its cells.
 
 - A setting has exactly one home. If its feature has an admin page, it goes there: list its key
   in `ON_PAGES` in `settings-meta.js` (the page draws it with `<PageSettings path="…" />`, on a

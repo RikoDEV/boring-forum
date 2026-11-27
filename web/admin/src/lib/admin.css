@@ -3221,3 +3221,86 @@ a.acp-linkbtn:hover {
 .acp-box > .acp-actions {
   padding: var(--bf-space-4);
 }
+
+/* A forum's icon: what it will look like, and the emoji to pick from. */
+.acp-forum-icon {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-space-3);
+}
+.acp-forum-icon-look {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  overflow: hidden;
+  border-radius: var(--bf-radius);
+  background: var(--bf-color-surface-2);
+  font-size: 1.75rem;
+}
+.acp-forum-icon-look .bf-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.acp-forum-icon-look img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.acp-forum-icon-emoji {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bf-space-2);
+}
+.acp-forum-icon-emoji .bf-field {
+  flex-basis: 100%;
+}
+.acp-forum-icon-emoji button[aria-pressed="true"] {
+  border-color: var(--bf-color-accent);
+  background: var(--bf-color-accent-soft);
+}
+/* On a phone, a table with this class shows each row as a card: its name and switch on top, then
+   each value behind its column's name. */
+@media (max-width: 600px) {
+  :where(.acp-shell) table.acp-stack {
+    overflow: visible;
+  }
+  .acp-stack thead {
+    display: none;
+  }
+  .acp-stack :is(tbody, td) {
+    display: block;
+  }
+  .acp-stack tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: var(--bf-space-2) var(--bf-space-3);
+  }
+  .acp-stack tr + tr {
+    border-block-start: 1px solid var(--bf-color-border);
+  }
+  :where(.acp-shell) .acp-stack td {
+    flex: 1 0 100%;
+    padding: 2px 0;
+    border: 0;
+  }
+  .acp-stack td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--bf-color-muted);
+  }
+  :where(.acp-shell) .acp-stack .acp-stack-title {
+    flex: 1;
+    order: -2;
+    min-width: 0;
+  }
+  :where(.acp-shell) .acp-stack .acp-stack-switch {
+    flex: none;
+    order: -1;
+  }
+}
+.acp-stack-title button {
+  white-space: normal;
+  text-align: start;
+}

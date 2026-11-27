@@ -4,6 +4,7 @@
   import { tr, locale } from "#lib/i18n.js";
   import PageHead from "#lib/PageHead.svelte";
   import PageSettings from "#lib/PageSettings.svelte";
+  import RowSwitch from "#lib/RowSwitch.svelte";
   import Box from "#lib/Box.svelte";
   import { Status } from "#lib/status.svelte.js";
   import { del, get, post, put } from "#lib/api.js";
@@ -132,7 +133,7 @@
       draft = null;
       loadPersonas();
     }, status.fail);
-  const toggle = (p) => put(`/ai/personas/${p.id}`, { ...p, enabled: !p.enabled }).then(loadPersonas, status.fail);
+  const setEnabled = (p, enabled) => put(`/ai/personas/${p.id}`, { ...p, enabled }).then(loadPersonas, status.fail);
 </script>
 
 <PageHead
@@ -370,7 +371,6 @@
         label={tr("Looks up what the forum already says (needs an embedding model)")}
         bind:checked={draft.use_search}
       />
-      <Switch label={tr("On")} bind:checked={draft.enabled} />
     </fieldset>
   </EditDialog>
 {/if}
@@ -382,7 +382,6 @@
         <li class="acp-rowitem" class:is-off={!p.enabled}>
           <div class="acp-grow">
             <strong>{p.name}</strong> <code>@ai-{p.slug}</code>
-            {#if !p.enabled}<span class="acp-pill is-muted">{tr("Off")}</span>{/if}
             <br /><small class="muted">{p.system_prompt.slice(0, 140)}{p.system_prompt.length > 140 ? "…" : ""}</small>
           </div>
           <button
@@ -394,7 +393,7 @@
           >
             {tr("Edit")}
           </button>
-          <button class="secondary" onclick={() => toggle(p)}>{p.enabled ? tr("Turn off") : tr("Turn on")}</button>
+          <RowSwitch on={p.enabled} label={tr("Enable {name}", { name: p.name })} onflip={(on) => setEnabled(p, on)} />
         </li>
       {/each}
     </ul>

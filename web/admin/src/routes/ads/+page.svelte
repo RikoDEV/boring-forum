@@ -1,11 +1,11 @@
 <script>
-  import { tr } from "#lib/i18n.js";
+  import { locale, tr } from "#lib/i18n.js";
   import PageHead from "#lib/PageHead.svelte";
   import EditDialog from "#lib/EditDialog.svelte";
   import Field from "#lib/Field.svelte";
   import Section from "#lib/Section.svelte";
-  import Switch from "#lib/Switch.svelte";
   import MultiSelect from "#lib/MultiSelect.svelte";
+  import RowSwitch from "#lib/RowSwitch.svelte";
   import Box from "#lib/Box.svelte";
   import When from "#lib/When.svelte";
   import Empty from "#lib/Empty.svelte";
@@ -83,6 +83,7 @@
       tr('Saved "{name}".', { name: a.name }),
     );
   }
+  const setActive = (a, active) => put(`/ads/${a.id}`, { ...a, active }).then(load, status.fail);
   // ads.txt is one site setting rather than an ad, so it has its own small form.
   let adsTxt = $state("");
   get("/settings").then(
@@ -103,7 +104,7 @@
 <PageHead
   title={tr("Advertisements")}
   intro={tr(
-    "One ad per place on a page, picked by weight among those the visitor's groups may see. HTML is cleaned when saved: no scripts or embeds. Impressions are saved every few minutes.",
+    "One ad per place on a page, picked by weight among those the visitor's groups may see. HTML and scripts run on pages as written, so paste only code you trust. Impressions are saved every few minutes.",
   )}
   status={crud.draft ? null : status}
 >
@@ -131,9 +132,10 @@
           bind:value={crud.draft.every}
         />{/if}
       <Field
-        label={tr("HTML (an image, text, a banner)")}
+        label={tr("HTML, or an ad network's code")}
         rows="6"
         class="acp-code"
+        lang="html"
         bind:value={crud.draft.html}
         required
         wide
@@ -160,37 +162,37 @@
       <Field label={tr("Until (empty: forever)")} type="date" bind:value={crud.draft.ends} />
       <Field label={tr("Weight")} type="number" min="1" max="100" bind:value={crud.draft.weight} />
     </Section>
-    <Section legend={tr("Status")} switches>
-      <Switch label={tr("Active")} bind:checked={crud.draft.active} />
-    </Section>
   </EditDialog>
 {/if}
 
 {#snippet around(text, iso)}{@const [before, after] = text.split(DATE)}{before}<When {iso} />{after}{/snippet}
 
-<table>
+<table class="acp-stack">
   <thead>
     <tr>
-      <th>{tr("Ad")}</th><th>{tr("Where")}</th><th>{tr("Impressions")}</th><th>{tr("Clicks")}</th><th>
+      <th>{tr("Ad")}</th><th>{tr("Runs")}</th><th>{tr("Impressions")}</th><th>{tr("Clicks")}</th><th>
         {tr("Click rate")}
-      </th><th>{tr("Runs")}</th>
+      </th><th class="acp-cell-end">{tr("On")}</th>
     </tr>
   </thead>
   <tbody>
     {#each ads as a (a.id)}
       <tr class:muted={!a.active}>
-        <td>
-          <button class="link" onclick={() => edit(a)}>{a.name}</button>{#if !a.active}
-            <small>{tr("(off)")}</small>{/if}
+        <td class="acp-stack-title">
+          <button class="link" onclick={() => edit(a)}>{a.name}</button><br />
+          <small class="muted">{PLACES[a.placement]}</small>
         </td>
-        <td>{PLACES[a.placement]}</td><td>{a.impressions}</td><td>{a.url ? a.clicks : "—"}</td><td>
-          {a.url ? ctr(a) : "—"}
-        </td>
-        <td class="small">
+        <td data-label={tr("Runs")}>
           {#if a.starts_at && a.ends_at}<When iso={a.starts_at} /> – <When iso={a.ends_at} />
           {:else if a.starts_at}{@render around(tr("From {date}, forever", { date: DATE }), a.starts_at)}
           {:else if a.ends_at}{@render around(tr("Until {date}", { date: DATE }), a.ends_at)}
           {:else}{tr("Always")}{/if}
+        </td>
+        <td data-label={tr("Impressions")}>{a.impressions.toLocaleString(locale())}</td>
+        <td data-label={tr("Clicks")}>{a.url ? a.clicks.toLocaleString(locale()) : "—"}</td>
+        <td data-label={tr("Click rate")}>{a.url ? ctr(a) : "—"}</td>
+        <td class="acp-cell-end acp-stack-switch">
+          <RowSwitch on={a.active} label={tr("Enable {name}", { name: a.name })} onflip={(on) => setActive(a, on)} />
         </td>
       </tr>
     {:else}

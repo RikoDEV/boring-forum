@@ -10,7 +10,7 @@
   import EditDialog from "#lib/EditDialog.svelte";
   import Field from "#lib/Field.svelte";
   import Section from "#lib/Section.svelte";
-  import Switch from "#lib/Switch.svelte";
+  import RowSwitch from "#lib/RowSwitch.svelte";
   import IconButton from "#lib/IconButton.svelte";
   import Empty from "#lib/Empty.svelte";
 
@@ -130,10 +130,10 @@
       status.fail(e);
     }
   }
-  async function toggle(r) {
+  async function setEnabled(r, enabled) {
     status.clear();
     try {
-      await put(`/automations/${r.id}`, { ...r, enabled: !r.enabled });
+      await put(`/automations/${r.id}`, { ...r, enabled });
       await load();
     } catch (e) {
       status.fail(e);
@@ -299,38 +299,37 @@
       {/if}
     </Section>
 
-    <Section legend={tr("Status")} switches>
-      <Switch label={tr("Enabled")} bind:checked={editing.enabled} />
-    </Section>
+    <Section legend={tr("Status")} switches></Section>
   </EditDialog>
 {/if}
 
-<table>
+<table class="acp-stack">
   <thead>
     <tr>
-      <th>{tr("Rule")}</th><th>{tr("When")}</th><th>{tr("Then")}</th><th>{tr("Runs")}</th><th>{tr("Last run")}</th><th
-        class="acp-cell-end"
-      ></th>
+      <th>{tr("Rule")}</th><th>{tr("When")}</th><th>{tr("Then")}</th><th>{tr("Times run")}</th><th>
+        {tr("Last run")}
+      </th><th>
+        {tr("On")}
+      </th><th class="acp-cell-end"></th>
     </tr>
   </thead>
   <tbody>
     {#each rules as r (r.id)}
       <tr class:muted={!r.enabled}>
-        <td>
-          <button class="link" onclick={() => edit(r)}>{r.name}</button>{#if !r.enabled}
-            <small>{tr("(off)")}</small>{/if}
+        <td class="acp-stack-title"><button class="link" onclick={() => edit(r)}>{r.name}</button></td>
+        <td data-label={tr("When")}>{TRIGGERS[r.trigger] ?? r.trigger}</td>
+        <td data-label={tr("Then")}>{summary(r)}</td>
+        <td data-label={tr("Times run")}>{r.run_count}</td>
+        <td data-label={tr("Last run")}><When iso={r.last_run_at} /></td>
+        <td class="acp-stack-switch">
+          <RowSwitch on={r.enabled} label={tr("Enable {name}", { name: r.name })} onflip={(on) => setEnabled(r, on)} />
         </td>
-        <td>{TRIGGERS[r.trigger] ?? r.trigger}</td>
-        <td>{summary(r)}</td>
-        <td>{r.run_count}</td>
-        <td><When iso={r.last_run_at} /></td>
         <td class="acp-cell-end">
-          <button class="secondary" onclick={() => toggle(r)}>{r.enabled ? tr("Turn off") : tr("Turn on")}</button>
           <button class="is-danger" onclick={() => remove(r)}>{tr("Delete")}</button>
         </td>
       </tr>
     {:else}
-      <Empty cols={6} {loaded} title={tr("No rules yet.")} text={tr("Use New rule above to add one.")} />
+      <Empty cols={7} {loaded} title={tr("No rules yet.")} text={tr("Use New rule above to add one.")} />
     {/each}
   </tbody>
 </table>

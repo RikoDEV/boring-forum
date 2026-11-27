@@ -2,6 +2,7 @@
   import { tr } from "#lib/i18n.js";
   import { followTabHash } from "#lib/tabs.svelte.js";
   import PageHead from "#lib/PageHead.svelte";
+  import RowSwitch from "#lib/RowSwitch.svelte";
   import { trailOf } from "#lib/crumbs.svelte.js";
   import { Status } from "#lib/status.svelte.js";
   import { del, get, patch, post, put, upload as sendFile } from "#lib/api.js";
@@ -225,7 +226,7 @@
     }, status.fail);
   const makeDefault = (id) => put("/settings/default_theme_id", { value: id }).then(load, status.fail);
   const setBuiltin = (on) => put("/settings/builtin_theme_enabled", { value: on }).then(load, status.fail);
-  const toggle = (t) => patch(`/themes/${t.id}`, { enabled: !t.enabled }).then(load, status.fail);
+  const setEnabled = (t, enabled) => patch(`/themes/${t.id}`, { enabled }).then(load, status.fail);
   const remove = (t) =>
     confirm(tr("Delete {name}? This cannot be undone.", { name: t.name })) &&
     del(`/themes/${t.id}`).then(load, status.fail);
@@ -271,11 +272,11 @@
         <strong>{t.name}</strong><small class="muted">{tr("Version {version}", { version: t.version })}</small>
       </div>
       {#if t.id === defaultId}<span class="acp-pill is-ok">{tr("Default")}</span>{/if}
-      {#if !t.enabled}<span class="acp-pill is-muted">{tr("Off")}</span>{/if}
       {#if t.kind === "theme" && t.enabled && !t.selectable}<span class="acp-pill is-muted">{tr("Hidden")}</span>{/if}
       {#if t.group_ids.length}<span class="acp-pill is-muted" title={groupNames(t)}>
           {tr("Limited to groups")}
         </span>{/if}
+      <RowSwitch on={t.enabled} label={tr("Enable {name}", { name: t.name })} onflip={(on) => setEnabled(t, on)} />
     </div>
     <div class="acp-actions">
       <button class="secondary" onclick={() => open(t)}>{tr("Edit")}</button>
@@ -290,7 +291,6 @@
           <svg class="bf-icon" aria-hidden="true"><use href="{sprite}#chevron-down"></use></svg>
         </summary>
         <div>
-          <button class="secondary" onclick={() => toggle(t)}>{t.enabled ? tr("Turn off") : tr("Turn on")}</button>
           {#if t.id === defaultId && builtinOn}<button class="secondary" onclick={() => makeDefault(0)}>
               {tr("Use the built-in look")}
             </button>{/if}
@@ -362,17 +362,18 @@
           <strong>{tr("Boring Forum")}</strong><small class="muted">{tr("Comes with the forum")}</small>
         </div>
         {#if !defaultId}<span class="acp-pill is-ok">{tr("Default")}</span>{/if}
-        {#if !builtinOn}<span class="acp-pill is-muted">{tr("Off")}</span>{/if}
+        <!-- While it is the default it cannot be turned off: another theme is chosen first. -->
+        <RowSwitch
+          on={builtinOn}
+          label={tr("Enable {name}", { name: tr("Boring Forum") })}
+          disabled={builtinOn && !defaultId}
+          onflip={setBuiltin}
+        />
       </div>
       <div class="acp-actions">
         {#if defaultId && builtinOn}<button class="secondary" onclick={() => makeDefault(0)}>
             {tr("Make default")}
           </button>{/if}
-        {#if builtinOn && defaultId}
-          <button class="secondary" onclick={() => setBuiltin(false)}>{tr("Turn off")}</button>
-        {:else if !builtinOn}
-          <button class="secondary" onclick={() => setBuiltin(true)}>{tr("Turn on")}</button>
-        {/if}
       </div>
     </li>
     {#each realThemes as t (t.id)}{@render card(t)}{/each}

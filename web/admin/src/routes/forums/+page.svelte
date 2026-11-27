@@ -8,8 +8,8 @@
   import { Status } from "#lib/status.svelte.js";
   import { orderTree } from "#lib/tree.js";
   import TreeSelect from "#lib/TreeSelect.svelte";
-  import { get, post, put, patch, del, uploadFile } from "#lib/api.js";
-  import IconPicker from "#lib/IconPicker.svelte";
+  import { get, post, put, patch, del } from "#lib/api.js";
+  import ForumIcon from "#lib/ForumIcon.svelte";
   import Field from "#lib/Field.svelte";
   import Switch from "#lib/Switch.svelte";
   import Section from "#lib/Section.svelte";
@@ -223,22 +223,10 @@
     await load();
   }
 
-  // An icon from a sprite (not an emoji): it shows in the picker, not in the emoji field.
-  const isSpriteIcon = (icon) => /^[a-z0-9-]+$/.test(icon ?? "");
-  const saveIcon = () =>
-    run(
-      () => put(`/nodes/${selected.id}/icon`, { icon: selected.icon ?? "", image: selected.icon_image ?? "" }),
-      tr("Icon saved"),
-    );
-  async function uploadIcon(e) {
-    const file = e.currentTarget.files[0];
-    if (!file) return;
-    try {
-      const data = await uploadFile(file);
-      selected.icon_image = data.url.split("#")[0];
-    } catch (err) {
-      status.error = err.message || tr("Upload failed");
-    }
+  function saveIcon(icon, image) {
+    selected.icon = icon;
+    selected.icon_image = image;
+    return run(() => put(`/nodes/${selected.id}/icon`, { icon, image }), tr("Icon saved"));
   }
 
   const saveNode = () =>
@@ -421,34 +409,7 @@
             <div class="acp-actions"><button onclick={saveNode}>{tr("Save")}</button></div>
           </div>
         {:else if tab === "icon"}
-          <div class="acp-form">
-            <fieldset class="acp-picker acp-wide">
-              <legend>{tr("Icon")}</legend>
-              {#key selected.id}<IconPicker bind:value={selected.icon} />{/key}
-            </fieldset>
-            <Field
-              label={tr("Or one emoji, such as 🎮")}
-              value={isSpriteIcon(selected.icon) ? "" : (selected.icon ?? "")}
-              oninput={(e) => (selected.icon = e.currentTarget.value)}
-            />
-            <label>
-              {tr("Or a picture")}<small>{tr("Takes priority; square works best")}</small><input
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif"
-                onchange={uploadIcon}
-              />
-            </label>
-            {#if selected.icon_image}<div class="acp-rowitem acp-wide">
-                <img src={selected.icon_image} alt="" width="48" height="48" style:border-radius="50%" /><button
-                  type="button"
-                  class="secondary"
-                  onclick={() => (selected.icon_image = "")}
-                >
-                  {tr("Remove picture")}
-                </button>
-              </div>{/if}
-            <div class="acp-actions"><button onclick={saveIcon}>{tr("Save icon")}</button></div>
-          </div>
+          {#key selected.id}<ForumIcon node={selected} {status} onsave={saveIcon} />{/key}
         {:else if tab === "behaviour"}
           <div class="acp-form">
             <Field label={tr("Approval")} bind:value={selected.approve_mode}>

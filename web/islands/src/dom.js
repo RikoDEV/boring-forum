@@ -227,7 +227,9 @@ export function timeText(iso, format = "") {
   const d = parse(iso);
   if (!d) return "";
   if (FORMATS[format]) return FORMATS[format].format(d);
-  const s = Math.max(0, (Date.now() - d.getTime()) / 1000);
+  const s = (Date.now() - d.getTime()) / 1000;
+  // A date still to come (past a clock's drift) is written out, not "now".
+  if (s < -60) return FORMATS.day.format(d);
   if (s < 60) return RELATIVE.format(0, "second");
   if (s < 3600) return RELATIVE.format(-Math.floor(s / 60), "minute");
   if (s < 86400) return RELATIVE.format(-Math.floor(s / 3600), "hour");

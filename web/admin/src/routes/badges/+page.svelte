@@ -6,6 +6,7 @@
   import { Crud } from "#lib/crud.svelte.js";
   import { sprite } from "#lib/icons.js";
   import IconPicker from "#lib/IconPicker.svelte";
+  import RowSwitch from "#lib/RowSwitch.svelte";
   import EditDialog from "#lib/EditDialog.svelte";
   import Field from "#lib/Field.svelte";
   import Box from "#lib/Box.svelte";
@@ -63,7 +64,7 @@
     };
     crud.save(body);
   }
-  const toggle = (b) => put(`/badges/${b.id}`, { ...b, enabled: !b.enabled }).then(load, status.fail);
+  const setEnabled = (b, enabled) => put(`/badges/${b.id}`, { ...b, enabled }).then(load, status.fail);
   const ofPlugin = (b) => b.slug?.startsWith("plugin:");
   const remove = (b) =>
     confirm(
@@ -169,7 +170,6 @@
           {@render medal(b)}
           <div class="acp-grow">
             <strong>{b.name}</strong>
-            {#if !b.enabled}<span class="acp-pill is-muted">{tr("Off")}</span>{/if}
             {#if b.slug?.startsWith("plugin:")}<span class="acp-pill is-muted">
                 {tr("From plugin {plugin}", { plugin: b.slug.split(":")[1] })}
               </span>{/if}<br /><small class="muted">
@@ -178,7 +178,11 @@
           </div>
           {#if !b.slug?.startsWith("plugin:")}
             <button class="secondary" onclick={() => crud.open({ ...b })}>{tr("Edit")}</button>
-            <button class="secondary" onclick={() => toggle(b)}>{b.enabled ? tr("Turn off") : tr("Turn on")}</button>
+            <RowSwitch
+              on={b.enabled}
+              label={tr("Enable {name}", { name: b.name })}
+              onflip={(on) => setEnabled(b, on)}
+            />
           {/if}
         </li>
       {/each}

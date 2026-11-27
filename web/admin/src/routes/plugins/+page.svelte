@@ -1,5 +1,6 @@
 <script>
   import Empty from "#lib/Empty.svelte";
+  import RowSwitch from "#lib/RowSwitch.svelte";
   import { locale, tn, tr } from "#lib/i18n.js";
   import { Status } from "#lib/status.svelte.js";
   import PageHead from "#lib/PageHead.svelte";
@@ -85,6 +86,13 @@
       ),
     };
     return text[c] ?? c;
+  }
+  // Turning a plugin on goes through the review of what it asks for; the switch stays off until
+  // that is approved.
+  function setEnabled(p, on) {
+    status.clear();
+    if (on) approving = p;
+    else return post(`/plugins/${p.id}/disable`).then(load, status.fail);
   }
   async function togglePerm(p, perm, group, on) {
     const groups = on ? [...perm.groups, group] : perm.groups.filter((x) => x !== group);
@@ -232,9 +240,10 @@
 {#each plugins as p (p.id)}
   <Box title={p.name}>
     {#snippet actions()}
-      {#if p.enabled}<span class="acp-pill is-ok">{tr("On")}</span>
-      {:else if p.new_capabilities.length && p.prev_version}<span class="acp-pill is-warn">{tr("Needs approval")}</span>
-      {:else}<span class="acp-pill is-muted">{tr("Off")}</span>{/if}
+      {#if !p.enabled && p.new_capabilities.length && p.prev_version}<span class="acp-pill is-warn">
+          {tr("Needs approval")}
+        </span>{/if}
+      <RowSwitch on={p.enabled} label={tr("Enable {name}", { name: p.name })} onflip={(on) => setEnabled(p, on)} />
     {/snippet}
     <div class="acp-box-body">
       <small class="muted">
@@ -307,17 +316,6 @@
       </div>
     {/if}
     <div class="acp-box-body acp-actions">
-      {#if p.enabled}<button class="secondary" onclick={() => post(`/plugins/${p.id}/disable`).then(load, status.fail)}>
-          {tr("Disable")}
-        </button>
-      {:else}<button
-          onclick={() => {
-            status.clear();
-            approving = p;
-          }}
-        >
-          {tr("Review and enable")}
-        </button>{/if}
       {#if p.prev_version}<button class="secondary" onclick={() => rollback(p)}>
           {tr("Roll back to {version}", { version: p.prev_version })}
         </button>{/if}
