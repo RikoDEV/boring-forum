@@ -7,7 +7,7 @@ pub(super) fn docs() -> Vec<Value> {
     vec![
         json!({
             "method": "get", "path": "/api/v1/push/key", "auth": "anyone",
-            "description": "The VAPID public key for Web Push. Answers 404 when the server has no VAPID key configured (BF_VAPID_PRIVATE).",
+            "description": "The VAPID public key for Web Push. The server makes the key on its first start; BF_VAPID_PRIVATE overrides it. Answers 404 only when web push is off because that key is unusable.",
             "response": {
                 "type": "object", "required": ["key"],
                 "properties": { "key": { "type": "string", "description": "The uncompressed P-256 public key, base64url without padding (the applicationServerKey)." } }

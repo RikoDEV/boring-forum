@@ -211,7 +211,6 @@ export function useForum(extraEnv: Record<string, string> = {}) {
         BF_GEO_HEADER: "X-Test-Country",
         BF_ASN_HEADER: "X-Test-ASN",
         BF_BOUNCE_TOKEN: "0123456789abcdef0123456789abcdef",
-        BF_VAPID_PRIVATE: "yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw",
         BF_TICK_SECONDS: "1",
         BF_DELETE_GRACE_DAYS: "0",
         BF_REPLY_DOMAIN: "mail.example",

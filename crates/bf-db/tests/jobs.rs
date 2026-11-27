@@ -115,6 +115,32 @@ async fn digests_are_claimed_once_and_only_for_verified_addresses() {
 
 #[tokio::test]
 #[ignore = "needs Postgres"]
+async fn the_push_key_is_made_once_and_old_notifications_are_not_pushed() {
+    let pool = pool().await;
+    let u = user(&pool, &format!("pk{}", std::process::id())).await;
+    sqlx::query("DELETE FROM server_keys").execute(&pool).await.expect("no key yet");
+    let old: i64 =
+        sqlx::query_scalar("INSERT INTO notifications (user_id, kind, data) VALUES ($1, 'reply', '{}') RETURNING id")
+            .bind(u)
+            .fetch_one(&pool)
+            .await
+            .expect("notify");
+    sqlx::query("UPDATE push_cursor SET last_id = 0").execute(&pool).await.expect("cursor");
+
+    let first = push::signing_key(&pool, None, "first").await.expect("key");
+    assert_eq!(first.as_deref(), Some("first"));
+    let cursor: i64 = sqlx::query_scalar("SELECT last_id FROM push_cursor").fetch_one(&pool).await.expect("cursor");
+    assert!(cursor >= old, "history from before push is skipped");
+    // A later start, or another node, gets the same key.
+    assert_eq!(push::signing_key(&pool, None, "second").await.expect("key").as_deref(), Some("first"));
+    // A configured key wins, and stays after the variable is removed.
+    assert_eq!(push::signing_key(&pool, Some("mine"), "third").await.expect("key").as_deref(), Some("mine"));
+    assert_eq!(push::signing_key(&pool, None, "fourth").await.expect("key").as_deref(), Some("mine"));
+    sqlx::query("DELETE FROM server_keys").execute(&pool).await.expect("clean up");
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres"]
 async fn push_is_queued_per_device_limited_by_notification_and_retried() {
     let pool = pool().await;
     let tag = std::process::id();

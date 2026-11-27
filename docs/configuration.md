@@ -11,7 +11,7 @@ Set environment variables; see `.env.example`. These enable optional features:
 | `BF_TRUSTED_PROXIES` | Comma-separated proxy addresses or networks (`172.17.0.1`, `172.16.0.0/12`) whose `X-Forwarded-For` and `X-Forwarded-Proto` are believed. A network trusts every host in it, so list only ranges that nothing untrusted can use to reach the server. Set this behind a reverse proxy, or every visitor shares one address and `proxied` HTTPS redirects never happen |
 | `BF_TICK_SECONDS` | Maintenance interval; default 600 |
 | `BF_DELETE_GRACE_DAYS` | Days before a requested account deletion runs; default 14 |
-| `BF_VAPID_PRIVATE`, `BF_VAPID_SUBJECT` | Web push; `boring-forum vapid` makes a key, and the subject is a `mailto:` or site address |
+| `BF_VAPID_PRIVATE`, `BF_VAPID_SUBJECT` | Optional. Web push works without them: the key is made on the first start and kept in the database (sealed with `BF_SECRET_KEY`, if set) |
 | `BF_SECRET_KEY` | **Encrypts TOTP and webhook secrets at rest.** `boring-forum secret-key` makes one. Also signs share-picture addresses. Without it those columns are stored in plain text and the server logs a warning at startup |
 | `BF_ALLOW_NO_SECRET_KEY` | Set to `1` to start an https site without `BF_SECRET_KEY`. Without this the server refuses to start in that case (plain-http development is not affected) |
 | `BF_SECRET_KEY_OLD` | Retired keys, comma separated, kept readable during a rotation |
@@ -64,7 +64,7 @@ environment as the server would and reports errors and doubtful settings without
 | `BF_OAUTH_APPLE_BASE` | `https://appleid.apple.com` | Apple endpoint override, used by tests |
 | `BF_AI_API_KEY`, `BF_AI_EMBEDDING_API_KEY` | unset | Keys for the AI provider and, when it is another one, the embedding model; they take precedence over the keys in the settings |
 | `BF_MAILCHIMP_API_KEY` | unset | Mailchimp key (ends in `-dc`); turns the newsletter sync on |
-| `BF_VAPID_PRIVATE`, `BF_VAPID_SUBJECT` | unset | Web push signing key and contact |
+| `BF_VAPID_PRIVATE`, `BF_VAPID_SUBJECT` | made on first start; the site address | Web push signing key and contact. A key set here is also saved in the database, so the variable can be removed later without subscribed browsers losing push |
 | `BF_METRICS_TOKEN` | unset | Bearer token (16+ characters) for `/metrics`; without one only a local scraper using a loopback `Host` is let in |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME` | unset, `boring-forum` | OTLP trace export and the service name in it |
 | `BF_CLUSTER` | unset | `1` on every node of a multi-node install: live updates, cache clears and announcements cross nodes through Postgres `LISTEN/NOTIFY` |

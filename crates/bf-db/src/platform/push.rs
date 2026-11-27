@@ -35,6 +35,49 @@ pub async fn remove_endpoint(pool: &PgPool, endpoint: &str) -> Result<(), Error>
     sqlx::query("DELETE FROM push_subscriptions WHERE endpoint = $1").bind(endpoint).execute(pool).await.map(|_| ())
 }
 
+/// The Web Push signing key all nodes share (base64url, as `BF_VAPID_PRIVATE` holds it).
+/// `configured` is that variable: it wins and is stored, so it can be removed later without the
+/// key changing, which would cut off every subscribed browser. Without it the stored key is
+/// used, and `fresh` becomes that key on the first start. Of nodes starting together one wins.
+/// `None`: the stored key is sealed with a `BF_SECRET_KEY` that is not configured.
+pub async fn signing_key(pool: &PgPool, configured: Option<&str>, fresh: &str) -> Result<Option<String>, Error> {
+    let mut tx = pool.begin().await?;
+    let created =
+        sqlx::query("INSERT INTO server_keys (name, value) VALUES ('vapid', $1) ON CONFLICT (name) DO NOTHING")
+            .bind(bf_core::secretbox::seal(configured.unwrap_or(fresh)))
+            .execute(&mut *tx)
+            .await?
+            .rows_affected()
+            == 1;
+    if created {
+        // Push starts now. Without this, a site that never had it would work through its old
+        // notifications and send them to whoever subscribes first.
+        sqlx::query(
+            "UPDATE push_cursor SET last_id = GREATEST(last_id, (SELECT COALESCE(max(id), 0) FROM notifications))
+             WHERE id = 1",
+        )
+        .execute(&mut *tx)
+        .await?;
+    }
+    let stored: String =
+        sqlx::query_scalar("SELECT value FROM server_keys WHERE name = 'vapid' FOR UPDATE").fetch_one(&mut *tx).await?;
+    let stored = bf_core::secretbox::open(&stored);
+    let key = match configured {
+        Some(set) => {
+            if stored.as_deref() != Some(set) {
+                sqlx::query("UPDATE server_keys SET value = $1 WHERE name = 'vapid'")
+                    .bind(bf_core::secretbox::seal(set))
+                    .execute(&mut *tx)
+                    .await?;
+            }
+            Some(set.to_owned())
+        }
+        None => stored,
+    };
+    tx.commit().await?;
+    Ok(key)
+}
+
 /// A push still to send: one notification to one device.
 pub struct Due {
     pub queue_id: i64,

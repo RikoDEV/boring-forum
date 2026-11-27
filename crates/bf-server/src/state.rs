@@ -37,6 +37,8 @@ pub struct AppState {
     /// Link clicks already counted today, by a digest of (post, link, visitor): a visitor counts once a day.
     /// Nothing identifying is kept, and it is forgotten when the day is up.
     pub link_clicks_seen: moka::sync::Cache<String, ()>,
+    /// Signs Web Push messages; None leaves push off (no database, or a broken key).
+    pub push_key: Option<Arc<p256::SecretKey>>,
     /// The widget list itself, briefly: every home page render needs it.
     pub widget_list: moka::sync::Cache<(), Arc<Vec<bf_db::admin::themes::Widget>>>,
 }
@@ -54,6 +56,7 @@ impl AppState {
 
     pub async fn new(config: Config, pool: PgPool) -> Result<Self, sqlx::Error> {
         let settings = bf_db::settings::load(&pool).await?;
+        let push_key = crate::platform::push::load_key(&pool).await.map(Arc::new);
         let explorer_pool = match bf_db::explorer_pool().await {
             Ok(p) => p,
             // A bad explorer URL must not stop the forum from starting; the Explorer stays off.
@@ -67,11 +70,11 @@ impl AppState {
                 Ok(role) => tracing::info!(role = %role, "Data Explorer enabled on a confined connection"),
                 Err(e) => {
                     tracing::error!(reason = %e, "Data Explorer disabled: its connection is not confined");
-                    return Ok(Self::build_with(config, Some(pool), None, settings));
+                    return Ok(Self { push_key, ..Self::build_with(config, Some(pool), None, settings) });
                 }
             }
         }
-        Ok(Self::build_with(config, Some(pool), explorer_pool, settings))
+        Ok(Self { push_key, ..Self::build_with(config, Some(pool), explorer_pool, settings) })
     }
 
     /// State without a database, for tests and the OpenAPI dump.
@@ -105,6 +108,7 @@ impl AppState {
                 .time_to_live(bf_core::scaled(Duration::from_secs(5)))
                 .build(),
             config: Arc::new(config),
+            push_key: None,
             pool,
             explorer_pool,
             settings: Arc::new(RwLock::new(Arc::new(settings))),

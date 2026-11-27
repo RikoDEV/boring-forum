@@ -64,6 +64,17 @@ describe("discovery and feeds", () => {
     expect(after.text).not.toContain("adsbygoogle");
     expect(after.headers.get("content-security-policy")).not.toContain("doubleclick");
   });
+  it("web push works on a site with nothing set up", async () => {
+    // The test server gets no BF_VAPID_PRIVATE: the key is the one it made on its first start.
+    const res = await guest.get("/api/v1/push/key");
+    expect(res.status).toBe(200);
+    const { key } = res.json() as { key: string };
+    // An uncompressed P-256 point, as the browser's subscribe() takes it.
+    const point = Buffer.from(key, "base64url");
+    expect([point.length, point[0]]).toEqual([65, 4]);
+    expect((await guest.get("/api/v1/push/key")).json()).toEqual({ key });
+    expect((await bob.get("/settings")).text).toContain('data-island="push-toggle"');
+  });
   it("ads.txt is the configured text, and absent when empty", async () => {
     // Not configured: the site's ordinary 404 (a page, or problem+json), with a body and a content type (a bare empty 404
     // is what ad networks' checkers report as an invalid response).

@@ -20,6 +20,8 @@ pub struct Rotated {
     pub actor_keys: u64,
     /// Integration keys in `site_settings`.
     pub settings: u64,
+    /// Keys the server made for itself (`server_keys`: Web Push).
+    pub server_keys: u64,
     /// Values no key in the ring can open. They are left untouched: the key that sealed them is
     /// gone, and overwriting would destroy the only copy.
     pub unreadable: u64,
@@ -29,8 +31,8 @@ impl std::fmt::Display for Rotated {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
-            "re-encrypted {} TOTP secret(s), {} webhook secret(s), {} federation actor key(s) and {} integration setting(s) with the current key",
-            self.totp_secrets, self.webhook_secrets, self.actor_keys, self.settings
+            "re-encrypted {} TOTP secret(s), {} webhook secret(s), {} federation actor key(s), {} integration setting(s) and {} server key(s) with the current key",
+            self.totp_secrets, self.webhook_secrets, self.actor_keys, self.settings, self.server_keys
         )?;
         if self.unreadable > 0 {
             write!(f, "; {} value(s) could not be opened and were left as they are", self.unreadable)?;
@@ -161,6 +163,25 @@ pub async fn rotate(pool: &PgPool) -> Result<Rotated, Error> {
         }
     }
 
+    let rows: Vec<(String, String)> = sqlx::query_as("SELECT name, value FROM server_keys").fetch_all(pool).await?;
+    for (name, stored) in rows {
+        if !ring.stale(&stored) {
+            continue;
+        }
+        if let Some(plain) = ring.open(&stored) {
+            sqlx::query("UPDATE server_keys SET value = $2 WHERE name = $1 AND value = $3")
+                .bind(&name)
+                .bind(ring.seal(&plain))
+                .bind(&stored)
+                .execute(pool)
+                .await?;
+            out.server_keys += 1;
+        } else {
+            tracing::error!(%name, "server key is sealed with a key that is not configured");
+            out.unreadable += 1;
+        }
+    }
+
     record(
         pool,
         Entry::new("security.rotate_secrets").details(serde_json::json!({
@@ -168,6 +189,7 @@ pub async fn rotate(pool: &PgPool) -> Result<Rotated, Error> {
         "webhook_secrets": out.webhook_secrets,
         "actor_keys": out.actor_keys,
         "settings": out.settings,
+        "server_keys": out.server_keys,
         "unreadable": out.unreadable,
         "key_id": ring.current_id(),
         })),

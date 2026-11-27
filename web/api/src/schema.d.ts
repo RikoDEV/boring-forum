@@ -6320,7 +6320,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The VAPID public key for Web Push. Answers 404 when the server has no VAPID key configured (BF_VAPID_PRIVATE). */
+            /** @description The VAPID public key for Web Push. The server makes the key on its first start; BF_VAPID_PRIVATE overrides it. Answers 404 only when web push is off because that key is unusable. */
             200: {
                 headers: {
                     /** @description Validator of the JSON body; send it back as `If-None-Match`. */

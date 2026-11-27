@@ -1,6 +1,7 @@
 //! Web push: RFC 8291 message encryption and RFC 8292 VAPID. A worker watches for
-//! new notifications, so every feature that notifies gets push without knowing about it. It is
-//! off unless `BF_VAPID_PRIVATE` holds a base64url P-256 private key (see `boring-forum vapid`).
+//! new notifications, so every feature that notifies gets push without knowing about it. It
+//! needs no setup: the server makes its signing key on the first start and keeps it in the
+//! database. `BF_VAPID_PRIVATE` (a base64url P-256 private key) overrides it.
 
 use crate::http::render::DbResult;
 use crate::http::viewer::Viewer;
@@ -35,20 +36,47 @@ pub fn router() -> Router<AppState> {
 /// Each is a request the server makes per notification, to an address the member chose.
 const MAX_SUBSCRIPTIONS: i64 = 10;
 
-fn vapid_key() -> Option<SecretKey> {
-    let raw = B64.decode(std::env::var("BF_VAPID_PRIVATE").ok()?.trim()).ok()?;
-    SecretKey::from_slice(&raw).ok()
+fn parse_key(text: &str) -> Option<SecretKey> {
+    SecretKey::from_slice(&B64.decode(text.trim()).ok()?).ok()
 }
 
-/// Whether Web Push is set up (`BF_VAPID_PRIVATE`); pages offer it only then.
-pub fn configured() -> bool {
-    vapid_key().is_some()
+fn new_key() -> String {
+    B64.encode(<SecretKey as p256::elliptic_curve::Generate>::generate().to_bytes())
 }
 
-/// `boring-forum vapid` prints a new key pair.
+/// The signing key at startup. `None` leaves push off, with the reason logged: a new key in
+/// place of a broken one would silently cut off every subscribed browser.
+pub(crate) async fn load_key(pool: &sqlx::PgPool) -> Option<SecretKey> {
+    let configured = std::env::var("BF_VAPID_PRIVATE").ok().map(|v| v.trim().to_owned()).filter(|v| !v.is_empty());
+    if configured.as_deref().is_some_and(|v| parse_key(v).is_none()) {
+        tracing::error!("BF_VAPID_PRIVATE is not a base64url P-256 private key; web push is off");
+        return None;
+    }
+    match push::signing_key(pool, configured.as_deref(), &new_key()).await {
+        Ok(Some(key)) => parse_key(&key),
+        Ok(None) => {
+            tracing::error!("the web push key is sealed with a BF_SECRET_KEY that is not configured; web push is off");
+            None
+        }
+        Err(e) => {
+            tracing::error!(error = %e, "loading the web push key failed");
+            configured.as_deref().and_then(parse_key)
+        }
+    }
+}
+
+/// `boring-forum vapid` prints a new key, for a site that wants to manage it itself.
 pub fn generate_keys() -> String {
-    let key = <SecretKey as p256::elliptic_curve::Generate>::generate();
-    format!("BF_VAPID_PRIVATE={}\n", B64.encode(key.to_bytes()))
+    format!("BF_VAPID_PRIVATE={}\n", new_key())
+}
+
+/// Who push services may contact about this sender (RFC 8292): a `https:` or `mailto:` address.
+fn default_subject(base_url: &str) -> String {
+    if base_url.starts_with("https://") {
+        return base_url.to_owned();
+    }
+    let host = url::Url::parse(base_url).ok().and_then(|u| u.host_str().map(str::to_owned));
+    format!("mailto:webmaster@{}", host.as_deref().unwrap_or("localhost"))
 }
 
 /// RFC 8291: the body for one subscription. `salt` and the sender's key are fixed only in tests.
@@ -105,8 +133,8 @@ fn vapid_header(endpoint: &str, key: &SecretKey, subject: &str, now: i64) -> Res
     Ok(format!("vapid t={signing}.{}, k={public}", B64.encode(signature.to_bytes())))
 }
 
-async fn public_key() -> Result<Response, AppError> {
-    let key = vapid_key().ok_or(AppError::NotFound)?;
+async fn public_key(State(state): State<AppState>) -> Result<Response, AppError> {
+    let key = state.push_key.as_deref().ok_or(AppError::NotFound)?;
     let public = B64.encode(key.public_key().to_sec1_point(false).as_bytes());
     Ok(Json(json!({ "key": public })).into_response())
 }
@@ -131,7 +159,7 @@ async fn subscribe(
 ) -> Result<Response, AppError> {
     v.check_csrf_headers(&headers)?;
     let user = v.require_user()?;
-    vapid_key().ok_or(AppError::NotFound)?;
+    state.push_key.as_deref().ok_or(AppError::NotFound)?;
     // The server later posts to this address, so it gets the same checks as a webhook's.
     if !crate::platform::outbound::acceptable_target(&s.endpoint) || s.endpoint.len() > 1000 {
         return Err(AppError::Validation("That is not a push address.".into()));
@@ -201,12 +229,12 @@ fn outcome(sent: &Result<u16, String>) -> Outcome {
     }
 }
 
-/// Runs only when configured, and costs a few small queries every few seconds when it does. The
+/// Costs a few small queries every few seconds. The
 /// queue lives in the database, so any number of nodes share it and each message goes out once.
 pub fn spawn_worker(state: AppState) {
-    let Some(key) = vapid_key() else { return };
+    let Some(key) = state.push_key.clone() else { return };
     let Some(pool) = state.pool.clone() else { return };
-    let subject = std::env::var("BF_VAPID_SUBJECT").unwrap_or_else(|_| state.config.base_url.clone());
+    let subject = std::env::var("BF_VAPID_SUBJECT").unwrap_or_else(|_| default_subject(&state.config.base_url));
     tokio::spawn(async move {
         let mut tick = tokio::time::interval(bf_core::scaled(std::time::Duration::from_secs(5)));
         loop {
@@ -280,6 +308,13 @@ mod tests {
         assert_eq!(outcome(&Ok(429)), Outcome::Retry);
         assert_eq!(outcome(&Ok(503)), Outcome::Retry);
         assert_eq!(outcome(&Err("connection reset".into())), Outcome::Retry);
+    }
+
+    #[test]
+    fn the_default_contact_is_https_or_mail() {
+        assert_eq!(default_subject("https://forum.example"), "https://forum.example");
+        assert_eq!(default_subject("http://127.0.0.1:8080"), "mailto:webmaster@127.0.0.1");
+        assert!(parse_key(&new_key()).is_some() && parse_key("not a key").is_none());
     }
 
     #[test]
