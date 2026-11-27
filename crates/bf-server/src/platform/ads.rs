@@ -27,7 +27,8 @@ const PLACES: [&str; 5] = ["header", "between_posts", "topic_list", "sidebar", "
 
 /// The ad as pages show it (`Layout::ad_slot` adds the label), linked through the click counter when it has a link.
 fn wrap(a: &Ad) -> String {
-    let body = bf_web::theme::clean_html(&a.html);
+    // Not sanitized: ad networks are scripts. The policy allows them as it does custom code.
+    let body = a.html.clone();
     if a.url.is_some() {
         format!("<a href=\"/ads/{}/go\" rel=\"sponsored noopener\" target=\"_blank\">{body}</a>", a.id)
     } else {
@@ -118,8 +119,8 @@ fn check(a: &mut Ad) -> Result<(), AppError> {
     if a.html.trim().is_empty() || a.html.len() > 20_000 {
         return bad(en("An ad needs some HTML, up to 20,000 characters."));
     }
-    // Stored cleaned, so what staff see in the list is what pages show.
-    a.html = bf_web::theme::clean_html(&a.html);
+    // The browser reads CRLF as LF before it checks an inline script against the policy.
+    a.html = a.html.trim().replace("\r\n", "\n");
     a.url = a.url.take().map(|u| u.trim().to_owned()).filter(|u| !u.is_empty());
     if let Some(u) = &a.url {
         let ok =
@@ -127,6 +128,10 @@ fn check(a: &mut Ad) -> Result<(), AppError> {
         if !ok {
             return bad(en("The link must be a web address starting with https://."));
         }
+    }
+    // A link around a network's unit would catch its clicks, which the networks forbid.
+    if a.url.is_some() && (bf_web::custom_code::has_script(&a.html) || a.html.contains("adsbygoogle")) {
+        return bad(en("An ad network's code cannot have a counted link: leave the link empty."));
     }
     if !(1..=100).contains(&a.every) || !(1..=100).contains(&a.weight) {
         return bad(en("Frequency and weight are 1 to 100."));

@@ -364,6 +364,7 @@ pub(crate) fn apply(l: &mut bf_web::pages::Layout, v: &Viewer, headers: &HeaderM
         l.theme = None;
         l.plugins = None;
         l.custom = None;
+        l.no_ads = true;
         return;
     }
     let preview = if v.actor.is_admin { cookie(headers, PREVIEW_COOKIE).and_then(|c| c.parse().ok()) } else { None };

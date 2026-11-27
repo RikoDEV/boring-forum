@@ -64,50 +64,116 @@ fn build(css: &str, head: &str, footer: &str, hosts: &str) -> CustomCode {
     }
     c.head = lf(head);
     c.footer = lf(footer);
-    let extra: Vec<String> = hosts.split_whitespace().filter_map(origin).collect();
-    for html in [&c.head, &c.footer] {
-        for el in elements(html) {
-            match el.name {
-                "script" => {
-                    c.scripts = true;
-                    match el.attr("src") {
-                        Some(src) => {
-                            if let Some(o) = origin(src) {
-                                c.script_src.push(o.clone());
-                                c.connect_src.push(o);
-                            }
-                        }
-                        None => c.script_src.push(hash(el.body)),
-                    }
-                }
-                "style" => c.style_src.push(hash(el.body)),
-                _ => {
-                    // <link rel="stylesheet" href="https://…">
-                    let sheet = el
-                        .attr("rel")
-                        .is_some_and(|r| r.split_whitespace().any(|w| w.eq_ignore_ascii_case("stylesheet")));
-                    if let Some(o) = el.attr("href").filter(|_| sheet).and_then(origin) {
-                        c.style_src.push(o);
-                    }
-                }
-            }
-        }
+    let mut extra: Vec<String> = hosts.split_whitespace().filter_map(origin).collect();
+    for html in [&c.head.clone(), &c.footer.clone()] {
+        scan(&mut c, html);
+    }
+    if uses_adsense(&c.head) || uses_adsense(&c.footer) {
+        extra.extend(ADSENSE_HOSTS.map(str::to_owned));
     }
     // Allowed hosts exist for scripts that a loader pulls in at run time (a consent banner loads its
     // UI from them), with no `<script>` tag here to see: they write style attributes all the same.
     if !extra.is_empty() {
         c.scripts = true;
     }
-    for o in extra {
+    allow(&mut c, extra);
+    dedup(&mut c);
+    c
+}
+
+/// What the policy must allow for HTML that is placed on pages as it is: the advertisements.
+pub(crate) fn of_html<'a>(fragments: impl Iterator<Item = &'a str>) -> CustomCode {
+    let mut c = CustomCode::default();
+    let mut adsense = false;
+    for html in fragments {
+        let html = html.replace("\r\n", "\n").replace('\r', "\n");
+        scan(&mut c, &html);
+        adsense |= uses_adsense(&html);
+    }
+    if adsense {
+        c.scripts = true;
+        allow(&mut c, ADSENSE_HOSTS.map(str::to_owned));
+    }
+    dedup(&mut c);
+    c
+}
+
+/// Whether HTML runs a script of its own.
+pub fn has_script(html: &str) -> bool {
+    elements(html).iter().any(|e| e.name == "script")
+}
+
+/// Google AdSense loads scripts and frames from these at run time, with no tag to read them from.
+const ADSENSE_HOSTS: [&str; 7] = [
+    "https://*.googlesyndication.com",
+    "https://*.doubleclick.net",
+    "https://*.google.com",
+    "https://*.gstatic.com",
+    "https://*.googleadservices.com",
+    "https://*.googletagservices.com",
+    "https://*.adtrafficquality.google",
+];
+
+fn uses_adsense(html: &str) -> bool {
+    html.contains("adsbygoogle")
+}
+
+fn allow(c: &mut CustomCode, hosts: impl IntoIterator<Item = String>) {
+    for o in hosts {
         c.script_src.push(o.clone());
         c.style_src.push(o.clone());
         c.connect_src.push(o);
     }
+}
+
+fn dedup(c: &mut CustomCode) {
     for list in [&mut c.script_src, &mut c.style_src, &mut c.connect_src] {
         let mut seen = std::collections::HashSet::new();
         list.retain(|x| seen.insert(x.clone()));
     }
-    c
+}
+
+/// Adds to `c` what the elements of one HTML fragment need.
+fn scan(c: &mut CustomCode, html: &str) {
+    for el in elements(html) {
+        match el.name {
+            "script" => {
+                c.scripts = true;
+                match el.attr("src") {
+                    Some(src) => {
+                        if let Some(o) = origin(src) {
+                            c.script_src.push(o.clone());
+                            c.connect_src.push(o);
+                        }
+                    }
+                    None => c.script_src.push(hash(el.body)),
+                }
+            }
+            "style" => c.style_src.push(hash(el.body)),
+            _ => {
+                // <link rel="stylesheet" href="https://…">
+                let sheet =
+                    el.attr("rel").is_some_and(|r| r.split_whitespace().any(|w| w.eq_ignore_ascii_case("stylesheet")));
+                if let Some(o) = el.attr("href").filter(|_| sheet).and_then(origin) {
+                    c.style_src.push(o);
+                }
+            }
+        }
+    }
+}
+
+impl CustomCode {
+    /// The policy sources of this code and `other` together, without their HTML.
+    pub fn sources_with(&self, other: &CustomCode) -> CustomCode {
+        let join = |a: &[String], b: &[String]| a.iter().chain(b).cloned().collect();
+        CustomCode {
+            script_src: join(&self.script_src, &other.script_src),
+            style_src: join(&self.style_src, &other.style_src),
+            connect_src: join(&self.connect_src, &other.connect_src),
+            scripts: self.scripts || other.scripts,
+            ..CustomCode::default()
+        }
+    }
 }
 
 /// `https://host[:port]` of an absolute https (or protocol-relative) URL; a wildcard host such as
@@ -254,6 +320,26 @@ mod tests {
             ]
         );
         assert_eq!(c.connect_src, vec!["https://cdn.example.com".to_owned(), "https://api.example.org".into()]);
+    }
+
+    #[test]
+    fn an_adsense_unit_is_allowed_with_the_hosts_it_loads_from() {
+        let unit = "<ins class=\"adsbygoogle\" style=\"display:block\" data-ad-slot=\"1\"></ins>\r\n<script>\r\n     (adsbygoogle = window.adsbygoogle || []).push({});\r\n</script>";
+        let c = of_html([unit].into_iter());
+        assert!(c.scripts && has_script(unit));
+        // The hash is of the text as the browser reads it, with LF line ends.
+        assert!(c.script_src.contains(&hash("\n     (adsbygoogle = window.adsbygoogle || []).push({});\n")));
+        assert!(c.script_src.contains(&"https://*.doubleclick.net".to_owned()));
+        assert!(c.connect_src.contains(&"https://*.googlesyndication.com".to_owned()));
+        // A banner of plain HTML opens nothing, and the loader in the custom head counts too.
+        assert_eq!(
+            of_html(["<a href=\"https://x.example\"><img src=\"/a.png\"></a>"].into_iter()),
+            CustomCode::default()
+        );
+        let head = "<script async src=\"https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js\"></script>";
+        assert!(build("", head, "", "").script_src.contains(&"https://*.google.com".to_owned()));
+        let both = build("", "", "", "https://cmp.example.com").sources_with(&c);
+        assert!(both.script_src.contains(&"https://cmp.example.com".to_owned()) && both.scripts);
     }
 
     #[test]

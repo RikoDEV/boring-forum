@@ -4817,6 +4817,8 @@ msg-choose_where_the_ad_goes = اختر مكان الإعلان.
 msg-an_ad_needs_some_html_up_to_20_000_characters = يحتاج الإعلان إلى HTML، بحد أقصى 20,000 حرف.
 # The link must be a web address starting with https://.
 msg-the_link_must_be_a_web_address_starting_with_https = يجب أن يكون الرابط عنوان ويب يبدأ بـ https://.
+# An ad network's code cannot have a counted link: leave the link empty.
+msg-an_ad_network_s_code_cannot_have_a_counted_link_leave = لا يمكن أن يكون لشيفرة شبكة إعلانية رابط تُحتسب نقراته: اترك حقل الرابط فارغًا.
 # Frequency and weight are 1 to 100.
 msg-frequency_and_weight_are_1_to_100 = التكرار والوزن من 1 إلى 100.
 # The ad must end after it starts.
@@ -6372,6 +6374,30 @@ admin-save = حفظ
 admin-delete = حذف
 # Cancel
 admin-cancel = إلغاء
+# Icon
+admin-icon = الأيقونة
+# Emoji
+admin-emoji = الرمز التعبيري
+# Picture
+admin-picture = الصورة
+# How the forum will show it
+admin-how_the_forum_will_show_it = هكذا سيعرضها المنتدى
+# The forum's usual icon
+admin-the_forum_s_usual_icon = أيقونة المنتدى المعتادة
+# Icon source
+admin-icon_source = مصدر الأيقونة
+# One emoji
+admin-one_emoji = رمز تعبيري واحد
+# Replace the picture
+admin-replace_the_picture = استبدال الصورة
+# Upload a picture
+admin-upload_a_picture = رفع صورة
+# Remove
+admin-remove = إزالة
+# A square PNG, JPEG, WebP or GIF works best.
+admin-a_square_png_jpeg_webp_or_gif_works_best = الأفضل صورة مربعة بصيغة PNG أو JPEG أو WebP أو GIF.
+# Save icon
+admin-save_icon = حفظ الأيقونة
 # Reply in a topic
 admin-reply_in_a_topic = رد في موضوع
 # Digest
@@ -6430,8 +6456,6 @@ admin-rank_name = اسم الرتبة
 admin-reputation_needed = السمعة المطلوبة
 # Remove {n}
 admin-remove_n_2 = إزالة { $n }
-# Remove
-admin-remove = إزالة
 # No ranks yet, so members show no rank.
 admin-no_ranks_yet_so_members_show_no_rank = لا توجد رتب بعد، لذا لا تظهر للأعضاء أي رتبة.
 # Two ranks start at the same reputation; only one of them will be used.
@@ -7160,8 +7184,6 @@ admin-webhooks = خطافات الويب
 admin-deliveries = عمليات التسليم
 # Applications
 admin-applications = التطبيقات
-# Icon
-admin-icon = الأيقونة
 # Posting
 admin-posting = النشر
 # Permissions
@@ -7508,8 +7530,8 @@ admin-saved_name = حُفظ “{ $name }”.
 admin-saved_2 = تم الحفظ.
 # Delete the ad "{name}"?
 admin-delete_the_ad_name = حذف الإعلان “{ $name }”؟
-# One ad per place on a page, picked by weight among those the visitor's groups may see. HTML is cleaned when saved: no scripts or embeds. Impressions are saved every few minutes.
-admin-one_ad_per_place_on_a_page_picked_by_weight_among_those = إعلان واحد لكل مكان في الصفحة، يُختار حسب الوزن من بين ما يُسمح لمجموعات الزائر برؤيته. يُنظَّف HTML عند الحفظ: بلا نصوص برمجية ولا تضمينات. تُحفظ مرات الظهور كل بضع دقائق.
+# One ad per place on a page, picked by weight among those the visitor's groups may see. HTML and scripts run on pages as written, so paste only code you trust. Impressions are saved every few minutes.
+admin-one_ad_per_place_on_a_page_picked_by_weight_among_those = إعلان واحد لكل مكان في الصفحة، يُختار حسب الوزن من بين ما يُسمح لمجموعات الزائر برؤيته. يعمل HTML والنصوص البرمجية على الصفحات كما كُتبت، لذا لا تلصق إلا شيفرة تثق بها. تُحفظ مرات الظهور كل بضع دقائق.
 # New ad
 admin-new_ad = إعلان جديد
 # Edit ad
@@ -7522,8 +7544,8 @@ admin-name_staff_only = الاسم (لفريق الإدارة فقط)
 admin-where = المكان
 # After every n-th post
 admin-after_every_n_th_post = بعد كل منشور رقم n
-# HTML (an image, text, a banner)
-admin-html_an_image_text_a_banner = HTML (صورة أو نص أو لافتة)
+# HTML, or an ad network's code
+admin-html_or_an_ad_network_s_code = HTML أو شيفرة شبكة إعلانية
 # Link (counted; optional)
 admin-link_counted_optional = الرابط (يُحتسب؛ اختياري)
 # Who sees it
@@ -7542,26 +7564,26 @@ admin-from_empty_right_away = من (فارغ: فورًا)
 admin-until_empty_forever = حتى (فارغ: للأبد)
 # Weight
 admin-weight = الوزن
-# Status
-admin-status = الحالة
 # Ad
 admin-ad = الإعلان
+# Runs
+admin-runs = المدة
 # Impressions
 admin-impressions = مرات الظهور
 # Clicks
 admin-clicks = النقرات
 # Click rate
 admin-click_rate = معدل النقر
-# Runs
-admin-runs = المدة
-# (off)
-admin-off = (متوقف)
+# On
+admin-on = مفعّل
 # From {date}, forever
 admin-from_date_forever = من { $date }، للأبد
 # Until {date}
 admin-until_date = حتى { $date }
 # Always
 admin-always = دائمًا
+# Enable {name}
+admin-enable_name = تفعيل { $name }
 # No ads.
 admin-no_ads = لا إعلانات.
 # Use New ad above to add one.
@@ -7610,8 +7632,6 @@ admin-the_key_comes_from_bf_ai_api_key = المفتاح مأخوذ من BF_AI_AP
 admin-the_key_is_in_the_settings = المفتاح موجود في الإعدادات.
 # Turn on “AI” and fill in the provider's address in the settings.
 admin-turn_on_ai_and_fill_in_the_provider_s_address_in_the = فعّل «الذكاء الاصطناعي» وأدخل عنوان المزوّد في الإعدادات.
-# On
-admin-on = مفعّل
 # Tokens this month
 admin-tokens_this_month = الرموز هذا الشهر
 # {used} of {limit}
@@ -7698,10 +7718,6 @@ admin-behaviour = السلوك
 admin-looks_up_what_the_forum_already_says_needs_an_embedding = يبحث عمّا يقوله المنتدى مسبقًا (يتطلب نموذج تضمين)
 # Edit
 admin-edit = تعديل
-# Turn off
-admin-turn_off = إيقاف
-# Turn on
-admin-turn_on = تشغيل
 # No personas yet.
 admin-no_personas_yet = لا توجد شخصيات بعد.
 # Turn on “Personas answer when mentioned” in the settings, then add one.
@@ -7822,8 +7838,10 @@ admin-text = النص
 admin-instructions_for_the_ai = تعليمات للذكاء الاصطناعي
 # Add an action
 admin-add_an_action = إضافة إجراء
-# Enabled
-admin-enabled = مفعّلة
+# Status
+admin-status = الحالة
+# Times run
+admin-times_run = مرات التشغيل
 # Last run
 admin-last_run = آخر تشغيل
 # No rules yet.
@@ -8132,8 +8150,6 @@ admin-key_a_z_0_9 = المفتاح (a-z, 0-9, _)
 admin-label = التسمية
 # Add reaction
 admin-add_reaction = إضافة تفاعل
-# Emoji
-admin-emoji = الرمز التعبيري
 # Add group
 admin-add_group = إضافة مجموعة
 # Forum ids
@@ -8160,6 +8176,8 @@ admin-needs_a_note = يحتاج إلى ملاحظة
 admin-illegal_content = محتوى غير قانوني
 # Send the note to the author instead of filing a report
 admin-send_the_note_to_the_author_instead_of_filing_a_report = أرسل الملاحظة إلى الكاتب بدلاً من تقديم بلاغ
+# Enabled
+admin-enabled = مفعّلة
 # No report reasons yet.
 admin-no_report_reasons_yet = لا توجد أسباب بلاغات بعد.
 # Use New reason above to add one.
@@ -8346,8 +8364,6 @@ admin-deleted_title = تم حذف «{ $title }»
 admin-created_kind_title = أُنشئ { $kind } “{ $title }”
 # Icon saved
 admin-icon_saved = حُفظت الأيقونة
-# Upload failed
-admin-upload_failed = فشل الرفع
 # Saved
 admin-saved = تم الحفظ
 # Permissions saved
@@ -8392,16 +8408,6 @@ admin-most_replies = الأكثر ردودًا
 admin-most_views = الأكثر مشاهدة
 # Most liked
 admin-most_liked = الأكثر إعجابًا
-# Or one emoji, such as 🎮
-admin-or_one_emoji_such_as = أو رمز تعبيري واحد، مثل 🎮
-# Or a picture
-admin-or_a_picture = أو صورة
-# Takes priority; square works best
-admin-takes_priority_square_works_best = له الأولوية؛ الأفضل أن يكون مربعًا
-# Remove picture
-admin-remove_picture = إزالة الصورة
-# Save icon
-admin-save_icon = حفظ الأيقونة
 # Approval
 admin-approval = الموافقة
 # Normal rules
@@ -8508,8 +8514,6 @@ admin-none_click_the_circle_to_choose_one = لا شيء: انقر الدائرة
 admin-looks_like = يبدو هكذا
 # Badge picture
 admin-badge_picture = صورة الشارة
-# Upload a picture
-admin-upload_a_picture = رفع صورة
 # Shown in place of the icon.
 admin-shown_in_place_of_the_icon = يُعرض بدلًا من الأيقونة.
 # Optional: a rank banner or crest, shown in place of the icon.
@@ -9026,10 +9030,6 @@ admin-last_error = آخر خطأ
 admin-asks_for_nothing = لا تطلب شيئاً.
 # Administrators always hold it.
 admin-administrators_always_hold_it = يملكه المشرفون دائماً.
-# Disable
-admin-disable = تعطيل
-# Review and enable
-admin-review_and_enable = مراجعة وتفعيل
 # Roll back to {version}
 admin-roll_back_to_version = الرجوع إلى { $version }
 # Uninstall {name} and delete its data?
@@ -9062,6 +9062,8 @@ admin-share_picture_preview = معاينة صورة المشاركة
 admin-no_settings_in_this_group = لا توجد إعدادات في هذه المجموعة.
 # Delete tag "{name}" from {topics}?
 admin-delete_tag_name_from_topics = حذف الوسم “{ $name }” من { $topics }؟
+# Upload failed
+admin-upload_failed = فشل الرفع
 # New tag
 admin-new_tag = وسمة جديدة
 # New emoji
@@ -9074,8 +9076,6 @@ admin-add_tag = إضافة وسمة
 admin-tag_name = اسم الوسم
 # Add emoji
 admin-add_emoji = إضافة رمز تعبيري
-# Picture
-admin-picture = الصورة
 # Invite link
 admin-invite_link = رابط الدعوة
 # Copy it now; it is not shown again.

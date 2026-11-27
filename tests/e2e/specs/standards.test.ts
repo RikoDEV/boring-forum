@@ -33,6 +33,37 @@ describe("discovery and feeds", () => {
     expect(r.status).toBe(200);
     expect(r.text).toMatch(/^Contact: mailto:security@example.com\nExpires: \d{4}-/);
   });
+  it("an ad network's tag is served as written, and the policy lets it run", async () => {
+    const push = "\n     (adsbygoogle = window.adsbygoogle || []).push({});\n";
+    const tag = `<ins class="adsbygoogle"
+     style="display:block"
+     data-ad-client="ca-pub-0000000000000000"
+     data-ad-slot="1234567890"
+     data-ad-format="auto"
+     data-full-width-responsive="true"></ins>
+<script>${push}</script>`;
+    const ad = { name: "unit", placement: "header", active: true, every: 5, weight: 1 };
+    // A textarea may send CRLF; the browser hashes the script with LF.
+    const html = tag.replaceAll("\n", "\r\n");
+    expect((await admin.api("/api/v1/admin/ads", { ...ad, html, url: "https://example.com/" })).status).toBe(422);
+    const made = await admin.api("/api/v1/admin/ads", { ...ad, html });
+    expect(made.status).toBe(201);
+    const { id } = made.json() as { id: number };
+    const page = await guest.get("/latest");
+    expect(page.text).toContain(tag);
+    const hash = `'sha256-${createHash("sha256").update(push).digest("base64")}'`;
+    const policy = page.headers.get("content-security-policy")!;
+    const directive = (name: string) => policy.split("; ").find((d) => d.startsWith(`${name} `))!;
+    expect(directive("script-src")).toContain(hash);
+    expect(directive("script-src")).toContain("https://*.googlesyndication.com");
+    expect(directive("script-src")).not.toContain("unsafe-inline");
+    expect(directive("frame-src")).toContain("https://*.doubleclick.net");
+    expect(directive("style-src-attr")).toContain("'unsafe-inline'");
+    expect((await admin.api(`/api/v1/admin/ads/${id}`, undefined, { method: "DELETE" })).status).toBe(204);
+    const after = await guest.get("/latest");
+    expect(after.text).not.toContain("adsbygoogle");
+    expect(after.headers.get("content-security-policy")).not.toContain("doubleclick");
+  });
   it("ads.txt is the configured text, and absent when empty", async () => {
     // Not configured: the site's ordinary 404 (a page, or problem+json), with a body and a content type (a bare empty 404
     // is what ad networks' checkers report as an invalid response).

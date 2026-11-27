@@ -2,13 +2,14 @@
 //! show one. The server reloads the list when staff change an ad and on every tick, and takes
 //! the impression counts it gathers here into the database.
 
+use crate::custom_code::CustomCode;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, RwLock};
 
 pub struct LiveAd {
     pub id: i64,
     pub placement: String,
-    /// Cleaned HTML, already wrapped in its link and label.
+    /// As the admin wrote it, already wrapped in its link.
     pub html: String,
     pub show_groups: Vec<i64>,
     pub hide_groups: Vec<i64>,
@@ -46,10 +47,18 @@ impl LiveAd {
 }
 
 static ADS: LazyLock<RwLock<Arc<Vec<LiveAd>>>> = LazyLock::new(Default::default);
+static CODE: LazyLock<RwLock<Arc<CustomCode>>> = LazyLock::new(Default::default);
+
+/// What the page's policy must allow for the live ads.
+pub fn code() -> Arc<CustomCode> {
+    CODE.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
+}
 static SEED: AtomicU64 = AtomicU64::new(0x9E37_79B9_7F4A_7C15);
 
 /// Replaces the live list. Call `take_counts` first, or the counts so far are lost.
 pub fn set(list: Vec<LiveAd>) {
+    let code = crate::custom_code::of_html(list.iter().map(|a| a.html.as_str()));
+    *CODE.write().unwrap_or_else(std::sync::PoisonError::into_inner) = Arc::new(code);
     *ADS.write().unwrap_or_else(std::sync::PoisonError::into_inner) = Arc::new(list);
 }
 

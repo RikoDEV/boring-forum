@@ -156,8 +156,9 @@ pub async fn security_headers(State(state): State<AppState>, req: Request, next:
         // Only the sign-up form loads a challenge, so only it opens up to the provider.
         let provider = if register { s.str("captcha_provider") } else { "" };
         let analytics = bf_web::security::Analytics::from_settings(&s);
-        let custom = bf_web::custom_code::from_settings(&s);
-        let custom = Some(&*custom).filter(|c| !safe_mode && !c.is_empty());
+        // The admin's custom code and the live ads' HTML are allowed alike.
+        let custom = bf_web::custom_code::from_settings(&s).sources_with(&bf_web::ads::code());
+        let custom = (!safe_mode).then_some(&custom);
         let gifs =
             s.bool("gifs_enabled").then(|| s.str("gif_provider")).filter(|_| !s.str("gif_api_key").trim().is_empty());
         let imgproxy = crate::forum::imgproxy::Config::from_settings(&s, &state.config.base_url).map(|c| c.origin());

@@ -4651,6 +4651,8 @@ msg-choose_where_the_ad_goes = Wybierz miejsce reklamy.
 msg-an_ad_needs_some_html_up_to_20_000_characters = Reklama potrzebuje kodu HTML, do 20 000 znaków.
 # The link must be a web address starting with https://.
 msg-the_link_must_be_a_web_address_starting_with_https = Link musi być adresem internetowym zaczynającym się od https://.
+# An ad network's code cannot have a counted link: leave the link empty.
+msg-an_ad_network_s_code_cannot_have_a_counted_link_leave = Kod sieci reklamowej nie może mieć zliczanego linku: zostaw pole linku puste.
 # Frequency and weight are 1 to 100.
 msg-frequency_and_weight_are_1_to_100 = Częstotliwość i waga muszą wynosić od 1 do 100.
 # The ad must end after it starts.
@@ -6206,6 +6208,30 @@ admin-save = Zapisz
 admin-delete = Usuń
 # Cancel
 admin-cancel = Anuluj
+# Icon
+admin-icon = Ikona
+# Emoji
+admin-emoji = Emoji
+# Picture
+admin-picture = Obraz
+# How the forum will show it
+admin-how_the_forum_will_show_it = Tak pokaże ją forum
+# The forum's usual icon
+admin-the_forum_s_usual_icon = Zwykła ikona forum
+# Icon source
+admin-icon_source = Źródło ikony
+# One emoji
+admin-one_emoji = Jedno emoji
+# Replace the picture
+admin-replace_the_picture = Zmień obraz
+# Upload a picture
+admin-upload_a_picture = Prześlij obraz
+# Remove
+admin-remove = Usuń
+# A square PNG, JPEG, WebP or GIF works best.
+admin-a_square_png_jpeg_webp_or_gif_works_best = Najlepiej sprawdza się kwadratowy PNG, JPEG, WebP lub GIF.
+# Save icon
+admin-save_icon = Zapisz ikonę
 # Reply in a topic
 admin-reply_in_a_topic = Odpowiedź w temacie
 # Digest
@@ -6264,8 +6290,6 @@ admin-rank_name = Nazwa rangi
 admin-reputation_needed = Wymagana reputacja
 # Remove {n}
 admin-remove_n_2 = Usuń { $n }
-# Remove
-admin-remove = Usuń
 # No ranks yet, so members show no rank.
 admin-no_ranks_yet_so_members_show_no_rank = Nie ma jeszcze rang, więc użytkownicy nie mają żadnej rangi.
 # Two ranks start at the same reputation; only one of them will be used.
@@ -6994,8 +7018,6 @@ admin-webhooks = Webhooki
 admin-deliveries = Dostarczenia
 # Applications
 admin-applications = Aplikacje
-# Icon
-admin-icon = Ikona
 # Posting
 admin-posting = Pisanie
 # Permissions
@@ -7342,8 +7364,8 @@ admin-saved_name = Zapisano „{ $name }”.
 admin-saved_2 = Zapisano.
 # Delete the ad "{name}"?
 admin-delete_the_ad_name = Usunąć reklamę „{ $name }”?
-# One ad per place on a page, picked by weight among those the visitor's groups may see. HTML is cleaned when saved: no scripts or embeds. Impressions are saved every few minutes.
-admin-one_ad_per_place_on_a_page_picked_by_weight_among_those = Jedna reklama na miejsce na stronie, wybierana według wagi spośród tych, które grupy odwiedzającego mogą zobaczyć. HTML jest czyszczony przy zapisie: bez skryptów i osadzeń. Wyświetlenia zapisują się co kilka minut.
+# One ad per place on a page, picked by weight among those the visitor's groups may see. HTML and scripts run on pages as written, so paste only code you trust. Impressions are saved every few minutes.
+admin-one_ad_per_place_on_a_page_picked_by_weight_among_those = Jedna reklama na miejsce na stronie, wybierana według wagi spośród tych, które grupy odwiedzającego mogą zobaczyć. HTML i skrypty działają na stronach tak, jak je wpisano, więc wklejaj tylko kod, któremu ufasz. Wyświetlenia zapisują się co kilka minut.
 # New ad
 admin-new_ad = Nowa reklama
 # Edit ad
@@ -7356,8 +7378,8 @@ admin-name_staff_only = Nazwa (tylko dla obsługi)
 admin-where = Gdzie
 # After every n-th post
 admin-after_every_n_th_post = Po co n-tym poście
-# HTML (an image, text, a banner)
-admin-html_an_image_text_a_banner = HTML (obraz, tekst, baner)
+# HTML, or an ad network's code
+admin-html_or_an_ad_network_s_code = HTML lub kod sieci reklamowej
 # Link (counted; optional)
 admin-link_counted_optional = Link (liczony; opcjonalny)
 # Who sees it
@@ -7376,26 +7398,26 @@ admin-from_empty_right_away = Od (puste: od razu)
 admin-until_empty_forever = Do (puste: bez końca)
 # Weight
 admin-weight = Waga
-# Status
-admin-status = Status
 # Ad
 admin-ad = Reklama
+# Runs
+admin-runs = Okres
 # Impressions
 admin-impressions = Wyświetlenia
 # Clicks
 admin-clicks = Kliknięcia
 # Click rate
 admin-click_rate = Współczynnik kliknięć
-# Runs
-admin-runs = Okres
-# (off)
-admin-off = (wyłączona)
+# On
+admin-on = Wł.
 # From {date}, forever
 admin-from_date_forever = Od { $date }, bez końca
 # Until {date}
 admin-until_date = Do { $date }
 # Always
 admin-always = Zawsze
+# Enable {name}
+admin-enable_name = Włącz: { $name }
 # No ads.
 admin-no_ads = Brak reklam.
 # Use New ad above to add one.
@@ -7444,8 +7466,6 @@ admin-the_key_comes_from_bf_ai_api_key = Klucz pochodzi ze zmiennej BF_AI_API_KE
 admin-the_key_is_in_the_settings = Klucz jest w ustawieniach.
 # Turn on “AI” and fill in the provider's address in the settings.
 admin-turn_on_ai_and_fill_in_the_provider_s_address_in_the = Włącz „AI” i podaj adres dostawcy w ustawieniach.
-# On
-admin-on = Wł.
 # Tokens this month
 admin-tokens_this_month = Tokeny w tym miesiącu
 # {used} of {limit}
@@ -7532,10 +7552,6 @@ admin-behaviour = Zachowanie
 admin-looks_up_what_the_forum_already_says_needs_an_embedding = Sprawdza, co forum już mówi na dany temat (wymaga modelu wektorów)
 # Edit
 admin-edit = Edytuj
-# Turn off
-admin-turn_off = Wyłącz
-# Turn on
-admin-turn_on = Włącz
 # No personas yet.
 admin-no_personas_yet = Brak person.
 # Turn on “Personas answer when mentioned” in the settings, then add one.
@@ -7656,8 +7672,10 @@ admin-text = Tekst
 admin-instructions_for_the_ai = Instrukcje dla AI
 # Add an action
 admin-add_an_action = Dodaj akcję
-# Enabled
-admin-enabled = Włączona
+# Status
+admin-status = Status
+# Times run
+admin-times_run = Liczba uruchomień
 # Last run
 admin-last_run = Ostatnie uruchomienie
 # No rules yet.
@@ -7966,8 +7984,6 @@ admin-key_a_z_0_9 = Klucz (a-z, 0-9, _)
 admin-label = Etykieta
 # Add reaction
 admin-add_reaction = Dodaj reakcję
-# Emoji
-admin-emoji = Emoji
 # Add group
 admin-add_group = Dodaj grupę
 # Forum ids
@@ -7994,6 +8010,8 @@ admin-needs_a_note = Wymaga notatki
 admin-illegal_content = Nielegalna treść
 # Send the note to the author instead of filing a report
 admin-send_the_note_to_the_author_instead_of_filing_a_report = Wyślij notatkę autorowi zamiast zgłaszać
+# Enabled
+admin-enabled = Włączona
 # No report reasons yet.
 admin-no_report_reasons_yet = Brak powodów zgłoszeń.
 # Use New reason above to add one.
@@ -8180,8 +8198,6 @@ admin-deleted_title = Usunięto „{ $title }”
 admin-created_kind_title = Utworzono { $kind } „{ $title }”
 # Icon saved
 admin-icon_saved = Ikona zapisana
-# Upload failed
-admin-upload_failed = Przesyłanie nie powiodło się
 # Saved
 admin-saved = Zapisano
 # Permissions saved
@@ -8226,16 +8242,6 @@ admin-most_replies = Najwięcej odpowiedzi
 admin-most_views = Najwięcej wyświetleń
 # Most liked
 admin-most_liked = Najbardziej lubiane
-# Or one emoji, such as 🎮
-admin-or_one_emoji_such_as = Albo jedno emoji, np. 🎮
-# Or a picture
-admin-or_a_picture = Albo obraz
-# Takes priority; square works best
-admin-takes_priority_square_works_best = Ma pierwszeństwo; najlepiej kwadratowy
-# Remove picture
-admin-remove_picture = Usuń obraz
-# Save icon
-admin-save_icon = Zapisz ikonę
 # Approval
 admin-approval = Zatwierdzanie
 # Normal rules
@@ -8342,8 +8348,6 @@ admin-none_click_the_circle_to_choose_one = Brak: kliknij kółko, aby wybrać.
 admin-looks_like = Wygląda tak
 # Badge picture
 admin-badge_picture = Obraz odznaki
-# Upload a picture
-admin-upload_a_picture = Prześlij obraz
 # Shown in place of the icon.
 admin-shown_in_place_of_the_icon = Wyświetlany zamiast ikony.
 # Optional: a rank banner or crest, shown in place of the icon.
@@ -8860,10 +8864,6 @@ admin-last_error = Ostatni błąd
 admin-asks_for_nothing = Nie prosi o nic.
 # Administrators always hold it.
 admin-administrators_always_hold_it = Administratorzy zawsze je mają.
-# Disable
-admin-disable = Wyłącz
-# Review and enable
-admin-review_and_enable = Sprawdź i włącz
 # Roll back to {version}
 admin-roll_back_to_version = Cofnij do { $version }
 # Uninstall {name} and delete its data?
@@ -8896,6 +8896,8 @@ admin-share_picture_preview = Podgląd grafiki udostępniania
 admin-no_settings_in_this_group = Brak ustawień w tej grupie.
 # Delete tag "{name}" from {topics}?
 admin-delete_tag_name_from_topics = Usunąć tag „{ $name }” z { $topics }?
+# Upload failed
+admin-upload_failed = Przesyłanie nie powiodło się
 # New tag
 admin-new_tag = Nowy tag
 # New emoji
@@ -8908,8 +8910,6 @@ admin-add_tag = Dodaj tag
 admin-tag_name = Nazwa tagu
 # Add emoji
 admin-add_emoji = Dodaj emoji
-# Picture
-admin-picture = Obraz
 # Invite link
 admin-invite_link = Link zaproszenia
 # Copy it now; it is not shown again.

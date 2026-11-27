@@ -107,6 +107,8 @@ pub struct Layout {
     pub fediverse: bool,
     /// The viewer's groups, for choosing ads; guests are group 1.
     pub ad_groups: Vec<i64>,
+    /// Safe mode: an ad's HTML runs as written, so a broken one is left out with the custom code.
+    pub no_ads: bool,
     /// Analytics: the provider's script tag, or the settings for the consent-gated one.
     pub analytics: crate::security::Analytics,
     pub site_name: String,
@@ -479,6 +481,9 @@ impl Layout {
 
     /// The ad for one place on the page, if any.
     pub fn ad_slot(&self, placement: &str) -> String {
+        if self.no_ads {
+            return String::new();
+        }
         crate::ads::pick(placement, &self.ad_groups)
             .map(|html| {
                 // The label is added here, in the reader's language, not stored with the ad.
@@ -644,6 +649,7 @@ impl Layout {
             custom: Some(crate::custom_code::from_settings(settings)).filter(|c| !c.is_empty()),
             area: None,
             ad_groups: vec![1],
+            no_ads: false,
             translations: settings.bool("content_translation_enabled"),
             ai_summaries: settings.bool("ai_enabled") && settings.bool("ai_summaries_enabled"),
             ai_summary_min: settings.int("ai_summary_min_replies") as i32,
