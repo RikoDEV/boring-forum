@@ -39,7 +39,7 @@ macro_rules! unused {
                              AND r.payload::text LIKE '%' || u.storage_key || '%')
              AND NOT EXISTS (SELECT 1 FROM items t WHERE t.meta::text LIKE '%' || u.storage_key || '%')
              AND NOT EXISTS (SELECT 1 FROM ads a WHERE a.html LIKE '%' || u.storage_key || '%'
-                             OR a.url LIKE '%' || u.storage_key || '%')
+                             OR a.url LIKE '%' || u.storage_key || '%' OR a.image LIKE '%' || u.storage_key || '%')
              AND NOT EXISTS (SELECT 1 FROM themes t WHERE t.css LIKE '%' || u.storage_key || '%'
                              OR t.slots::text LIKE '%' || u.storage_key || '%' OR t.tokens::text LIKE '%' || u.storage_key || '%')
              AND NOT EXISTS (SELECT 1 FROM legal_documents l WHERE l.body_md LIKE '%' || u.storage_key || '%')

@@ -4915,6 +4915,10 @@ msg-an_ad_needs_a_name_of_up_to_100_characters = Reklama potrzebuje nazwy do 100
 msg-choose_where_the_ad_goes = Wybierz miejsce reklamy.
 # An ad needs some HTML, up to 20,000 characters.
 msg-an_ad_needs_some_html_up_to_20_000_characters = Reklama potrzebuje kodu HTML, do 20 000 znaków.
+# A banner is a PNG, JPEG, GIF or WebP picture uploaded here.
+msg-a_banner_is_a_png_jpeg_gif_or_webp_picture_uploaded_here = Baner to przesłany tutaj obraz PNG, JPEG, GIF lub WebP.
+# Describe the banner in up to 200 characters.
+msg-describe_the_banner_in_up_to_200_characters = Opisz baner w maksymalnie 200 znakach.
 # The link must be a web address starting with https://.
 msg-the_link_must_be_a_web_address_starting_with_https = Link musi być adresem internetowym zaczynającym się od https://.
 # An ad network's code cannot have a counted link: leave the link empty.
@@ -7630,14 +7634,22 @@ admin-above_topic_lists = Nad listami tematów
 admin-in_sidebars = W panelach bocznych
 # Above the footer
 admin-above_the_footer = Nad stopką
+# Choose a picture.
+admin-choose_a_picture = Wybierz obraz.
+# Image banner
+admin-image_banner = Baner graficzny
+# Code
+admin-code = Kod
+# Upload the banner's picture first.
+admin-upload_the_banner_s_picture_first = Najpierw prześlij obraz banera.
 # Saved "{name}".
 admin-saved_name = Zapisano „{ $name }”.
 # Saved.
 admin-saved_2 = Zapisano.
 # Delete the ad "{name}"?
 admin-delete_the_ad_name = Usunąć reklamę „{ $name }”?
-# One ad per place on a page, picked by weight among those the visitor's groups may see. HTML and scripts run on pages as written, so paste only code you trust. Impressions are saved every few minutes.
-admin-one_ad_per_place_on_a_page_picked_by_weight_among_those = Jedna reklama na miejsce na stronie, wybierana według wagi spośród tych, które grupy odwiedzającego mogą zobaczyć. HTML i skrypty działają na stronach tak, jak je wpisano, więc wklejaj tylko kod, któremu ufasz. Wyświetlenia zapisują się co kilka minut.
+# One ad per place on a page, picked by weight among those the visitor's groups may see. An ad is an image banner or code; code runs on pages as written, so paste only code you trust. Impressions are saved every few minutes.
+admin-one_ad_per_place_on_a_page_picked_by_weight_among_those = Jedna reklama na miejsce na stronie, wybierana według wagi spośród tych, które grupy odwiedzającego mogą zobaczyć. Reklama to baner graficzny albo kod. Kod działa na stronach tak, jak go wpisano, więc wklejaj tylko kod, któremu ufasz. Wyświetlenia zapisują się co kilka minut.
 # New ad
 admin-new_ad = Nowa reklama
 # Edit ad
@@ -7650,6 +7662,12 @@ admin-name_staff_only = Nazwa (tylko dla obsługi)
 admin-where = Gdzie
 # After every n-th post
 admin-after_every_n_th_post = Po co n-tym poście
+# What the ad is
+admin-what_the_ad_is = Rodzaj reklamy
+# PNG, JPEG, WebP or GIF, such as 728×90 or 300×250.
+admin-png_jpeg_webp_or_gif_such_as_728_90_or_300_250 = PNG, JPEG, WebP lub GIF, np. 728×90 albo 300×250.
+# Description (read aloud to screen readers)
+admin-description_read_aloud_to_screen_readers = Opis (odczytywany przez czytniki ekranu)
 # HTML, or an ad network's code
 admin-html_or_an_ad_network_s_code = HTML lub kod sieci reklamowej
 # Link (counted; optional)

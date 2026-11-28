@@ -1,0 +1,16 @@
+/* A banner ad: an uploaded picture, never wider than its place. Shared with the admin preview. */
+.bf-ad-banner {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+
+.bf-ad:has(.bf-ad-banner) {
+  margin-block: var(--bf-space-3);
+  text-align: center;
+}
+
+.bf-ad:has(.bf-ad-banner) > .bf-ad-label {
+  display: block;
+}

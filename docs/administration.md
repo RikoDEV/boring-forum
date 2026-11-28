@@ -101,7 +101,9 @@ whether posts count toward members' totals.
 - **Themes**, **Colour schemes**, **Widgets** (the blocks on each page), **Advertisements** and
   **Navigation** (the header links). Most pages also have an *Edit layout* button on
   the site itself, for administrators. See [Features and settings](features.md).
-  An advertisement may be plain HTML or an ad network's code with its scripts. It runs as
+  An advertisement is an image banner or code. A banner is a PNG, JPEG, WebP or GIF uploaded
+  in the ad's dialog, with a description for screen readers and, if you like, a counted link;
+  it shrinks to fit narrow screens. Code is plain HTML or an ad network's code with its scripts. It runs as
   written, so paste only code you trust; the page's security policy then allows its inline
   scripts and the hosts its `<script src>` names. For Google AdSense, paste the ad unit and
   put the `adsbygoogle.js` loader tag in the same ad or in *Custom code → HTML in `<head>`*;

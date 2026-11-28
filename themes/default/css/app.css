@@ -26,6 +26,7 @@
 @import url("components/reactions.css") layer(app);
 @import url("components/empty.css") layer(app);
 @import url("components/alerts.css") layer(app);
+@import url("components/ads.css") layer(app);
 
 /* Layout */
 @import url("layout/header.css") layer(app);

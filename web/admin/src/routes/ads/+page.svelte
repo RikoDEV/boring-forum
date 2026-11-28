@@ -9,7 +9,7 @@
   import Box from "#lib/Box.svelte";
   import When from "#lib/When.svelte";
   import Empty from "#lib/Empty.svelte";
-  import { get, put } from "#lib/api.js";
+  import { get, put, uploadFile } from "#lib/api.js";
   import { Crud } from "#lib/crud.svelte.js";
 
   const PLACES = {
@@ -41,7 +41,10 @@
     id: 0,
     name: "",
     placement: "header",
+    kind: "image",
     html: "",
+    image: "",
+    alt: "",
     url: "",
     show_groups: [],
     hide_groups: [],
@@ -55,6 +58,7 @@
     crud.open(
       a && {
         ...a,
+        kind: a.image ? "image" : "code",
         url: a.url ?? "",
         show_groups: a.show_groups.map(String),
         hide_groups: a.hide_groups.map(String),
@@ -63,14 +67,36 @@
       },
     );
   }
+  async function upload(e) {
+    const file = e.currentTarget.files[0];
+    e.currentTarget.value = "";
+    if (!file) return;
+    status.clear();
+    try {
+      const sent = await uploadFile(file);
+      if (!sent.is_image || !sent.width) throw new Error(tr("Choose a picture."));
+      // The size goes with the address, so pages keep room for the banner while it loads.
+      crud.draft.image = `${sent.url.split("#")[0]}#${sent.width}x${sent.height}`;
+    } catch (err) {
+      status.fail(err);
+    }
+  }
+  const KINDS = [
+    ["image", tr("Image banner")],
+    ["code", tr("Code")],
+  ];
   function save(e) {
     e.preventDefault();
     const a = crud.draft;
+    if (a.kind === "image" && !a.image) return status.fail(new Error(tr("Upload the banner's picture first.")));
     crud.save(
       {
         name: a.name,
         placement: a.placement,
-        html: a.html,
+        // Only the chosen kind is saved: switching between them loses nothing until then.
+        html: a.kind === "code" ? a.html : "",
+        image: a.kind === "image" ? a.image : "",
+        alt: a.kind === "image" ? a.alt : "",
         url: a.url || null,
         show_groups: a.show_groups.map(Number),
         hide_groups: a.hide_groups.map(Number),
@@ -104,7 +130,7 @@
 <PageHead
   title={tr("Advertisements")}
   intro={tr(
-    "One ad per place on a page, picked by weight among those the visitor's groups may see. HTML and scripts run on pages as written, so paste only code you trust. Impressions are saved every few minutes.",
+    "One ad per place on a page, picked by weight among those the visitor's groups may see. An ad is an image banner or code; code runs on pages as written, so paste only code you trust. Impressions are saved every few minutes.",
   )}
   status={crud.draft ? null : status}
 >
@@ -131,17 +157,56 @@
           max="100"
           bind:value={crud.draft.every}
         />{/if}
-      <Field
-        label={tr("HTML, or an ad network's code")}
-        rows="6"
-        class="acp-code"
-        lang="html"
-        bind:value={crud.draft.html}
-        required
-        wide
-        spellcheck="false"
-      />
-      <Field label={tr("Link (counted; optional)")} type="url" bind:value={crud.draft.url} wide />
+    </Section>
+    <Section>
+      <div class="acp-tabs" role="tablist" aria-label={tr("What the ad is")}>
+        {#each KINDS as [kind, label] (kind)}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={crud.draft.kind === kind}
+            onclick={() => (crud.draft.kind = kind)}
+          >
+            {label}
+          </button>
+        {/each}
+      </div>
+      <div class="acp-form acp-form-flat">
+        {#if crud.draft.kind === "image"}
+          {#if crud.draft.image}<div class="bf-ad acp-wide">
+              <img class="bf-ad-banner" src={crud.draft.image} alt="" />
+            </div>{/if}
+          <div class="acp-group-style acp-wide">
+            <label class="acp-upload">
+              {crud.draft.image ? tr("Replace the picture") : tr("Upload a picture")}<input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                onchange={upload}
+              />
+            </label>
+            <span class="muted">{tr("PNG, JPEG, WebP or GIF, such as 728×90 or 300×250.")}</span>
+          </div>
+          <Field
+            label={tr("Description (read aloud to screen readers)")}
+            bind:value={crud.draft.alt}
+            maxlength="200"
+            required
+            wide
+          />
+        {:else}
+          <Field
+            label={tr("HTML, or an ad network's code")}
+            rows="6"
+            class="acp-code"
+            lang="html"
+            bind:value={crud.draft.html}
+            required
+            wide
+            spellcheck="false"
+          />
+        {/if}
+        <Field label={tr("Link (counted; optional)")} type="url" bind:value={crud.draft.url} wide />
+      </div>
     </Section>
     <Section legend={tr("Who sees it")} grid>
       <MultiSelect

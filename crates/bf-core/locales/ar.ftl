@@ -5081,6 +5081,10 @@ msg-an_ad_needs_a_name_of_up_to_100_characters = يحتاج الإعلان إل�
 msg-choose_where_the_ad_goes = اختر مكان الإعلان.
 # An ad needs some HTML, up to 20,000 characters.
 msg-an_ad_needs_some_html_up_to_20_000_characters = يحتاج الإعلان إلى HTML، بحد أقصى 20,000 حرف.
+# A banner is a PNG, JPEG, GIF or WebP picture uploaded here.
+msg-a_banner_is_a_png_jpeg_gif_or_webp_picture_uploaded_here = اللافتة صورة بصيغة PNG أو JPEG أو GIF أو WebP مرفوعة هنا.
+# Describe the banner in up to 200 characters.
+msg-describe_the_banner_in_up_to_200_characters = صِف اللافتة بما لا يزيد على 200 حرف.
 # The link must be a web address starting with https://.
 msg-the_link_must_be_a_web_address_starting_with_https = يجب أن يكون الرابط عنوان ويب يبدأ بـ https://.
 # An ad network's code cannot have a counted link: leave the link empty.
@@ -7796,14 +7800,22 @@ admin-above_topic_lists = فوق قوائم المواضيع
 admin-in_sidebars = في الأشرطة الجانبية
 # Above the footer
 admin-above_the_footer = فوق التذييل
+# Choose a picture.
+admin-choose_a_picture = اختر صورة.
+# Image banner
+admin-image_banner = لافتة مصوّرة
+# Code
+admin-code = شيفرة
+# Upload the banner's picture first.
+admin-upload_the_banner_s_picture_first = ارفع صورة اللافتة أولًا.
 # Saved "{name}".
 admin-saved_name = حُفظ “{ $name }”.
 # Saved.
 admin-saved_2 = تم الحفظ.
 # Delete the ad "{name}"?
 admin-delete_the_ad_name = حذف الإعلان “{ $name }”؟
-# One ad per place on a page, picked by weight among those the visitor's groups may see. HTML and scripts run on pages as written, so paste only code you trust. Impressions are saved every few minutes.
-admin-one_ad_per_place_on_a_page_picked_by_weight_among_those = إعلان واحد لكل مكان في الصفحة، يُختار حسب الوزن من بين ما يُسمح لمجموعات الزائر برؤيته. يعمل HTML والنصوص البرمجية على الصفحات كما كُتبت، لذا لا تلصق إلا شيفرة تثق بها. تُحفظ مرات الظهور كل بضع دقائق.
+# One ad per place on a page, picked by weight among those the visitor's groups may see. An ad is an image banner or code; code runs on pages as written, so paste only code you trust. Impressions are saved every few minutes.
+admin-one_ad_per_place_on_a_page_picked_by_weight_among_those = إعلان واحد لكل مكان في الصفحة، يُختار حسب الوزن من بين ما يُسمح لمجموعات الزائر برؤيته. الإعلان إما لافتة مصوّرة أو شيفرة. تعمل الشيفرة على الصفحات كما كُتبت، لذا لا تلصق إلا شيفرة تثق بها. تُحفظ مرات الظهور كل بضع دقائق.
 # New ad
 admin-new_ad = إعلان جديد
 # Edit ad
@@ -7816,6 +7828,12 @@ admin-name_staff_only = الاسم (لفريق الإدارة فقط)
 admin-where = المكان
 # After every n-th post
 admin-after_every_n_th_post = بعد كل منشور رقم n
+# What the ad is
+admin-what_the_ad_is = نوع الإعلان
+# PNG, JPEG, WebP or GIF, such as 728×90 or 300×250.
+admin-png_jpeg_webp_or_gif_such_as_728_90_or_300_250 = PNG أو JPEG أو WebP أو GIF، مثل 728×90 أو 300×250.
+# Description (read aloud to screen readers)
+admin-description_read_aloud_to_screen_readers = الوصف (تقرؤه قارئات الشاشة)
 # HTML, or an ad network's code
 admin-html_or_an_ad_network_s_code = HTML أو شيفرة شبكة إعلانية
 # Link (counted; optional)

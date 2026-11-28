@@ -11,7 +11,15 @@ pub struct Ad {
     pub id: i64,
     pub name: String,
     pub placement: String,
+    /// The ad's code; empty for a banner.
+    #[serde(default)]
     pub html: String,
+    /// A banner's uploaded picture (`/uploads/…#WxH`); empty for an ad made of code.
+    #[serde(default)]
+    pub image: String,
+    /// What the banner shows, for readers who do not see it.
+    #[serde(default)]
+    pub alt: String,
     #[serde(default)]
     pub url: Option<String>,
     #[serde(default)]
@@ -45,7 +53,7 @@ fn one() -> i32 {
 macro_rules! ad_sql {
     () => {
         "SELECT id, name, placement, html, url, show_groups, hide_groups, every, weight, starts_at, ends_at, active,
-            impressions, clicks FROM ads"
+            impressions, clicks, image, alt FROM ads"
     };
 }
 
@@ -66,12 +74,13 @@ pub async fn live(pool: &PgPool) -> Result<Vec<Ad>, Error> {
 pub async fn save(pool: &PgPool, id: Option<i64>, a: &Ad) -> Result<Option<i64>, Error> {
     match id {
         None => sqlx::query_scalar(
-            "INSERT INTO ads (name, placement, html, url, show_groups, hide_groups, every, weight, starts_at, ends_at, active)
-             SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11 WHERE $12::bigint IS NULL RETURNING id",
+            "INSERT INTO ads (name, placement, html, url, show_groups, hide_groups, every, weight, starts_at, ends_at, active,
+               image, alt)
+             SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $13, $14 WHERE $12::bigint IS NULL RETURNING id",
         ),
         Some(_) => sqlx::query_scalar(
             "UPDATE ads SET name = $1, placement = $2, html = $3, url = $4, show_groups = $5, hide_groups = $6, every = $7,
-               weight = $8, starts_at = $9, ends_at = $10, active = $11 WHERE id = $12 RETURNING id",
+               weight = $8, starts_at = $9, ends_at = $10, active = $11, image = $13, alt = $14 WHERE id = $12 RETURNING id",
         ),
     }
     .bind(&a.name)
@@ -86,6 +95,8 @@ pub async fn save(pool: &PgPool, id: Option<i64>, a: &Ad) -> Result<Option<i64>,
     .bind(a.ends_at)
     .bind(a.active)
     .bind(id)
+    .bind(&a.image)
+    .bind(&a.alt)
     .fetch_optional(pool)
     .await
 }

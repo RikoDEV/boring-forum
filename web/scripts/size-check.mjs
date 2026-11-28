@@ -24,6 +24,7 @@
 //   admin JS 48.0, admin CSS 11.6). New: total 290, CSS served 33, critical 4.2, app 29.5, page 4.4,
 //   admin JS 51.5, admin CSS 12.5; guest JS worst 22 (20.6), guest JS first 17.5 (16.4),
 //   member JS worst 17.2 (16.0), editor 140 (131.1). The table below is authoritative; the older numbers above are history.
+//   2026-11-28: admin CSS 12.6 (12.54), for the banner ad preview.
 //   2026-11-28: guest JS first 17.6 (17.51), for catching up on messages missed while the live
 //   connection was down.
 //   Every page loads critical.css + app.css (build.rs bundles all page CSS into app.css), so a
@@ -94,7 +95,7 @@ const BUDGET = {
   app: 29.5,
   page: 4.4,
   adminJs: 51.5,
-  adminCss: 12.5,
+  adminCss: 12.6,
   adminChunk: 23.8,
 };
 

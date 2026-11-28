@@ -28,12 +28,29 @@ const PLACES: [&str; 5] = ["header", "between_posts", "topic_list", "sidebar", "
 /// The ad as pages show it (`Layout::ad_slot` adds the label), linked through the click counter when it has a link.
 fn wrap(a: &Ad) -> String {
     // Not sanitized: ad networks are scripts. The policy allows them as it does custom code.
-    let body = a.html.clone();
+    let body = banner(a).unwrap_or_else(|| a.html.clone());
     if a.url.is_some() {
         format!("<a href=\"/ads/{}/go\" rel=\"sponsored noopener\" target=\"_blank\">{body}</a>", a.id)
     } else {
         body
     }
+}
+
+/// A banner's picture and its size in pixels, from `/uploads/<key>#WxH`.
+fn picture(image: &str) -> Option<(&str, u32, u32)> {
+    let (path, size) = image.split_once('#')?;
+    let (w, h) = size.split_once('x')?;
+    let side = |s: &str| s.parse().ok().filter(|n| (1..=crate::forum::uploads::MAX_DECODE_SIDE).contains(n));
+    let key = path.strip_prefix("/uploads/")?;
+    let is_picture = [".png", ".jpg", ".gif", ".webp"].iter().any(|e| key.ends_with(e));
+    (crate::forum::uploads::valid_key(key) && is_picture).then_some((path, side(w)?, side(h)?))
+}
+
+/// The markup of an image ad; the size keeps the page still while the picture loads.
+fn banner(a: &Ad) -> Option<String> {
+    let (src, w, h) = picture(&a.image)?;
+    let alt = bf_core::html::esc(&a.alt);
+    Some(format!("<img class=\"bf-ad-banner\" src=\"{src}\" alt=\"{alt}\" width=\"{w}\" height=\"{h}\">"))
 }
 
 /// Loads the live ads into the page store, saving the impressions counted so far first.
@@ -116,11 +133,24 @@ fn check(a: &mut Ad) -> Result<(), AppError> {
     if !PLACES.contains(&a.placement.as_str()) {
         return bad(en("Choose where the ad goes."));
     }
-    if a.html.trim().is_empty() || a.html.chars().count() > 20_000 {
-        return bad(en("An ad needs some HTML, up to 20,000 characters."));
+    a.image = a.image.trim().to_owned();
+    a.alt = a.alt.trim().to_owned();
+    if a.image.is_empty() {
+        a.alt.clear();
+        if a.html.trim().is_empty() || a.html.chars().count() > 20_000 {
+            return bad(en("An ad needs some HTML, up to 20,000 characters."));
+        }
+        // The browser reads CRLF as LF before it checks an inline script against the policy.
+        a.html = a.html.trim().replace("\r\n", "\n");
+    } else {
+        if picture(&a.image).is_none() {
+            return bad(en("A banner is a PNG, JPEG, GIF or WebP picture uploaded here."));
+        }
+        if a.alt.is_empty() || a.alt.chars().count() > 200 {
+            return bad(en("Describe the banner in up to 200 characters."));
+        }
+        a.html.clear();
     }
-    // The browser reads CRLF as LF before it checks an inline script against the policy.
-    a.html = a.html.trim().replace("\r\n", "\n");
     a.url = a.url.take().map(|u| u.trim().to_owned()).filter(|u| !u.is_empty());
     if let Some(u) = &a.url {
         let ok =
@@ -197,6 +227,28 @@ async fn remove(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_banner_is_an_uploaded_picture_with_a_description() {
+        let src = format!("/uploads/{}.png", "a".repeat(64));
+        let ad = |image: String, alt: &str| -> Ad {
+            let value = json!({ "name": "a", "placement": PLACES[0], "image": image, "alt": alt, "html": "x" });
+            serde_json::from_value(value).expect("an ad")
+        };
+        let mut good = ad(format!("{src}#728x90"), "Our \"sponsor\"");
+        assert!(check(&mut good).is_ok());
+        assert!(good.html.is_empty());
+        assert_eq!(
+            banner(&good).expect("a banner"),
+            format!(
+                "<img class=\"bf-ad-banner\" src=\"{src}\" alt=\"Our &quot;sponsor&quot;\" width=\"728\" height=\"90\">"
+            )
+        );
+        assert!(check(&mut ad(format!("{src}#728x90"), " ")).is_err());
+        for bad in [src.clone(), format!("https://elsewhere.test{src}#1x1"), format!("{src}\" onerror=\"x#1x1")] {
+            assert!(check(&mut ad(bad, "b")).is_err());
+        }
+    }
 
     #[test]
     fn the_html_limit_counts_characters_not_bytes() {
