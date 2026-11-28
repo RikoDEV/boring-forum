@@ -78,6 +78,8 @@ pub(super) const ROUTES: &[(&str, &str, &str)] = &[
     ("GET", "/api/v1/admin/ip/{ip}", "by_ip"),
     ("GET", "/api/v1/admin/legal/{kind}", "current"),
     ("PUT", "/api/v1/admin/legal/{kind}", "publish"),
+    ("DELETE", "/api/v1/admin/logs/csp", "clear_csp_reports"),
+    ("GET", "/api/v1/admin/logs/csp", "csp_reports"),
     ("GET", "/api/v1/admin/logs/errors", "error_log"),
     ("GET", "/api/v1/admin/logs/tasks", "task_log"),
     ("GET", "/api/v1/admin/mail", "mail_log"),

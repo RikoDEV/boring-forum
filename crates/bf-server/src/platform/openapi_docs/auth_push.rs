@@ -169,7 +169,7 @@ pub(super) fn docs() -> Vec<Value> {
         }),
         json!({
             "method": "post", "path": "/api/v1/csp-report", "auth": "anyone", "status": "204",
-            "description": "Receiver for Content-Security-Policy violation reports, sent by the browser itself. Exempt from the cross-site origin check and needs no session or CSRF token. Accepts `application/csp-report` ({\"csp-report\": {...}}) or a Reporting API batch (`application/reports+json`, an array of {type, url, body}, of which the first 20 `csp-violation` entries count). Reports are counted by directive and logged in short form, never stored. Unparseable bodies are counted as unparsed and still answer 204. 413 when the body exceeds 64 KiB.",
+            "description": "Receiver for Content-Security-Policy violation reports, sent by the browser itself. Exempt from the cross-site origin check and needs no session or CSRF token. Accepts `application/csp-report` ({\"csp-report\": {...}}) or a Reporting API batch (`application/reports+json`, an array of {type, url, body}, of which the first 20 `csp-violation` entries count). Reports are counted by directive. They are also logged and saved, grouped, for the admin panel's System log: at most 5 of a request and 20 requests a minute from one address, without query strings or tokens, 500 distinct violations kept. Reports about browser extensions are dropped. Unparseable bodies are counted as unparsed and still answer 204. 413 when the body exceeds 64 KiB.",
             "request": {
                 "oneOf": [
                     {

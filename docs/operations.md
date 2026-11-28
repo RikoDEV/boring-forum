@@ -42,7 +42,8 @@ it (`BF_LOG_JSON=true` for structured logs).
 - `bf_queue_depth{queue}` growing for 15 minutes: mail, webhooks or deliveries are stuck.
 - `bf_db_pool_idle == 0` for 5 minutes with `bf_db_pool_connections` at the configured pool size: the pool is too small or queries are stuck.
 - `rate(bf_rate_limited_total[5m])` rising sharply: abuse, or a proxy missing from `BF_TRUSTED_PROXIES`.
-- `bf_csp_violations_total`: a new directive after a deploy usually means a broken page.
+- `bf_csp_violations_total`: a new directive after a deploy usually means a broken page. What was
+  blocked, and on which page, is under **ACP → Logs → System log**.
 - `bf_known_image_matches_total`: page someone.
 
 Traces go to an OpenTelemetry collector when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (OTLP/HTTP).

@@ -5,6 +5,7 @@ use crate::state::AppState;
 use axum::Router;
 
 pub mod api;
+pub mod csp;
 pub mod i18n;
 pub mod middleware;
 pub mod observability;
@@ -16,5 +17,5 @@ pub mod viewer;
 
 /// Every route of this part of the site.
 pub fn router() -> Router<AppState> {
-    Router::new().merge(middleware::router()).merge(observability::router())
+    Router::new().merge(csp::router()).merge(observability::router())
 }

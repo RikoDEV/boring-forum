@@ -2,6 +2,7 @@
 
 pub mod announcements;
 pub mod audit;
+pub mod csp;
 pub mod dashboard;
 pub mod emoji;
 pub mod explorer;

@@ -296,6 +296,7 @@ pub fn spawn_session_sweeper(state: AppState) {
                 crate::ai::run_tick(&state).await;
             }
             crate::platform::ads::run_tick(&state).await;
+            crate::http::csp::sweep();
             if !offline {
                 crate::community::referrals::run_tick(&state).await;
             }

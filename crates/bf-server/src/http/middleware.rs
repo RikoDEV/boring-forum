@@ -1,19 +1,13 @@
 //! Middleware: security headers, the HTTPS redirect, origin checks, error logging and the
-//! offline, login and IP-ban gates; and the CSP report endpoint.
+//! offline, login and IP-ban gates.
 
 use crate::http::viewer::Viewer;
 use crate::state::AppState;
-use axum::Router;
 use axum::extract::{Request, State};
 use axum::http::{Method, StatusCode};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
-use axum::routing::post;
 use bf_core::AppError;
-
-pub fn router() -> Router<AppState> {
-    Router::new().route("/api/v1/csp-report", post(csp_report))
-}
 
 /// Pages that belong to one member, to staff, or to a flow (sign-in, settings, mail links, forms),
 /// by their first path segment. They get `X-Robots-Tag: noindex` as a second wall behind the
@@ -459,6 +453,8 @@ fn open_to_guests(path: &str) -> bool {
         "/api/v1/passkeys",
         // The sign-up and legal notice forms fetch their self-hosted challenge here.
         "/api/v1/captcha/",
+        // A guest's browser reports what it refused on the sign-in pages too.
+        "/api/v1/csp-report",
         "/api/v1/admin",
         "/.well-known/",
     ]
@@ -598,41 +594,6 @@ pub async fn offline_gate(State(state): State<AppState>, v: Viewer, req: Request
     let mut res = (StatusCode::SERVICE_UNAVAILABLE, bf_web::pages::render(&page)).into_response();
     res.headers_mut().insert(axum::http::header::RETRY_AFTER, axum::http::HeaderValue::from_static("300"));
     res
-}
-
-/// Browsers report CSP violations here: `application/csp-report` from `report-uri`, and
-/// `application/reports+json` batches from the Reporting API. Logged in short form and
-/// counted by directive, never stored.
-async fn csp_report(body: axum::body::Bytes) -> StatusCode {
-    if body.len() > 64 * 1024 {
-        return StatusCode::PAYLOAD_TOO_LARGE;
-    }
-    let parsed: serde_json::Value = serde_json::from_slice(&body).unwrap_or(serde_json::Value::Null);
-    // A Reporting API batch is an array of {type, url, body}; the old format is {"csp-report": {...}}.
-    let reports: Vec<&serde_json::Value> = match &parsed {
-        serde_json::Value::Array(items) => {
-            items.iter().filter(|r| r["type"] == "csp-violation").map(|r| &r["body"]).take(20).collect()
-        }
-        v => v.get("csp-report").into_iter().collect(),
-    };
-    for r in &reports {
-        let directive = r
-            .get("effectiveDirective")
-            .or_else(|| r.get("effective-directive"))
-            .or_else(|| r.get("violated-directive"))
-            .and_then(|d| d.as_str())
-            .and_then(|d| d.split_whitespace().next())
-            .filter(|d| d.len() <= 40 && d.bytes().all(|b| b.is_ascii_lowercase() || b == b'-'))
-            .unwrap_or("unknown")
-            .to_owned();
-        metrics::counter!("bf_csp_violations_total", "directive" => directive).increment(1);
-    }
-    if reports.is_empty() {
-        metrics::counter!("bf_csp_violations_total", "directive" => "unparsed").increment(1);
-    }
-    let text: String = String::from_utf8_lossy(&body).chars().take(500).collect();
-    tracing::warn!(report = %text, "csp violation");
-    StatusCode::NO_CONTENT
 }
 
 /// Drops every cached session of one member, so the next request loads their row again.

@@ -66,13 +66,18 @@
         ["/plugins", tr("Plugins"), "wrench"],
         ["/webhooks", tr("Webhooks"), "zap"],
         ["/federation", tr("Federation"), "globe"],
-        ["/mail", tr("Mail log"), "mail"],
-        ["/audit", tr("Staff log"), "history"],
         ["/ai", tr("AI"), "sparkles"],
         ["/automations", tr("Automation"), "rocket"],
         ["/explorer", tr("Data Explorer"), "database"],
-        ["/logs", tr("Logs"), "list"],
         ["/maintenance", tr("Maintenance"), "server"],
+      ],
+    ],
+    [
+      tr("Logs"),
+      [
+        ["/audit", tr("Staff log"), "history"],
+        ["/mail", tr("Mail log"), "mail"],
+        ["/logs", tr("System log"), "list"],
       ],
     ],
   ];

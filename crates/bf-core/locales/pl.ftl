@@ -7490,20 +7490,22 @@ admin-backups = Kopie zapasowe
 admin-plugins = Wtyczki
 # Federation
 admin-federation = Federacja
-# Mail log
-admin-mail_log = Dziennik poczty
-# Staff log
-admin-staff_log = Dziennik obsługi
 # AI
 admin-ai = AI
 # Automation
 admin-automation = Automatyzacja
 # Data Explorer
 admin-data_explorer = Eksplorator danych
-# Logs
-admin-logs = Logi
 # Maintenance
 admin-maintenance = Konserwacja
+# Logs
+admin-logs = Logi
+# Staff log
+admin-staff_log = Dziennik obsługi
+# Mail log
+admin-mail_log = Dziennik poczty
+# System log
+admin-system_log = Logi systemowe
 # Administration
 admin-administration = Administracja
 # Admin - {site}
@@ -8680,6 +8682,10 @@ admin-view_current = Zobacz obecny
 admin-publish_new_version = Opublikuj nową wersję
 # Document text
 admin-document_text = Treść dokumentu
+# Clear the list of blocked content?
+admin-clear_the_list_of_blocked_content = Wyczyścić listę zablokowanych treści?
+# Cleared.
+admin-cleared = Wyczyszczono.
 # Server errors
 admin-server_errors = Błędy serwera
 # Request
@@ -8688,6 +8694,18 @@ admin-request = Żądanie
 admin-request_id = ID żądania
 # None.
 admin-none_2 = Brak.
+# Blocked by the security policy
+admin-blocked_by_the_security_policy = Zablokowane przez politykę bezpieczeństwa
+# What browsers refused to load or run on your pages, as they reported it (CSP). A host you trust can be allowed in Settings, under Custom code, Allowed hosts. Anyone can send a report, so do not allow a host you do not know.
+admin-what_browsers_refused_to_load_or_run_on_your_pages_as = To, czego przeglądarki nie wczytały lub nie uruchomiły na Twoich stronach, według ich własnych zgłoszeń (CSP). Zaufany host można dopuścić w Ustawieniach, w sekcji Własny kod, w polu Dozwolone hosty. Zgłoszenie może wysłać każdy, więc nie dopuszczaj hosta, którego nie znasz.
+# Clear the list
+admin-clear_the_list = Wyczyść listę
+# Last seen
+admin-last_seen = Ostatnio widziany
+# Blocked
+admin-blocked = Zablokowano
+# Times
+admin-times = Liczba
 # Scheduled tasks
 admin-scheduled_tasks = Zaplanowane zadania
 # Task
@@ -9438,8 +9456,6 @@ admin-search_members = Szukaj użytkowników
 admin-username_or_email = Nazwa użytkownika lub e-mail
 # Sort by
 admin-sort_by = Sortuj według
-# Last seen
-admin-last_seen = Ostatnio widziany
 # Trust
 admin-trust = Zaufanie
 # Joined

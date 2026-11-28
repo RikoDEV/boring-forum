@@ -7656,20 +7656,22 @@ admin-backups = النسخ الاحتياطية
 admin-plugins = الإضافات
 # Federation
 admin-federation = الاتحاد
-# Mail log
-admin-mail_log = سجل البريد
-# Staff log
-admin-staff_log = سجل فريق الإدارة
 # AI
 admin-ai = الذكاء الاصطناعي
 # Automation
 admin-automation = الأتمتة
 # Data Explorer
 admin-data_explorer = مستكشف البيانات
-# Logs
-admin-logs = السجلات
 # Maintenance
 admin-maintenance = الصيانة
+# Logs
+admin-logs = السجلات
+# Staff log
+admin-staff_log = سجل فريق الإدارة
+# Mail log
+admin-mail_log = سجل البريد
+# System log
+admin-system_log = سجل النظام
 # Administration
 admin-administration = الإدارة
 # Admin - {site}
@@ -8846,6 +8848,10 @@ admin-view_current = عرض الحالي
 admin-publish_new_version = نشر إصدار جديد
 # Document text
 admin-document_text = نص المستند
+# Clear the list of blocked content?
+admin-clear_the_list_of_blocked_content = هل تريد مسح قائمة المحتوى المحظور؟
+# Cleared.
+admin-cleared = تم المسح.
 # Server errors
 admin-server_errors = أخطاء الخادم
 # Request
@@ -8854,6 +8860,18 @@ admin-request = الطلب
 admin-request_id = معرّف الطلب
 # None.
 admin-none_2 = لا شيء.
+# Blocked by the security policy
+admin-blocked_by_the_security_policy = ما حظرته سياسة الأمان
+# What browsers refused to load or run on your pages, as they reported it (CSP). A host you trust can be allowed in Settings, under Custom code, Allowed hosts. Anyone can send a report, so do not allow a host you do not know.
+admin-what_browsers_refused_to_load_or_run_on_your_pages_as = ما رفضت المتصفحات تحميله أو تشغيله على صفحاتك، كما أبلغت عنه (CSP). يمكن السماح بمضيف تثق به من الإعدادات، ضمن الشيفرة المخصصة، في المضيفين المسموح بهم. يستطيع أي شخص إرسال بلاغ، فلا تسمح بمضيف لا تعرفه.
+# Clear the list
+admin-clear_the_list = مسح القائمة
+# Last seen
+admin-last_seen = آخر ظهور
+# Blocked
+admin-blocked = المحظور
+# Times
+admin-times = عدد المرات
 # Scheduled tasks
 admin-scheduled_tasks = المهام المجدولة
 # Task
@@ -9604,8 +9622,6 @@ admin-search_members = البحث في الأعضاء
 admin-username_or_email = اسم المستخدم أو البريد
 # Sort by
 admin-sort_by = الترتيب حسب
-# Last seen
-admin-last_seen = آخر ظهور
 # Trust
 admin-trust = الثقة
 # Joined

@@ -1,4 +1,4 @@
-//! The admin dashboard: error and task logs, version check, test mail, style guide.
+//! The admin dashboard: error, task and security-policy logs, version check, test mail, style guide.
 
 use crate::admin::api::{Admin, AdminRead, AdminWrite};
 use crate::http::render::DbResult;
@@ -19,6 +19,7 @@ pub fn router() -> Router<AppState> {
         .route("/styleguide", get(styleguide))
         .route("/api/v1/admin/logs/errors", get(error_log))
         .route("/api/v1/admin/logs/tasks", get(task_log))
+        .route("/api/v1/admin/logs/csp", get(csp_reports).delete(clear_csp_reports))
         .route("/api/v1/admin/dashboard", get(dashboard))
         .route("/api/v1/admin/mail/test", post(test_mail))
 }
@@ -66,6 +67,17 @@ async fn error_log(State(state): State<AppState>, Admin(..): AdminRead) -> Resul
 
 async fn task_log(State(state): State<AppState>, Admin(..): AdminRead) -> Result<Response, AppError> {
     Ok(Json(maintenance::tasks(state.db()?).await.db()?).into_response())
+}
+
+async fn csp_reports(State(state): State<AppState>, Admin(..): AdminRead) -> Result<Response, AppError> {
+    Ok(Json(bf_db::admin::csp::all(state.db()?).await.db()?).into_response())
+}
+
+async fn clear_csp_reports(State(state): State<AppState>, Admin(who, ..): AdminWrite) -> Result<Response, AppError> {
+    let pool = state.db()?;
+    bf_db::admin::csp::clear(pool).await.db()?;
+    crate::admin::api::audit_log(pool, who, "csp_reports.clear", "site", json!({})).await?;
+    Ok(StatusCode::NO_CONTENT.into_response())
 }
 
 /// Dashboard extras: problems, version, latest staff actions.

@@ -119,10 +119,17 @@ whether posts count toward members' totals.
   header search and old links to a moved setting lead there.
 - **Backups**: [see Operations](operations.md#backup-and-restore).
 - **Plugins**, **Webhooks and apps**, **Federation**, **AI**, **Automation**, **Data Explorer**.
-- **Mail log**: outgoing email, newest first; failed messages are retried up to five times.
-- **Staff log**: who did what. Entries cannot be edited, even by the application.
-- **Logs** and **Maintenance**: recount statistics, re-cook posts, rebuild search indexes, run
+- **Maintenance**: recount statistics, re-cook posts, rebuild search indexes, run
   housekeeping, clear caches, offline mode, and the settings export and import.
+
+**Logs**
+- **Staff log**: who did what. Entries cannot be edited, even by the application.
+- **Mail log**: outgoing email, newest first; failed messages are retried up to five times.
+- **System log**: server errors, scheduled tasks, failed sign-ins, and what browsers blocked under the
+  Content-Security-Policy (the rule, what was blocked, on which page and how often). If something
+  you added does not show, look there, and allow its host under **Settings → Custom code → Allowed
+  hosts** (pictures: **Allowed image hosts**). Anyone can send such a report, so allow only hosts
+  you know.
 
 ## Share pictures
 
