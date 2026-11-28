@@ -96,6 +96,20 @@
   padding: var(--bf-space-4);
 }
 
+/* A box with its content straight in it (a legal document, a poll, a simple page) has no part that
+   brings the padding, so the box does. */
+:is(section, article).bf-box.block:not(:has(> :is(.bf-box-head, .bf-box-body, .bf-list-bar))) {
+  padding: var(--bf-space-4);
+
+  & > :first-child {
+    margin-block-start: 0;
+  }
+
+  & > :last-child {
+    margin-block-end: 0;
+  }
+}
+
 .head-row {
   display: flex;
   justify-content: space-between;
