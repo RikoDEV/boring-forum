@@ -2,6 +2,7 @@
 
 use crate::accounts::preferences::APP;
 use crate::accounts::preferences::EMAIL;
+use crate::accounts::preferences::PUSH;
 use chrono::{DateTime, Utc};
 pub use sqlx::Error;
 use sqlx::{FromRow, PgPool};
@@ -23,7 +24,7 @@ pub async fn list(pool: &PgPool, user_id: i64, kinds: Option<&[&str]>, limit: i6
     // A notification whose topic was deleted or hidden since is not shown (`/t/slug/123...`).
     sqlx::query_as(
         "SELECT id, kind, data, read, created_at FROM notifications n
-         WHERE user_id = $1 AND ($2::text[] IS NULL OR kind = ANY($2))
+         WHERE user_id = $1 AND in_app AND ($2::text[] IS NULL OR kind = ANY($2))
            AND (kind = ANY($4) OR data->>'url' IS NULL OR data->>'url' !~ '^/t/[^/]+/[0-9]{1,18}'
                 OR EXISTS (SELECT 1 FROM items i WHERE i.state = 'visible'
                            AND i.id = substring(n.data->>'url' from '^/t/[^/]+/([0-9]{1,18})')::bigint))
@@ -42,7 +43,7 @@ pub async fn list_unread(pool: &PgPool, user_id: i64, limit: i64) -> Result<Vec<
     let account: Vec<&str> = bf_core::notifications::KINDS.iter().filter(|k| k.mandatory).map(|k| k.key).collect();
     sqlx::query_as(
         "SELECT id, kind, data, read, created_at FROM notifications n
-         WHERE user_id = $1 AND NOT read
+         WHERE user_id = $1 AND NOT read AND in_app
            AND (kind = ANY($3) OR data->>'url' IS NULL OR data->>'url' !~ '^/t/[^/]+/[0-9]{1,18}'
                 OR EXISTS (SELECT 1 FROM items i WHERE i.state = 'visible'
                            AND i.id = substring(n.data->>'url' from '^/t/[^/]+/([0-9]{1,18})')::bigint))
@@ -116,6 +117,15 @@ pub async fn emailed_for_kind(pool: &PgPool, kind: &str, ids: &[i64]) -> Result<
     .await
 }
 
+/// What a like calls for besides the row it may have written.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct Like {
+    /// The author's in-app list has it: a live badge should hear.
+    pub in_app: bool,
+    /// The author wants like emails and has not been told of this member liking this post.
+    pub mail: bool,
+}
+
 /// Marks one notification read and returns its stored URL.
 pub async fn open(pool: &PgPool, user_id: i64, id: i64) -> Result<Option<String>, Error> {
     sqlx::query_scalar("UPDATE notifications SET read = true WHERE id = $1 AND user_id = $2 RETURNING data->>'url'")
@@ -135,8 +145,9 @@ pub async fn mark_all_read(pool: &PgPool, user_id: i64) -> Result<(), Error> {
 }
 
 /// A like on `post_id`: joins the author's unread like notification for that post
-/// ("ann and 2 others liked …") or starts one. Returns false when the author ignores
-/// the liker or likes are switched off for them.
+/// ("ann and 2 others liked …") or starts one. With in-app likes off, a row is still kept when
+/// push or email wants it (never listed or counted). Nothing happens when the author ignores
+/// the liker or has every channel off. The caller sends the mail the answer asks for.
 pub async fn like(
     pool: &PgPool,
     author: i64,
@@ -145,18 +156,42 @@ pub async fn like(
     post_id: i64,
     title: &str,
     url: &str,
-) -> Result<bool, Error> {
+) -> Result<Like, Error> {
     let mut tx = pool.begin().await?;
-    let wanted: bool = sqlx::query_scalar(
-        "SELECT NOT EXISTS (SELECT 1 FROM ignored_users WHERE user_id = $1 AND ignored_user_id = $2)
-            AND coalesce((SELECT channels & 1 FROM notification_prefs WHERE user_id = $1 AND kind = 'like'), 1) = 1",
+    // `told`: this member's like of this post was announced before, so liking it again is not news.
+    let (ignored, channels, has_push, told): (bool, i16, bool, bool) = sqlx::query_as(
+        "SELECT EXISTS (SELECT 1 FROM ignored_users WHERE user_id = $1 AND ignored_user_id = $2),
+            coalesce((SELECT channels FROM notification_prefs WHERE user_id = $1 AND kind = 'like'), $3),
+            EXISTS (SELECT 1 FROM push_subscriptions WHERE user_id = $1),
+            EXISTS (SELECT 1 FROM notifications WHERE user_id = $1 AND kind = 'like' AND data->>'post_id' = $4::text
+                    AND (data->'users') ? $5)",
     )
     .bind(author)
     .bind(liker_id)
+    .bind(default_channels("like"))
+    .bind(post_id.to_string())
+    .bind(liker)
     .fetch_one(&mut *tx)
     .await?;
-    if !wanted {
-        return Ok(false);
+    if ignored {
+        return Ok(Like::default());
+    }
+    let mail = channels & EMAIL != 0 && !told;
+    let row =
+        serde_json::json!({ "post_id": post_id.to_string(), "users": [liker], "count": 1, "title": title, "url": url });
+    if channels & APP == 0 {
+        let pushed = channels & PUSH != 0 && has_push;
+        if !told && (pushed || mail) {
+            sqlx::query(
+                "INSERT INTO notifications (user_id, kind, data, read, in_app) VALUES ($1, 'like', $2, true, false)",
+            )
+            .bind(author)
+            .bind(&row)
+            .execute(&mut *tx)
+            .await?;
+        }
+        tx.commit().await?;
+        return Ok(Like { in_app: false, mail });
     }
     let updated = sqlx::query(
         "UPDATE notifications SET created_at = now(),
@@ -180,12 +215,12 @@ pub async fn like(
     if updated == 0 && !already {
         sqlx::query("INSERT INTO notifications (user_id, kind, data) VALUES ($1, 'like', $2)")
             .bind(author)
-            .bind(serde_json::json!({ "post_id": post_id.to_string(), "users": [liker], "count": 1, "title": title, "url": url }))
+            .bind(&row)
             .execute(&mut *tx)
             .await?;
     }
     tx.commit().await?;
-    Ok(true)
+    Ok(Like { in_app: true, mail })
 }
 
 pub async fn by_id(pool: &PgPool, id: i64) -> Result<Option<Row>, sqlx::Error> {
@@ -220,15 +255,64 @@ pub async fn set_notification_pref(pool: &PgPool, user_id: i64, kind: &str, chan
     .map(|_| ())
 }
 
-/// Delivers one notification kind to many users, honouring each user's channels:
-/// in-app rows and/or queued emails, in one transaction. Returns the in-app recipients who got a new row (not those whose unread one grew).
-/// One member a notification goes to: (id, email, channels, mail held until, language).
-type Recipient = (i64, String, i16, Option<DateTime<Utc>>, Option<String>);
+/// One member a notification goes to: (id, email, channels, mail held until, language, has a
+/// push subscription).
+type Recipient = (i64, String, i16, Option<DateTime<Utc>>, Option<String>, bool);
 
+/// Delivers one notification kind to many users, honouring each user's channels: in-app rows
+/// (or, for push without in-app, rows that are never listed) and/or queued emails, in one
+/// transaction. Returns the in-app recipients who got a new row (not those whose unread one grew).
 /// Mail for a member in quiet hours or "do not disturb" is held until that ends.
 #[allow(clippy::too_many_arguments)]
 pub async fn deliver(
     pool: &PgPool,
+    base_url: &str,
+    from_user: i64,
+    user_ids: &[i64],
+    kind: &str,
+    data: &serde_json::Value,
+    email_subject: &str,
+    email_body: &str,
+    email_delay_minutes: i32,
+) -> Result<Vec<i64>, Error> {
+    deliver_on(
+        pool,
+        APP | EMAIL | PUSH,
+        base_url,
+        from_user,
+        user_ids,
+        kind,
+        data,
+        email_subject,
+        email_body,
+        email_delay_minutes,
+    )
+    .await
+}
+
+/// The email of [`deliver`] alone, for a kind whose rows are written elsewhere (likes).
+#[allow(clippy::too_many_arguments)]
+pub async fn deliver_mail(
+    pool: &PgPool,
+    base_url: &str,
+    from_user: i64,
+    user_ids: &[i64],
+    kind: &str,
+    data: &serde_json::Value,
+    email_subject: &str,
+    email_body: &str,
+    email_delay_minutes: i32,
+) -> Result<(), Error> {
+    deliver_on(pool, EMAIL, base_url, from_user, user_ids, kind, data, email_subject, email_body, email_delay_minutes)
+        .await
+        .map(|_| ())
+}
+
+/// [`deliver`] over the channels in `only`, as far as each member has them on.
+#[allow(clippy::too_many_arguments)]
+async fn deliver_on(
+    pool: &PgPool,
+    only: i16,
     base_url: &str,
     from_user: i64,
     user_ids: &[i64],
@@ -258,7 +342,8 @@ pub async fn deliver(
                 CASE WHEN $5 THEN NULL
                      ELSE greatest(CASE WHEN u.dnd_until > now() THEN u.dnd_until END,
                                    quiet_hours_end(u.quiet_start, u.quiet_end, u.timezone)) END,
-                u.locale
+                u.locale,
+                EXISTS (SELECT 1 FROM push_subscriptions s WHERE s.user_id = u.id)
          FROM users u
          LEFT JOIN notification_prefs p ON p.user_id = u.id AND p.kind = $2
          WHERE u.id = ANY($1) AND ($5 OR u.suspended_until IS NULL OR u.suspended_until < now())
@@ -272,7 +357,21 @@ pub async fn deliver(
     .bind(mandatory)
     .fetch_all(&mut *tx)
     .await?;
-    let app: Vec<i64> = rows.iter().filter(|r| r.2 & APP != 0).map(|r| r.0).collect();
+    let app: Vec<i64> = rows.iter().filter(|r| r.2 & only & APP != 0).map(|r| r.0).collect();
+    // Push is sent from notification rows, so push without in-app gets a row nobody sees.
+    let push_only: Vec<i64> =
+        rows.iter().filter(|r| r.2 & only & PUSH != 0 && r.2 & APP == 0 && r.5).map(|r| r.0).collect();
+    if !push_only.is_empty() {
+        sqlx::query(
+            "INSERT INTO notifications (user_id, kind, data, read, in_app)
+             SELECT unnest($1::bigint[]), $2, $3, true, false",
+        )
+        .bind(&push_only)
+        .bind(kind)
+        .bind(data)
+        .execute(&mut *tx)
+        .await?;
+    }
     // A notification with a "group" joins that member's unread one instead of adding a row.
     let folded: Vec<i64> = match data.get("group").and_then(serde_json::Value::as_str) {
         Some(group) => {
@@ -297,7 +396,7 @@ pub async fn deliver(
         .execute(&mut *tx)
         .await?;
     // Each email gets its own one-click unsubscribe link for this notification type.
-    let mailed: Vec<_> = rows.iter().filter(|r| r.2 & EMAIL != 0).collect();
+    let mailed: Vec<_> = rows.iter().filter(|r| r.2 & only & EMAIL != 0).collect();
     let emails: Vec<i64> = mailed.iter().map(|r| r.0).collect();
     let held_until: Vec<Option<DateTime<Utc>>> = mailed.iter().map(|r| r.3).collect();
     // The footer is in each recipient's language, like the body the caller wrote.
@@ -378,6 +477,7 @@ pub async fn recipients_by_locale(pool: &PgPool, ids: &[i64]) -> Result<Vec<(Opt
 pub async fn reviewers(pool: &PgPool, node: i64) -> Result<Vec<i64>, Error> {
     sqlx::query_scalar(
         "SELECT id FROM users WHERE primary_group_id IN (3, 4)
+         UNION SELECT user_id FROM user_secondary_groups WHERE group_id IN (3, 4)
          UNION SELECT user_id FROM node_moderators WHERE node_id = $1",
     )
     .bind(node)
@@ -416,7 +516,8 @@ pub struct NotificationRow {
 
 pub async fn notifications(pool: &PgPool, user_id: i64) -> Result<Vec<NotificationRow>, Error> {
     sqlx::query_as(
-        "SELECT id, kind, data, read, created_at FROM notifications WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50",
+        "SELECT id, kind, data, read, created_at FROM notifications WHERE user_id = $1 AND in_app
+         ORDER BY created_at DESC LIMIT 50",
     )
     .bind(user_id)
     .fetch_all(pool)

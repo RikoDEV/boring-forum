@@ -143,7 +143,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
             ..def("offline", Bool, true, en("Offline mode: only administrators can use the site"))
         },
         SettingDef {
-            default: json!("We are doing some maintenance and will be back soon."),
+            default: json!(en("We are doing some maintenance and will be back soon.")),
             ..def("offline_message", String, true, en("Message shown while the site is offline"))
         },
         int(

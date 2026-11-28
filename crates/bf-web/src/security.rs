@@ -10,7 +10,9 @@ use std::sync::LazyLock;
 /// Applies the stored theme before the first paint, to the page's CSS and to its `color-scheme`
 /// meta tag. Byte for byte what `layout.html` contains: the policy allows it by hash.
 pub const THEME_SCRIPT: &str = r#"try{var t=localStorage.getItem("bf-theme");if(t){document.documentElement.dataset.theme=t;document.querySelector('meta[name="color-scheme"]').content=t}}catch(e){}"#;
-pub const SPECULATION_RULES: &str = r#"{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/logout","/t/*","/notifications/*","/language/*","/safe-mode","/c/*/go"]}}]},"eagerness":"moderate"}]}"#;
+/// A prerendered page is a real GET, so addresses that do something when asked for are left out:
+/// opening a conversation marks it read, and following an ad or fetching a file counts it.
+pub const SPECULATION_RULES: &str = r#"{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/logout","/t/*","/notifications/*","/language/*","/safe-mode","/c/*/go","/messages/*","/ads/*","/uploads/*"]}}]},"eagerness":"moderate"}]}"#;
 
 static LOADER: LazyLock<String> = LazyLock::new(|| {
     format!(
@@ -276,6 +278,15 @@ pub fn content_security_policy(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn addresses_with_side_effects_are_not_prerendered() {
+        for path in ["/messages/*", "/ads/*", "/uploads/*", "/t/*", "/logout"] {
+            assert!(SPECULATION_RULES.contains(&format!("\"{path}\"")), "{path}");
+        }
+        // The policy allows the page's copy by the constant's hash, so they must be the same bytes.
+        assert!(include_str!("../templates/layout.html").contains(SPECULATION_RULES));
+    }
 
     #[test]
     fn analytics_hosts_are_plain_origins() {

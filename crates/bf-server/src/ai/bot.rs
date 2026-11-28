@@ -54,6 +54,11 @@ pub(crate) async fn answer_mentions(state: &AppState, post: &NewPost) {
     }
 }
 
+/// What the search for related topics asks about.
+fn search_question(title: &str, raw: &str) -> String {
+    format!("{title}\n{}", bf_cook::strip_hidden(raw))
+}
+
 async fn answer(state: &AppState, persona: &Persona, post: &NewPost) -> Result<(), bf_core::AppError> {
     use bf_core::AppError;
     let pool = state.pool.as_ref().ok_or(AppError::NotFound)?;
@@ -69,14 +74,17 @@ async fn answer(state: &AppState, persona: &Persona, post: &NewPost) -> Result<(
     if locked {
         return Ok(());
     }
-    let thread = bf_db::ai::topic_posts(pool, post.topic_id, 0, 400).await.map_err(AppError::internal)?;
-    let recent: Vec<_> = thread.iter().rev().take(30).rev().cloned().collect();
+    // The opening post, and the thirty latest up to the one to answer.
+    let recent =
+        bf_db::ai::topic_posts_ends(pool, post.topic_id, 0, post.number, 1, 30).await.map_err(AppError::internal)?;
     // What the forum already knows about the question, from public forums only.
     let mut known = String::new();
     if persona.use_search && client::embeddings_configured(state) && state.settings().bool("ai_related_topics_enabled")
     {
         let guest = bf_core::perms::Actor { groups: vec![1.into()], ..Default::default() };
-        let question = format!("{}\n{}", post.title, post.raw);
+        // The question goes to the embedding provider: without its hidden blocks, like
+        // everything else that leaves.
+        let question = search_question(&post.title, &post.raw);
         if let Ok(hits) = embeddings::by_meaning_for(state, &guest, Some(post.author_id), &question, 4, 0.5).await {
             let ids: Vec<i64> = hits.iter().map(|h| h.0).filter(|id| *id != post.topic_id).collect();
             let cards = bf_db::ai::topic_cards(pool, &ids).await.unwrap_or_default();
@@ -135,7 +143,9 @@ async fn answer(state: &AppState, persona: &Persona, post: &NewPost) -> Result<(
     };
     let number = posts::create_reply(pool, post.topic_id, post.node_id, &new).await.map_err(AppError::internal)?;
     let _ = posts::set_reply_to(pool, post.topic_id, number, post.number).await;
-    if !held {
+    if held {
+        crate::community::notifications::tell_reviewers(state, post.node_id, bot_id).await;
+    } else {
         crate::forum::posting::after_system_post(
             state,
             bot_id,
@@ -168,6 +178,12 @@ mod tests {
             max_tokens: 800,
             group_ids: vec![],
         }
+    }
+
+    #[test]
+    fn hidden_blocks_are_not_part_of_the_search() {
+        let q = search_question("Title", "see [hide]secret[/hide] this");
+        assert!(q.starts_with("Title\n") && q.contains("this") && !q.contains("secret"), "{q}");
     }
 
     #[test]

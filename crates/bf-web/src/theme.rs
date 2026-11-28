@@ -411,6 +411,18 @@ fn clobbers_form(name: &str) -> bool {
         .contains(&name.to_ascii_lowercase().as_str())
 }
 
+/// Whether a form's `action` is still under `own` (`/app/<plugin>`) once a browser has read it.
+fn own_action(action: &str, own: &str) -> bool {
+    let under = action.strip_prefix(own).is_some_and(|r| r.is_empty() || r.starts_with(['/', '?']));
+    // A browser drops tabs and line breaks from an address, which could hide a `..` or a `//`.
+    if !under || action.contains("//") || action.contains('\\') || action.chars().any(char::is_control) {
+        return false;
+    }
+    // It also resolves `.` and `..`, written out or as `%2e`, and so climbs out.
+    let path = action.split(['?', '#']).next().unwrap_or_default();
+    !path.split('/').any(|part| matches!(part.trim().to_ascii_lowercase().replace("%2e", ".").as_str(), "." | ".."))
+}
+
 /// What a plugin's own page (`/app/<plugin>/…`) may contain: everything a slot may, plus forms that post
 /// back to the plugin's own pages. Never scripts, styles, file inputs or passwords; `data-app-*`
 /// attributes only (the site's own `data-*` hooks drive its scripts and must not be forgeable);
@@ -467,13 +479,7 @@ pub fn clean_page_html(html: &str, plugin: &str) -> String {
                 "get" => Some(Cow::Borrowed("get")),
                 _ => None,
             },
-            ("form", "action") => {
-                let rest = value.strip_prefix(own.as_str());
-                let ok = rest.is_some_and(|r| r.is_empty() || r.starts_with('/') || r.starts_with('?'))
-                    && !value.contains("//")
-                    && !value.contains('\\');
-                ok.then_some(Cow::Borrowed(value))
-            }
+            ("form", "action") => own_action(value, &own).then_some(Cow::Borrowed(value)),
             ("input", "type") => {
                 PAGE_INPUT_TYPES.contains(&value.to_ascii_lowercase().as_str()).then_some(Cow::Borrowed(value))
             }
@@ -649,6 +655,29 @@ pub fn builtin_off() -> bool {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_plugin_form_cannot_climb_into_another_plugin() {
+        for action in ["/app/notes", "/app/notes/new", "/app/notes?q=../x", "/app/notes/a..b/.well"] {
+            assert!(own_action(action, "/app/notes"), "{action}");
+        }
+        for action in [
+            "/app/notes/../other/delete",
+            "/app/notes/..",
+            "/app/notes/./x",
+            "/app/notes/%2e%2E/other",
+            "/app/notes/.%2e/other",
+            "/app/notes/.\t./other",
+            "/app/notes/.\n./other",
+            "/app/notes/.. ",
+            "/app/notes/..?x=1",
+            "/app/notesx",
+        ] {
+            assert!(!own_action(action, "/app/notes"), "{action:?}");
+        }
+        let out = clean_page_html(r#"<form method="post" action="/app/notes/../other/delete"></form>"#, "notes");
+        assert!(!out.contains("action="), "{out}");
+    }
 
     #[test]
     fn plugin_pages_get_safe_forms_and_no_scripts() {

@@ -155,20 +155,29 @@ pub(super) async fn update_node(
     State(state): State<AppState>,
     Admin(who, ..): AdminWrite,
     Path(id): Path<i64>,
-    Json(p): Json<NodePatch>,
+    Json(mut p): Json<NodePatch>,
 ) -> Result<Response, AppError> {
     let pool = state.db()?;
     // A plugin keeps its forum's name, text and place; permissions and the rest stay the administrator's.
-    let owned: bool = sqlx::query_scalar("SELECT plugin IS NOT NULL FROM nodes WHERE id = $1")
-        .bind(id)
-        .fetch_optional(pool)
-        .await
-        .db()?
-        .unwrap_or(false);
-    if owned && (p.title.is_some() || p.description.is_some() || p.parent_id.is_some()) {
-        return Err(AppError::Validation(
-            "This forum belongs to a plugin, which keeps its name, text and place.".into(),
-        ));
+    let owned: Option<(String, String, Option<i64>)> = sqlx::query_as(
+        "SELECT title, coalesce(description_md, ''), parent_id FROM nodes WHERE id = $1 AND plugin IS NOT NULL",
+    )
+    .bind(id)
+    .fetch_optional(pool)
+    .await
+    .db()?;
+    if let Some((title, description, parent)) = owned {
+        // The admin form sends the whole forum, so a value sent back as it is changes nothing.
+        if p.title.as_deref().is_some_and(|t| t.trim() != title)
+            || p.description.as_deref().is_some_and(|d| d != description)
+            || p.parent_id.is_some_and(|to| to != parent)
+        {
+            return Err(AppError::Validation(
+                "This forum belongs to a plugin, which keeps its name, text and place.".into(),
+            ));
+        }
+        // Left out, so the address and the HTML stay as the plugin wrote them.
+        (p.title, p.description, p.parent_id) = (None, None, None);
     }
     if let Some(Some(parent)) = p.parent_id
         && (parent == id || forums::creates_cycle(pool, id, parent).await.db()?)
@@ -222,6 +231,20 @@ pub(super) async fn reorder_nodes(
         return Err(AppError::Validation("Too many forums in one list.".into()));
     }
     let pool = state.db()?;
+    // A plugin keeps its forum's place: it may change order among its neighbours, not parent.
+    let moves_owned: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM nodes WHERE id = ANY($1) AND plugin IS NOT NULL AND parent_id IS DISTINCT FROM $2)",
+    )
+    .bind(&body.ids)
+    .bind(body.parent_id)
+    .fetch_one(pool)
+    .await
+    .db()?;
+    if moves_owned {
+        return Err(AppError::Validation(
+            "This forum belongs to a plugin, which keeps its name, text and place.".into(),
+        ));
+    }
     if let Some(parent) = body.parent_id {
         for &id in &body.ids {
             if parent == id || forums::creates_cycle(pool, id, parent).await.db()? {
@@ -255,6 +278,12 @@ pub(super) async fn delete_node(
         }
         NodeDelete::InClub => {
             return Err(AppError::Validation("This forum belongs to a club. Delete the club instead.".into()));
+        }
+        NodeDelete::LimitsTags(group) => {
+            return Err(AppError::invalid(
+                "The tag group {name} is limited to this forum only. Change the group's forums first.",
+                &[("name", &group)],
+            ));
         }
     }
     refresh(&state);
@@ -308,7 +337,7 @@ pub(super) async fn set_moderators(
 ) -> Result<Response, AppError> {
     let pool = state.db()?;
     let mut names: Vec<String> =
-        b.usernames.iter().map(|n| n.trim().to_ascii_lowercase()).filter(|n| !n.is_empty()).collect();
+        b.usernames.iter().map(|n| n.trim().to_lowercase()).filter(|n| !n.is_empty()).collect();
     names.sort_unstable();
     names.dedup();
     let ids = bf_db::accounts::users::user_ids_by_names(pool, &names).await.db()?;
@@ -374,7 +403,9 @@ pub(super) async fn copy_permissions(
     if tree.node(id).is_none() || tree.node(b.from).is_none() {
         return Err(AppError::NotFound);
     }
-    bf_db::admin::forums::copy_permissions(pool, id, b.from, actor(who)).await.db()?;
+    // What `from` really uses: a forum that inherits keeps only empty or outdated rows of its own.
+    let source = bf_db::forum::nodes::grants_node(&tree.nodes, b.from);
+    bf_db::admin::forums::copy_permissions(pool, id, source, actor(who)).await.db()?;
     refresh(&state);
     Ok(StatusCode::NO_CONTENT.into_response())
 }

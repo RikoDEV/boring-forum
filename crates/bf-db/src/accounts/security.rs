@@ -566,14 +566,33 @@ pub async fn passkey_used(pool: &PgPool, id: &[u8], sign_count: i64) -> Result<(
         .map(|_| ())
 }
 
-pub async fn delete_passkey(pool: &PgPool, user_id: UserId, id: &[u8]) -> Result<bool, Error> {
-    Ok(sqlx::query("DELETE FROM passkeys WHERE user_id = $1 AND id = $2")
+/// Removes one passkey, unless that would leave the account without any way to sign in. The
+/// account row is locked while counting, as in [`unlink_identity`], so removing a passkey and a
+/// linked login at once cannot both pass.
+pub async fn delete_passkey(pool: &PgPool, user_id: UserId, id: &[u8]) -> Result<Unlinked, Error> {
+    let mut tx = pool.begin().await?;
+    let has_password: bool = sqlx::query_scalar("SELECT password_hash IS NOT NULL FROM users WHERE id = $1 FOR UPDATE")
         .bind(user_id)
-        .bind(id)
-        .execute(pool)
-        .await?
-        .rows_affected()
-        > 0)
+        .fetch_one(&mut *tx)
+        .await?;
+    let (identities, others, target): (i64, i64, i64) = sqlx::query_as(
+        "SELECT (SELECT count(*) FROM user_identities WHERE user_id = $1),
+                (SELECT count(*) FROM passkeys WHERE user_id = $1 AND id <> $2),
+                (SELECT count(*) FROM passkeys WHERE user_id = $1 AND id = $2)",
+    )
+    .bind(user_id)
+    .bind(id)
+    .fetch_one(&mut *tx)
+    .await?;
+    if target == 0 {
+        return Ok(Unlinked::Missing);
+    }
+    if !has_password && identities == 0 && others == 0 {
+        return Ok(Unlinked::LastMethod);
+    }
+    sqlx::query("DELETE FROM passkeys WHERE user_id = $1 AND id = $2").bind(user_id).bind(id).execute(&mut *tx).await?;
+    tx.commit().await?;
+    Ok(Unlinked::Done)
 }
 
 /// Failures from one address (a /64 for IPv6) against one account before that address is

@@ -158,7 +158,7 @@ async fn profile(
     } else {
         (vec![], 0)
     };
-    let drafts = if tab == "drafts" { draft_rows(pool, id.get()).await? } else { vec![] };
+    let drafts = if tab == "drafts" { draft_rows(pool, &v.t(), id.get()).await? } else { vec![] };
     let (mut l, set) = layout(&state, &v, Some(&p.username));
     l.canonical = Some(format!("{}{}", state.config.base_url, profile_path(p.id.get(), &p.username)));
     // Profiles without posts are thin content.
@@ -247,20 +247,21 @@ async fn profile(
         ignore,
         username: p.username,
         title: p.title,
-        group: p.group_name,
-        extra_groups: extra_groups(pool, p.id.get()).await?,
+        group: v.t().group_name(&p.group_name),
+        extra_groups: extra_groups(pool, &v.t(), p.id.get()).await?,
         about_html: p.about_html,
         post_count: p.post_count,
         joined: bf_web::ago::Ago::day(p.joined_at),
         last_seen: p.last_seen_at.filter(|_| !p.hide_last_seen || own || is_staff(&v)).map(ago),
         has_ideas,
-        activity: activity_feed(vote_rows, bookmark_rows, topic_rows, posts),
+        activity: activity_feed(&v.t(), vote_rows, bookmark_rows, topic_rows, posts),
     };
     Ok(page(render(&page_body), set, v.user.is_none()))
 }
 
 /// The tab's rows as one list: only the tab being shown has any, the others are empty.
 fn activity_feed(
+    t: &bf_core::i18n::T,
     votes: Vec<bf_db::forum::topics::VotedTopic>,
     bookmarks: Vec<(i64, String, String, i32, chrono::DateTime<chrono::Utc>)>,
     topics: Vec<(i64, String, String, i32, chrono::DateTime<chrono::Utc>)>,
@@ -268,16 +269,14 @@ fn activity_feed(
 ) -> Vec<ActivityView> {
     votes
         .into_iter()
-        .map(|t| ActivityView {
-            url: topic_path(t.id, &t.slug),
-            title: t.title,
-            excerpt: format!(
-                "{} {}{}",
-                t.vote_count,
-                if t.vote_count == 1 { "vote" } else { "votes" },
-                if t.locked { " · closed" } else { "" }
-            ),
-            when: ago(t.voted_at),
+        .map(|vote| ActivityView {
+            url: topic_path(vote.id, &vote.slug),
+            title: vote.title,
+            excerpt: {
+                let votes = t.n("count.votes", vote.vote_count);
+                if vote.locked { format!("{votes} · {}", t.msg("Closed")) } else { votes }
+            },
+            when: ago(vote.voted_at),
         })
         .chain(
             bookmarks
@@ -285,7 +284,7 @@ fn activity_feed(
                 .map(|(item, slug, title, n, when)| ActivityView {
                     url: format!("{}#post-{n}", topic_path(item, &slug)),
                     title,
-                    excerpt: format!("Post #{n}"),
+                    excerpt: t.msgf("post #{n}", &[("n", &n.to_string())]),
                     when: ago(when),
                 })
                 .chain(
@@ -294,7 +293,7 @@ fn activity_feed(
                         .map(|(tid, slug, title, replies, created)| ActivityView {
                             url: topic_path(tid, &slug),
                             title,
-                            excerpt: format!("{replies} replies"),
+                            excerpt: t.n("count.replies", replies),
                             when: ago(created),
                         })
                         .chain(posts.into_iter().map(|a| ActivityView {
@@ -346,7 +345,8 @@ async fn warning_box(pool: &sqlx::PgPool, id: i64) -> Result<WarningBox, AppErro
         .map(|w| WarningView {
             points: w.points,
             reason: w.reason,
-            by: w.moderator.unwrap_or_else(|| "staff".into()),
+            // Empty without a moderator on record: the page says "staff" instead of a name.
+            by: w.moderator.unwrap_or_default(),
             when: ago(w.created_at),
             active: w.expires_at > now,
         })
@@ -390,7 +390,11 @@ async fn status_views(pool: &sqlx::PgPool, v: &Viewer, id: i64) -> Result<Vec<St
 }
 
 /// The Drafts tab: unsent topics and replies, each with a link back into the composer.
-async fn draft_rows(pool: &sqlx::PgPool, id: i64) -> Result<Vec<(String, String, bf_web::ago::Ago)>, AppError> {
+async fn draft_rows(
+    pool: &sqlx::PgPool,
+    t: &bf_core::i18n::T,
+    id: i64,
+) -> Result<Vec<(String, String, bf_web::ago::Ago)>, AppError> {
     Ok(bf_db::forum::uploads::drafts(pool, id)
         .await
         .db()?
@@ -398,12 +402,10 @@ async fn draft_rows(pool: &sqlx::PgPool, id: i64) -> Result<Vec<(String, String,
         .filter_map(|(ctx, data, when)| {
             let (kind, n) = ctx.split_once(':')?;
             let n: i64 = n.parse().ok()?;
-            let title = data.get("title").and_then(|t| t.as_str()).filter(|t| !t.is_empty());
+            let title = data.get("title").and_then(|v| v.as_str()).filter(|v| !v.is_empty());
             let (label, url) = match kind {
-                "new-topic" => {
-                    (title.map_or_else(|| "New topic".to_owned(), str::to_owned), format!("/c/x/{n}#new-topic"))
-                }
-                _ => ("Reply".to_owned(), format!("/t/x/{n}/unread")),
+                "new-topic" => (title.map_or_else(|| t.msg("New topic"), str::to_owned), format!("/c/x/{n}#new-topic")),
+                _ => (t.msg("Reply"), format!("/t/x/{n}/unread")),
             };
             Some((label, url, ago(when)))
         })
@@ -416,12 +418,16 @@ fn safe_colour(c: String) -> Option<String> {
 }
 
 /// The member's other groups, with a colour only if it is a safe hex value.
-async fn extra_groups(pool: &sqlx::PgPool, user: i64) -> Result<Vec<(String, Option<String>, String)>, AppError> {
+async fn extra_groups(
+    pool: &sqlx::PgPool,
+    t: &bf_core::i18n::T,
+    user: i64,
+) -> Result<Vec<(String, Option<String>, String)>, AppError> {
     Ok(groups::secondary_groups(pool, user)
         .await
         .db()?
         .into_iter()
-        .map(|(n, c, s)| (n, c.and_then(safe_colour), s))
+        .map(|(n, c, s)| (t.group_name(&n), c.and_then(safe_colour), s))
         .collect())
 }
 
@@ -452,6 +458,7 @@ async fn group_page(
 ) -> Result<Response, AppError> {
     let viewer = v.user.as_ref().map(|u| u.id.get());
     let (name, members) = groups::group_page(state.db()?, &slug, viewer).await.db()?.ok_or(AppError::NotFound)?;
+    let name = v.t().group_name(&name);
     let (mut l, set) = layout(&state, &v, Some(&name));
     l.area = crate::admin::themes::page_area(&state, &v, "groups", edit).await;
     Ok(page(render(&GroupPage { layout: l, slug, name, members }), set, v.user.is_none()))
@@ -496,9 +503,9 @@ async fn user_card(State(state): State<AppState>, v: Viewer, Path(name): Path<St
         "display_name": p.display_name,
         "title": p.title,
         "url": profile_path(p.id.get(), &p.username),
-        "group": p.group_name,
+        "group": v.t().group_name(&p.group_name),
         "group_colour": colour,
-        "groups": extra_groups(pool, p.id.get()).await.unwrap_or_default().into_iter().map(|(name, colour, slug)| json!({ "name": name, "colour": colour, "slug": slug })).collect::<Vec<_>>(),
+        "groups": extra_groups(pool, &v.t(), p.id.get()).await.unwrap_or_default().into_iter().map(|(name, colour, slug)| json!({ "name": name, "colour": colour, "slug": slug })).collect::<Vec<_>>(),
         "rank": Some(rank).filter(|r| !r.is_empty()),
         "rank_tier": step.2,
         "rank_color": step.3,

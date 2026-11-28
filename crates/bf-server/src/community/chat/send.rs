@@ -87,10 +87,6 @@ pub(super) async fn screen(
             {
                 return Err(AppError::invalid("Please wait {n} more seconds.", &[("n", &(wait - since))]));
             }
-            let window = s.int("chat_duplicate_seconds") as i32;
-            if window > 0 && chat::is_duplicate(pool, c.id, user.id.get(), raw, window).await.db()? {
-                return Err(AppError::Validation("You just sent that message.".into()));
-            }
         }
     }
     // Plugins' text filters (`post.before_create`) apply to chat too; a refusal is the sender's error.
@@ -104,11 +100,16 @@ pub(super) async fn screen(
         // "Require approval": the message waits in the held queue (`moderation::held`).
         bf_core::watched::Outcome::Allow { text, needs_approval, .. } => (text, needs_approval && !staff),
     };
+    // Compared with what is stored, which is the text after plugins and watched words.
+    let window = s.int("chat_duplicate_seconds") as i32;
+    if new && !staff && window > 0 && chat::is_duplicate(pool, c.id, user.id.get(), &text, window).await.db()? {
+        return Err(AppError::Validation("You just sent that message.".into()));
+    }
     let cook_from = text.clone();
     let cooked = tokio::task::spawn_blocking(move || bf_cook::cook(&cook_from)).await.map_err(AppError::internal)?;
     if !staff
         && i64::from(user.post_count) < s.int("new_user_posts")
-        && cooked.links.len() as i64 > s.int("new_user_max_links")
+        && cooked.link_count() as i64 > s.int("new_user_max_links")
     {
         return Err(AppError::invalid(
             "New members can put at most {n} links in a message.",

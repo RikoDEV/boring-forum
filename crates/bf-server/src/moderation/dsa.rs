@@ -96,7 +96,7 @@ pub(crate) async fn record(state: &AppState, r: Restriction<'_>) -> Option<i64> 
 pub(crate) async fn record_silent(state: &AppState, r: Restriction<'_>) -> Option<i64> {
     let pool = state.pool.as_ref()?;
     let facts: String = r.facts.trim().chars().take(2000).collect();
-    let facts = if facts.is_empty() { "No further details were given.".to_owned() } else { facts };
+    let facts = if facts.is_empty() { bf_core::i18n::en("No further details were given.").to_owned() } else { facts };
     let id = dsa::insert_statement(
         pool,
         &dsa::NewStatement {
@@ -405,7 +405,7 @@ async fn statement_page(State(state): State<AppState>, v: Viewer, Path(id): Path
         s: StatementView {
             id: s.id,
             ground: s.ground,
-            facts: s.facts,
+            facts: v.t().stored(&s.facts),
             automated_detection: s.automated_detection,
             automated_decision: s.automated_decision,
             notice_id: s.notice_id,
@@ -493,7 +493,7 @@ async fn review(
                 target_type: a.target_type,
                 username: a.username,
                 category: category_label(&a.category),
-                facts: a.facts,
+                facts: v.t().stored(&a.facts),
                 appeal_text: a.appeal_text,
                 moderator_id: a.moderator_id,
             })
@@ -539,13 +539,23 @@ async fn decide_notice(
         && let Some(post) = n.post_id
         && let Some(p) = bf_db::forum::posts::post_ref(pool, post).await.db()?
     {
-        if p.state == "visible" {
-            bf_db::forum::posts::set_hidden(pool, post, true, Some("Hidden after a legal notice"), user.id.get())
-                .await
-                .db()?;
+        // A statement of reasons only when something is restricted now: a post already hidden
+        // (or still waiting for approval) gets none, which could later be reversed to publish a
+        // post this decision never restricted.
+        let hides = p.state == "visible";
+        if hides {
+            bf_db::forum::posts::set_hidden(
+                pool,
+                post,
+                true,
+                Some(bf_core::i18n::en("Hidden after a legal notice")),
+                user.id.get(),
+            )
+            .await
+            .db()?;
             crate::moderation::topics::refresh(&state);
         }
-        if let Some(author) = p.author_id {
+        if let Some(author) = p.author_id.filter(|_| hides) {
             let category = if ground == "terms" { "scope_of_platform_service" } else { n.category.as_str() };
             record(
                 &state,
@@ -625,12 +635,14 @@ async fn decide_appeal(
     }
     let pool = state.db()?;
     let s = dsa::statement(pool, id).await.db()?.ok_or(AppError::NotFound)?;
+    // Whether an administrator imposed it: by name, or with the operator's API token (no
+    // moderator and nothing automated).
+    let by_admin = match s.moderator_id {
+        Some(m) => bf_db::accounts::users::user_by_id(pool, m.into()).await.db()?.is_some_and(|u| u.is_admin),
+        None => !s.automated_decision,
+    };
     // A moderator does not overrule an administrator, nor decide about a fellow member of staff.
     if !v.actor.is_admin {
-        let by_admin = match s.moderator_id {
-            Some(m) => bf_db::accounts::users::user_by_id(pool, m.into()).await.db()?.is_some_and(|u| u.is_admin),
-            None => false,
-        };
         let about_staff = match s.user_id {
             Some(u) => bf_db::accounts::users::user_by_id(pool, u.into())
                 .await
@@ -655,7 +667,7 @@ async fn decide_appeal(
                 "SELECT EXISTS (SELECT 1 FROM moderation_statements
                                 WHERE target_type = 'account' AND target_id = $1 AND action = $2 AND id > $3)
                      OR EXISTS (SELECT 1 FROM audit_log WHERE target = $4 AND created_at > $5
-                                AND (action IN ('user.delete_spammer', 'mod.spammer', 'upload.known_image')
+                                AND (action IN ('user.delete_spammer', 'upload.known_image')
                                      OR (action = 'user.update' AND details ->> $6 IS NOT NULL)))",
             )
             .bind(s.target_id)
@@ -671,26 +683,33 @@ async fn decide_appeal(
             false
         };
         match (s.target_type.as_str(), s.action.as_str()) {
+            // A rejected held text: nothing was published, so it goes back to the queue.
+            ("account", "deleted") => requeue_held(&state, pool, id).await?,
             ("account", _) if again => {}
             ("post", "hidden") => {
-                bf_db::forum::posts::set_hidden(pool, s.target_id, false, None, user.id.get()).await.db()?;
+                // Only a post that is still hidden, and by this decision alone: one deleted or
+                // waiting for approval meanwhile stays as it is.
+                let hidden = bf_db::forum::posts::post_ref(pool, s.target_id).await.db()?;
+                if hidden.is_some_and(|p| p.state == "hidden")
+                    && !dsa::post_still_restricted(pool, s.target_id, id).await.db()?
+                {
+                    bf_db::forum::posts::set_hidden(pool, s.target_id, false, None, user.id.get()).await.db()?;
+                }
             }
             ("post", "deleted") => {
-                bf_db::moderation::topics::restore_post_override(pool, s.target_id, user.id.get(), true).await.db()?;
+                if dsa::deleted_since_before(pool, s.target_id, s.created_at).await.db()? {
+                    let restored =
+                        bf_db::moderation::topics::restore_post_override(pool, s.target_id, user.id.get(), true).await;
+                    match restored {
+                        // Nothing to restore (the topic is deleted too, or the post went with an
+                        // erased account): the decision stands as recorded, and is still told.
+                        Ok(()) | Err(sqlx::Error::RowNotFound) => {}
+                        Err(e) => return Err(crate::http::render::db_err(e)),
+                    }
+                }
             }
-            ("account", "suspended") => {
-                sqlx::query("UPDATE users SET suspended_until = NULL WHERE id = $1")
-                    .bind(s.target_id)
-                    .execute(pool)
-                    .await
-                    .db()?;
-            }
-            ("account", "silenced") => {
-                sqlx::query("UPDATE users SET silenced_until = NULL WHERE id = $1")
-                    .bind(s.target_id)
-                    .execute(pool)
-                    .await
-                    .db()?;
+            ("account", action) => {
+                bf_db::admin::members::undo_restriction(pool, s.target_id, action, by_admin).await.db()?;
             }
             _ => {}
         }
@@ -712,6 +731,22 @@ async fn decide_appeal(
     .db()?;
     Ok(Redirect::to(if f.outcome == "reversed" { "/review/dsa?done=reversed" } else { "/review/dsa?done=upheld" })
         .into_response())
+}
+
+/// Puts the held text a reversed statement rejected back in the review queue, and tells whoever
+/// decides it. Approving it there publishes it, under the checks that apply to any held text.
+async fn requeue_held(state: &AppState, pool: &sqlx::PgPool, statement: i64) -> Result<(), AppError> {
+    let Some(held) = dsa::held_of(pool, statement).await.db()? else { return Ok(()) };
+    if !bf_db::moderation::held::reopen_rejected(pool, held).await.db()? {
+        return Ok(());
+    }
+    if let Some(h) = bf_db::moderation::held::get(pool, held).await.db()? {
+        match h.node_id {
+            Some(node) => crate::community::notifications::tell_reviewers(state, node, h.user_id).await,
+            None => crate::community::notifications::tell_staff(state, h.user_id).await,
+        }
+    }
+    Ok(())
 }
 
 #[derive(Deserialize)]

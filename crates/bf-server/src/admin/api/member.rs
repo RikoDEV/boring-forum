@@ -20,8 +20,6 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use super::actor;
-
 /// One query that answers with a JSON array of rows.
 async fn rows(pool: &PgPool, sql: &str, id: i64) -> Result<Value, AppError> {
     // Only the literal queries below are wrapped.
@@ -357,7 +355,8 @@ pub(super) async fn add_note(
     if users::user_by_id(pool, id.into()).await.db()?.is_none() {
         return Err(AppError::NotFound);
     }
-    bf_db::moderation::topics::add_note(pool, id, actor(who), body).await.db()?;
+    // The bootstrap admin token is nobody's account: its note has no author.
+    bf_db::moderation::topics::add_note(pool, id, who, body).await.db()?;
     Ok(StatusCode::CREATED)
 }
 

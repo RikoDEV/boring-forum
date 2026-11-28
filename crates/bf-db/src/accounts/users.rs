@@ -223,7 +223,9 @@ pub async fn display_name_impersonates(
     sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM users u LEFT JOIN groups g ON g.id = u.primary_group_id
                         WHERE u.username_skeleton = $1 AND NOT u.remote AND u.id <> COALESCE($2, 0)
-                          AND (g.is_staff OR g.is_moderator OR u.primary_group_id IN (3, 4)))",
+                          AND (g.is_staff OR g.is_moderator OR u.primary_group_id IN (3, 4) OR EXISTS
+                              (SELECT 1 FROM user_secondary_groups sg JOIN groups x ON x.id = sg.group_id
+                               WHERE sg.user_id = u.id AND (x.is_staff OR x.is_moderator OR x.id IN (3, 4)))))",
     )
     .bind(&skeleton)
     .bind(except_user)
@@ -390,6 +392,38 @@ pub async fn user_topics(
     .await
 }
 
+/// Before a topic's first post changes hands: the reputation its reactions gave moves with it,
+/// because taking one back later comes out of whoever the author is then. A reaction of the new
+/// author's own is dropped first (nobody reacts to their own post).
+async fn hand_over_reputation(tx: &mut sqlx::PgConnection, item_id: i64, new_author: i64) -> Result<(), Error> {
+    let first: Option<(i64, Option<i64>)> =
+        sqlx::query_as("SELECT id, author_id FROM posts WHERE item_id = $1 AND post_number = 1 FOR UPDATE")
+            .bind(item_id)
+            .fetch_optional(&mut *tx)
+            .await?;
+    let Some((post, old)) = first else { return Ok(()) };
+    if old == Some(new_author) {
+        return Ok(());
+    }
+    sqlx::query(crate::accounts::lifecycle::DROP_LIKE_OF_NEW_AUTHOR)
+        .bind(post)
+        .bind(new_author)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query(
+        "UPDATE users u SET reputation = u.reputation + CASE WHEN u.id = $3 THEN s.score ELSE -s.score END
+         FROM (SELECT coalesce(sum(coalesce(l.score, r.score)), 0)::bigint AS score
+               FROM post_likes l LEFT JOIN reactions r ON r.id = l.reaction_id WHERE l.post_id = $1) s
+         WHERE u.id = $2 OR u.id = $3",
+    )
+    .bind(post)
+    .bind(old)
+    .bind(new_author)
+    .execute(&mut *tx)
+    .await
+    .map(|_| ())
+}
+
 /// Staff change a topic's author (its first post goes with it); counters follow.
 pub async fn change_author(pool: &PgPool, item_id: i64, new_author: i64, actor: i64) -> Result<(), Error> {
     let mut tx = pool.begin().await?;
@@ -402,6 +436,7 @@ pub async fn change_author(pool: &PgPool, item_id: i64, new_author: i64, actor: 
         .bind(new_author)
         .execute(&mut *tx)
         .await?;
+    hand_over_reputation(&mut tx, item_id, new_author).await?;
     sqlx::query("UPDATE posts SET author_id = $2 WHERE item_id = $1 AND post_number = 1")
         .bind(item_id)
         .bind(new_author)
@@ -573,7 +608,8 @@ pub async fn trust_candidates(
     let cols = metric_columns("$4");
     // Only constant SQL is interpolated; every value is bound.
     sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT u.id, u.trust_level, u.trust_nudged_level AS nudged_level, u.primary_group_id IN (3, 4) AS staff, {cols}
+        "SELECT u.id, u.trust_level, u.trust_nudged_level AS nudged_level, (u.primary_group_id IN (3, 4) OR EXISTS
+           (SELECT 1 FROM user_secondary_groups sg WHERE sg.user_id = u.id AND sg.group_id IN (3, 4))) AS staff, {cols}
          FROM users u
          WHERE u.trust_level < cardinality($1::bigint[]) AND {TRUST_ELIGIBLE}
            AND u.post_count >= ($1::bigint[])[u.trust_level + 1]
@@ -593,7 +629,8 @@ pub async fn trust_candidates(
 pub async fn trust_population(pool: &PgPool, recent_days: i32, max_auto: i16) -> Result<Vec<TrustCandidate>, Error> {
     let cols = metric_columns("$1");
     sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT u.id, u.trust_level, u.trust_nudged_level AS nudged_level, u.primary_group_id IN (3, 4) AS staff, {cols}
+        "SELECT u.id, u.trust_level, u.trust_nudged_level AS nudged_level, (u.primary_group_id IN (3, 4) OR EXISTS
+           (SELECT 1 FROM user_secondary_groups sg WHERE sg.user_id = u.id AND sg.group_id IN (3, 4))) AS staff, {cols}
          FROM users u WHERE u.trust_level <= $2 AND {TRUST_ELIGIBLE}"
     )))
     .bind(recent_days)
@@ -858,6 +895,23 @@ pub async fn email_alias_owner(pool: &PgPool, local: &str, domain: &str) -> Resu
     .bind(domain)
     .bind(local)
     .fetch_optional(pool)
+    .await
+}
+
+/// Whether an account other than `except_user` has an address that is the same mailbox as this
+/// alias key (as `email_alias_owner` matches it): one mailbox, one account.
+pub async fn email_alias_taken(pool: &PgPool, local: &str, domain: &str, except_user: UserId) -> Result<bool, Error> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM users
+         WHERE id <> $3
+           AND split_part(email_lower, '@', 2) IN ($1, CASE WHEN $1 = 'gmail.com' THEN 'googlemail.com' END)
+           AND CASE WHEN $1 = 'gmail.com' THEN replace(split_part(split_part(email_lower, '@', 1), '+', 1), '.', '')
+                    ELSE split_part(split_part(email_lower, '@', 1), '+', 1) END = $2)",
+    )
+    .bind(domain)
+    .bind(local)
+    .bind(except_user)
+    .fetch_one(pool)
     .await
 }
 

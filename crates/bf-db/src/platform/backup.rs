@@ -5,6 +5,7 @@
 //! backup restores into a database the server has already migrated. A backup from an older
 //! schema loads into a newer one as long as the newer one only added columns and tables.
 
+use crate::platform::plugins;
 use futures_util::StreamExt;
 use sqlx::{PgConnection, PgPool, Row};
 use std::path::{Path, PathBuf};
@@ -80,7 +81,14 @@ pub async fn sequences(conn: &mut PgConnection) -> Result<Vec<(String, i64, bool
 pub async fn begin_snapshot(pool: &PgPool) -> Result<sqlx::Transaction<'static, sqlx::Postgres>, Error> {
     let mut tx = pool.begin().await?;
     sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY").execute(&mut *tx).await?;
+    no_statement_timeout(&mut tx).await?;
     Ok(tx)
+}
+
+/// Copying a whole table takes as long as the table is big, far past what a page's query may
+/// run: the connection's limit is lifted until this transaction ends.
+async fn no_statement_timeout(conn: &mut PgConnection) -> Result<(), Error> {
+    sqlx::query("SET LOCAL statement_timeout = 0").execute(conn).await.map(|_| ())
 }
 
 /// Writes one table's rows to `out` as COPY text. Returns the number of rows.
@@ -105,11 +113,13 @@ pub async fn copy_out(
 }
 
 /// Replaces the contents of the database with the files, in one transaction: either the whole
-/// backup is loaded or nothing changes. Tables the database no longer has are skipped; tables
-/// the backup lacks are left empty. Foreign keys are checked at the end, so load order does not
-/// matter. Needs to own the tables (the migration role, when there is one).
+/// backup is loaded or nothing changes. Tables the database no longer has are skipped, except
+/// plugin tables, which are made again; tables the backup lacks are left empty. Foreign keys are
+/// checked at the end, so load order does not matter. Needs to own the tables (the migration
+/// role, when there is one).
 pub async fn restore(pool: &PgPool, files: &[TableFile], sequences: &[(String, i64, bool)]) -> Result<(), Error> {
     let mut tx = pool.begin().await?;
+    no_statement_timeout(&mut tx).await?;
     sqlx::query("SET CONSTRAINTS ALL DEFERRED").execute(&mut *tx).await?;
     let current = tables(&mut tx).await?;
 
@@ -135,13 +145,24 @@ pub async fn restore(pool: &PgPool, files: &[TableFile], sequences: &[(String, i
         sqlx::query(sqlx::AssertSqlSafe(format!("TRUNCATE TABLE {all}"))).execute(&mut *tx).await?;
     }
 
-    for f in files {
-        let Some(live) = current.iter().find(|t| t.name == f.table.name) else { continue };
-        if let Some(missing) = f.table.columns.iter().find(|c| !live.columns.contains(c)) {
-            return Err(Error::Protocol(format!(
-                "the backup has a column {}.{missing} that this version of the forum no longer has",
-                f.table.name
-            )));
+    // Plugin tables go last: the plugins that declare them have to be back first.
+    let (plugin_files, core_files): (Vec<&TableFile>, Vec<&TableFile>) =
+        files.iter().partition(|f| plugins::is_plugin_table(&f.table.name));
+    for f in core_files.into_iter().chain(plugin_files) {
+        let mut indexes = Vec::new();
+        if plugins::is_plugin_table(&f.table.name) {
+            if !safe_table_name(&f.table.name) {
+                return Err(Error::Protocol("the backup lists a table with an unusable name".into()));
+            }
+            indexes = plugins::prepare_restored_table(&mut tx, &f.table.name, &f.table.columns).await?;
+        } else {
+            let Some(live) = current.iter().find(|t| t.name == f.table.name) else { continue };
+            if let Some(missing) = f.table.columns.iter().find(|c| !live.columns.contains(c)) {
+                return Err(Error::Protocol(format!(
+                    "the backup has a column {}.{missing} that this version of the forum no longer has",
+                    f.table.name
+                )));
+            }
         }
         let columns = f.table.columns.iter().map(|c| quote(c)).collect::<Vec<_>>().join(", ");
         // Identifiers from the catalog (the backup's own list is checked against it just above).
@@ -157,6 +178,7 @@ pub async fn restore(pool: &PgPool, files: &[TableFile], sequences: &[(String, i
             copy.send(&buf[..n]).await?;
         }
         copy.finish().await?;
+        plugins::index_restored_table(&mut tx, &f.table.name, &indexes).await?;
     }
 
     for (name, value, called) in sequences {

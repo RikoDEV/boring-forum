@@ -33,47 +33,53 @@ const fn account(key: &'static str, icon: &'static str) -> Kind {
 }
 
 pub const KINDS: &[Kind] = &[
-    kind("mention", "Someone mentions you", "user", "mentions", true),
-    kind("direct_reply", "Someone replies to your post", "reply", "replies", true),
-    kind("quote", "Someone quotes your post", "quote", "replies", true),
-    kind("reply", "New posts in topics you watch", "reply", "replies", false),
-    kind("topic_invite", "Someone invites you to a topic", "mail", "mentions", true),
-    kind("linked", "Someone links to your topic", "link", "replies", false),
-    kind("like", "Someone likes your post", "heart", "likes", false),
-    kind("message", "Private messages", "mail", "messages", true),
-    kind("chat_message", "Direct chat messages", "message-square", "messages", false),
-    kind("chat_mention", "Someone mentions you in chat", "message-square", "mentions", false),
-    kind("chat_added", "Someone adds you to a chat channel", "message-square", "mentions", false),
-    kind("follower", "Someone follows you", "user", "social", false),
-    kind("followed_post", "Someone you follow posts", "user", "social", false),
-    kind("status_reply", "Replies to your status", "reply", "social", false),
-    kind("badge", "You earn a badge", "trophy", "social", false),
-    kind("trust_level", "Your trust level goes up", "circle-check", "social", false),
-    kind("trust_near", "You are close to the next trust level", "circle-check", "social", false),
-    kind("trust_lowered", "Your trust level goes down", "circle-check", "social", false),
-    kind("group_added", "You join a group", "user", "social", false),
-    kind("invite_accepted", "Someone accepts your invitation", "user", "social", false),
-    kind("club_invite", "Club invitations", "user", "social", false),
-    kind("club_request", "Requests to join your club", "user", "social", false),
-    kind("group_request_declined", "Your request to join a group is declined", "user", "social", false),
-    kind("poll_vote", "Votes on your poll", "list", "social", false),
-    kind("poll_closed", "A poll you voted in closes", "list", "social", false),
-    kind("event_reminder", "Calendar events tomorrow", "calendar", "social", false),
-    kind("event_changed", "An event you answered is changed", "calendar", "social", false),
-    kind("event_rsvp", "Someone answers your event", "calendar", "social", false),
-    kind("event_cancelled", "An event you answered is cancelled", "calendar", "social", false),
-    kind("reminder", "Bookmark reminders", "bookmark", "bookmarks", false),
-    kind("solved", "Your post is marked as the answer", "circle-check", "replies", false),
-    kind("live_answered", "A host answers your live question", "message-square", "replies", false),
-    kind("referral_joined", "Someone joins through your referral link", "user", "social", false),
-    kind("bulk", "News and announcements from the site", "megaphone", "staff", true),
-    kind("assigned", "A topic is assigned to you", "user", "staff", false),
-    kind("edited", "Staff edit your post", "pencil", "staff", true),
-    kind("moved", "Staff move your topic", "shield", "staff", true),
-    kind("post_approved", "Your queued post is approved", "shield", "staff", true),
-    kind("report_resolved", "Your report is handled", "shield", "staff", false),
-    kind("review_queue", "New items to review (staff)", "flag", "staff", false),
-    kind("admin_notice", "Site problems (administrators)", "settings", "staff", false),
+    kind("mention", crate::i18n::en("Someone mentions you"), "user", "mentions", true),
+    kind("direct_reply", crate::i18n::en("Someone replies to your post"), "reply", "replies", true),
+    kind("quote", crate::i18n::en("Someone quotes your post"), "quote", "replies", true),
+    kind("reply", crate::i18n::en("New posts in topics you watch"), "reply", "replies", false),
+    kind("topic_invite", crate::i18n::en("Someone invites you to a topic"), "mail", "mentions", true),
+    kind("linked", crate::i18n::en("Someone links to your topic"), "link", "replies", false),
+    kind("like", crate::i18n::en("Someone likes your post"), "heart", "likes", false),
+    kind("message", crate::i18n::en("Private messages"), "mail", "messages", true),
+    kind("chat_message", crate::i18n::en("Direct chat messages"), "message-square", "messages", false),
+    kind("chat_mention", crate::i18n::en("Someone mentions you in chat"), "message-square", "mentions", false),
+    kind("chat_added", crate::i18n::en("Someone adds you to a chat channel"), "message-square", "mentions", false),
+    kind("follower", crate::i18n::en("Someone follows you"), "user", "social", false),
+    kind("followed_post", crate::i18n::en("Someone you follow posts"), "user", "social", false),
+    kind("status_reply", crate::i18n::en("Replies to your status"), "reply", "social", false),
+    kind("badge", crate::i18n::en("You earn a badge"), "trophy", "social", false),
+    kind("trust_level", crate::i18n::en("Your trust level goes up"), "circle-check", "social", false),
+    kind("trust_near", crate::i18n::en("You are close to the next trust level"), "circle-check", "social", false),
+    kind("trust_lowered", crate::i18n::en("Your trust level goes down"), "circle-check", "social", false),
+    kind("group_added", crate::i18n::en("You join a group"), "user", "social", false),
+    kind("invite_accepted", crate::i18n::en("Someone accepts your invitation"), "user", "social", false),
+    kind("club_invite", crate::i18n::en("Club invitations"), "user", "social", false),
+    kind("club_request", crate::i18n::en("Requests to join your club"), "user", "social", false),
+    kind(
+        "group_request_declined",
+        crate::i18n::en("Your request to join a group is declined"),
+        "user",
+        "social",
+        false,
+    ),
+    kind("poll_vote", crate::i18n::en("Votes on your poll"), "list", "social", false),
+    kind("poll_closed", crate::i18n::en("A poll you voted in closes"), "list", "social", false),
+    kind("event_reminder", crate::i18n::en("Calendar events tomorrow"), "calendar", "social", false),
+    kind("event_changed", crate::i18n::en("An event you answered is changed"), "calendar", "social", false),
+    kind("event_rsvp", crate::i18n::en("Someone answers your event"), "calendar", "social", false),
+    kind("event_cancelled", crate::i18n::en("An event you answered is cancelled"), "calendar", "social", false),
+    kind("reminder", crate::i18n::en("Bookmark reminders"), "bookmark", "bookmarks", false),
+    kind("solved", crate::i18n::en("Your post is marked as the answer"), "circle-check", "replies", false),
+    kind("live_answered", crate::i18n::en("A host answers your live question"), "message-square", "replies", false),
+    kind("referral_joined", crate::i18n::en("Someone joins through your referral link"), "user", "social", false),
+    kind("bulk", crate::i18n::en("News and announcements from the site"), "megaphone", "staff", true),
+    kind("assigned", crate::i18n::en("A topic is assigned to you"), "user", "staff", false),
+    kind("edited", crate::i18n::en("Staff edit your post"), "pencil", "staff", true),
+    kind("moved", crate::i18n::en("Staff move your topic"), "shield", "staff", true),
+    kind("post_approved", crate::i18n::en("Your queued post is approved"), "shield", "staff", true),
+    kind("report_resolved", crate::i18n::en("Your report is handled"), "shield", "staff", false),
+    kind("review_queue", crate::i18n::en("New items to review (staff)"), "flag", "staff", false),
+    kind("admin_notice", crate::i18n::en("Site problems (administrators)"), "settings", "staff", false),
     account("moderation", "shield"),
     account("post_rejected", "shield"),
     account("post_hidden", "shield"),
@@ -94,14 +100,14 @@ pub const KINDS: &[Kind] = &[
 ];
 
 pub const TABS: &[(&str, &str)] = &[
-    ("all", "All"),
-    ("mentions", "Mentions"),
-    ("replies", "Replies"),
-    ("likes", "Likes"),
-    ("messages", "Messages"),
-    ("bookmarks", "Bookmarks"),
-    ("social", "Community"),
-    ("staff", "From staff"),
+    ("all", crate::i18n::en("Everything")),
+    ("mentions", crate::i18n::en("Mentions")),
+    ("replies", crate::i18n::en("Replies")),
+    ("likes", crate::i18n::en("Likes")),
+    ("messages", crate::i18n::en("Messages")),
+    ("bookmarks", crate::i18n::en("Bookmarks")),
+    ("social", crate::i18n::en("Community")),
+    ("staff", crate::i18n::en("From staff")),
 ];
 
 /// Kinds that enabled plugins declare (`plugin:<id>:<key>`), set whenever plugins load.
@@ -169,6 +175,8 @@ pub fn text(t: &T, kind: &str, data: &Value) -> String {
     let (title, by, note, name) = (s("title"), s("by"), s("message"), s("name"));
     // A badge's name was stored in English; the built-in ones have translations.
     let name = if kind == "badge" { t.msg(&name) } else { name };
+    // A hidden chat message has no topic: the word stored as its title is the forum's own.
+    let title = if kind == "post_hidden" && s("url").starts_with("/chat/") { t.msg("chat") } else { title };
     let count = data.get("count").and_then(Value::as_i64).unwrap_or(1);
     let vars = [("title", title.as_str()), ("by", by.as_str()), ("name", name.as_str())];
     let base = match kind {
@@ -193,6 +201,11 @@ pub fn text(t: &T, kind: &str, data: &Value) -> String {
             t.f(&format!("notify.{kind}.many"), &[("title", title.as_str()), ("by", by.as_str()), ("n", n.as_str())])
         }
         "welcome" => t.msgf("Welcome to {name}! A few quick steps will get you started.", &[("name", name.as_str())]),
+        // Any earned level can ask for recent activity, so no level is named but the new one.
+        "trust_lowered" => t.msgf(
+            "Your trust level went down to {name}: your previous level needs recent activity",
+            &[("name", name.as_str())],
+        ),
         "event_changed" => t.msgf("The event “{title}” was changed", &[("title", title.as_str())]),
         "event_cancelled" => t.msgf("The event “{title}” was cancelled", &[("title", title.as_str())]),
         "event_rsvp" if count > 1 => {
@@ -202,7 +215,8 @@ pub fn text(t: &T, kind: &str, data: &Value) -> String {
         k if find(k).is_some() => t.f(&format!("notify.{k}"), &vars),
         _ => t.f("notify.reply", &vars),
     };
-    if note.is_empty() { base } else { format!("{base}: {note}") }
+    // The note may be a reason the forum wrote itself; a person's own words have no translation.
+    if note.is_empty() { base } else { format!("{base}: {}", t.stored(&note)) }
 }
 
 #[cfg(test)]
@@ -217,6 +231,12 @@ mod tests {
             let got = text(&t, k.key, &json!({ "by": "ann", "title": "Hi", "name": "x" }));
             assert!(!got.starts_with("notify."), "no text for {}", k.key);
         }
+    }
+
+    #[test]
+    fn a_lowered_trust_level_names_no_other_level() {
+        let got = text(&T::new("en"), "trust_lowered", &json!({ "name": "Member" }));
+        assert!(got.contains("Member") && !got.contains("level 3"), "{got}");
     }
 
     #[test]

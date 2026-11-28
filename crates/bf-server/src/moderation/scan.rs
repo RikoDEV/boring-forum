@@ -102,7 +102,7 @@ async fn quarantine_account(state: &AppState, user_id: i64, kind: &str, distance
     let Some(pool) = &state.pool else { return };
     let details = serde_json::json!({ "match": kind, "distance": distance });
     let steps = async {
-        sqlx::query("UPDATE users SET suspended_until = 'infinity' WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM users WHERE id = $1 AND primary_group_id = 4)")
+        sqlx::query("UPDATE users SET suspended_until = 'infinity', admin_suspended_until = 'infinity' WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM users WHERE id = $1 AND primary_group_id = 4) AND NOT EXISTS (SELECT 1 FROM user_secondary_groups WHERE user_id = $1 AND group_id = 4)")
             .bind(user_id)
             .execute(pool)
             .await?;
@@ -118,7 +118,8 @@ async fn quarantine_account(state: &AppState, user_id: i64, kind: &str, distance
         bf_db::admin::notices::add_notice(
             pool,
             "safety",
-            &format!("An upload by user {user_id} matched the known-image list. The account is suspended pending review; see the audit log."),
+            &bf_core::i18n::T::new(bf_core::i18n::site_language(state.settings().str("default_locale")))
+                .msgf("An upload by user {user_id} matched the known-image list. The account is suspended pending review; see the audit log.", &[("user_id", &user_id.to_string())]),
         )
         .await
     };

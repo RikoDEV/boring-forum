@@ -179,12 +179,13 @@ async fn page(
             (false, name) => user_link(name),
         };
         rows.push_str(&format!(
-            "<li class=\"bf-tr-version{cur}\"><a class=\"bf-tr-lang\" href=\"/translate/{kind}/{id}?locale={loc}\">{lang}</a><span class=\"bf-tr-meta small muted\">{who} · {when}</span><form method=\"post\" action=\"/translate/{kind}/{id}/{loc}/delete\" data-confirm=\"Delete this version?\">{csrf}<button class=\"bf-icon-btn\" aria-label=\"{del}\">{icon}</button></form></li>",
+            "<li class=\"bf-tr-version{cur}\"><a class=\"bf-tr-lang\" href=\"/translate/{kind}/{id}?locale={loc}\">{lang}</a><span class=\"bf-tr-meta small muted\">{who} · {when}</span><form method=\"post\" action=\"/translate/{kind}/{id}/{loc}/delete\" data-confirm=\"{confirm}\">{csrf}<button class=\"bf-icon-btn\" aria-label=\"{del}\">{icon}</button></form></li>",
             cur = if t.locale == chosen { " is-current" } else { "" },
             loc = esc(&t.locale),
             lang = esc(&name_of(&t.locale)),
             when = when(t.updated_at),
             csrf = hidden_csrf(&ctx.token),
+            confirm = trh("Delete this version?"),
             del = trh("Delete"),
             icon = ctx.icon("trash-2"),
         ));
@@ -281,6 +282,22 @@ async fn save(
         }
         held = review_domain;
     }
+    // A translation is shown in place of the post: it links new files only with the forum's
+    // `attach` right. Those of the post and of its other versions may stay.
+    if kind == "post" && text.contains("/uploads/") {
+        let pool = state.db()?;
+        let (node, original): (i64, String) =
+            sqlx::query_as("SELECT i.node_id, p.raw FROM posts p JOIN items i ON i.id = p.item_id WHERE p.id = $1")
+                .bind(id)
+                .fetch_one(pool)
+                .await
+                .db()?;
+        let versions = db::of(pool, &kind, id).await.db()?;
+        let mut had: Vec<&str> = versions.iter().map(|x| x.raw.as_str()).collect();
+        had.push(&original);
+        let perms = state.forum.get(pool).await?.perms(&v.actor, node);
+        crate::forum::uploads::check_attach(perms, text, &had)?;
+    }
     let (raw, cooked) = if text.is_empty() {
         (String::new(), String::new())
     } else {
@@ -288,13 +305,16 @@ async fn save(
         held |= checked.held;
         (checked.text, cooked.html)
     };
-    if held || (!t.is_empty() && crate::moderation::gate::words(&state, &v, t).await?.held) {
+    // The title is stored as the watched words leave it (censored, replaced), like the text.
+    let checked_title = crate::moderation::gate::words(&state, &v, t).await?;
+    if held || checked_title.held {
         return Err(AppError::Validation("That text needs a moderator; please choose other words.".into()));
     }
     if kind == "post" && raw.is_empty() {
         return Err(AppError::Validation("Write the translation first.".into()));
     }
-    let new_title: String = if title.is_empty() { String::new() } else { t.chars().take(200).collect() };
+    let new_title: String =
+        if title.is_empty() { String::new() } else { checked_title.text.chars().take(200).collect() };
     db::save(state.db()?, &kind, id, &f.locale, &new_title, &raw, &cooked, user.id.get()).await.db()?;
     load(&state).await;
     state.microcache.clear();

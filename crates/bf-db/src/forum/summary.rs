@@ -12,7 +12,8 @@ pub async fn top_posts_of(
 ) -> Result<Vec<(i64, String, String, i32, i32)>, Error> {
     sqlx::query_as(
         "SELECT i.id, i.slug, i.title, p.post_number, p.like_count FROM posts p JOIN items i ON i.id = p.item_id
-         WHERE p.author_id = $1 AND p.state = 'visible' AND i.state = 'visible' AND i.node_id = ANY($2) AND p.like_count > 0
+         WHERE p.author_id = $1 AND p.state = 'visible' AND i.state = 'visible' AND i.listed AND i.node_id = ANY($2)
+           AND p.like_count > 0
          ORDER BY p.like_count DESC, p.id DESC LIMIT 20",
     )
     .bind(user)

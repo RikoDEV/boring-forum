@@ -166,7 +166,8 @@ pub const CAPABILITIES: &[&str] = &[
 /// - `user.password_changed`: `{user_id, username?}`; `user.email_changed`: `{user_id}`
 /// - `profile.updated`: `{user_id, username}`
 /// - `user.erased`: `{user_id}` (GDPR erasure; awaited before the data is removed, so purge by user id)
-/// - `reaction.changed`: `{user_id, post_id, reaction, on}` (reaction is "like" or the reaction key)
+/// - `reaction.changed`: `{user_id, post_id, reaction, on}` (reaction is text: "like", `<plugin>:<key>`
+///   for one a plugin declared, otherwise the reaction's name; with `on: false`, the one taken away)
 /// - `vote.cast`: `{user_id, target_type: "post"|"topic", target_id, topic_id, value}`
 /// - `poll.voted`: `{user_id, poll_id, topic_id, options?, withdrawn}`
 /// - `flag.created`: `{user_id, post_id, topic_id, reason, score}`

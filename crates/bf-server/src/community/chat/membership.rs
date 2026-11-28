@@ -38,6 +38,12 @@ pub(super) async fn leave(
     Path(id): Path<i64>,
 ) -> Result<Response, AppError> {
     let user = membership(&state, &v, &headers, id).await?;
+    // Without its creator an invite-only channel has nobody who can manage it, and they could
+    // not get back in.
+    let c = chat::channel(state.db()?, id).await.db()?.ok_or(AppError::NotFound)?;
+    if c.kind == "public" && c.access == "invite" && c.created_by == Some(user) {
+        return Err(AppError::Validation("The creator stays in the channel.".into()));
+    }
     chat::leave(state.db()?, id, user).await.db()?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }

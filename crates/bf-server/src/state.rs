@@ -37,8 +37,9 @@ pub struct AppState {
     /// Link clicks already counted today, by a digest of (post, link, visitor): a visitor counts once a day.
     /// Nothing identifying is kept, and it is forgotten when the day is up.
     pub link_clicks_seen: moka::sync::Cache<String, ()>,
-    /// Signs Web Push messages; None leaves push off (no database, or a broken key).
-    pub push_key: Option<Arc<p256::SecretKey>>,
+    /// Signs Web Push messages; None leaves push off (no database, or a broken key). Behind a
+    /// lock because a restore brings the key of the backup: read it through `push_key`.
+    push_key: Arc<RwLock<Option<Arc<p256::SecretKey>>>>,
     /// The widget list itself, briefly: every home page render needs it.
     pub widget_list: moka::sync::Cache<(), Arc<Vec<bf_db::admin::themes::Widget>>>,
 }
@@ -56,7 +57,7 @@ impl AppState {
 
     pub async fn new(config: Config, pool: PgPool) -> Result<Self, sqlx::Error> {
         let settings = bf_db::settings::load(&pool).await?;
-        let push_key = crate::platform::push::load_key(&pool).await.map(Arc::new);
+        let push_key = Arc::new(RwLock::new(crate::platform::push::load_key(&pool).await.map(Arc::new)));
         let explorer_pool = match bf_db::explorer_pool().await {
             Ok(p) => p,
             // A bad explorer URL must not stop the forum from starting; the Explorer stays off.
@@ -108,7 +109,7 @@ impl AppState {
                 .time_to_live(bf_core::scaled(Duration::from_secs(5)))
                 .build(),
             config: Arc::new(config),
-            push_key: None,
+            push_key: Arc::default(),
             pool,
             explorer_pool,
             settings: Arc::new(RwLock::new(Arc::new(settings))),
@@ -122,6 +123,18 @@ impl AppState {
         bf_cook::set_math(s.bool("math_enabled"));
         crate::http::ratelimit::set_cloudflare_real_ip(s.bool("cloudflare_real_ip"));
         s
+    }
+
+    /// The key that signs Web Push messages, when push is on.
+    pub(crate) fn push_key(&self) -> Option<Arc<p256::SecretKey>> {
+        self.push_key.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
+    }
+
+    /// Reads the key again: the database may hold another one after a restore.
+    pub(crate) async fn reload_push_key(&self) {
+        let Some(pool) = &self.pool else { return };
+        let key = crate::platform::push::load_key(pool).await.map(Arc::new);
+        *self.push_key.write().unwrap_or_else(std::sync::PoisonError::into_inner) = key;
     }
 
     pub fn replace_settings(&self, s: Settings) {
@@ -192,6 +205,15 @@ impl AppState {
         }
     }
 
+    /// Saves what is only counted in memory so far (ad impressions, topic views), as the server
+    /// stops: it would otherwise be lost with the process.
+    pub async fn flush_counts(&self) {
+        crate::platform::ads::flush(self).await;
+        if let Some(pool) = &self.pool {
+            self.views.flush(pool).await;
+        }
+    }
+
     pub fn spawn_background_tasks(&self) {
         let limiter = self.rate_limiter.clone();
         let hub = self.hub.clone();
@@ -246,32 +268,45 @@ impl AppState {
         let Some(pool) = self.pool.clone() else { return };
         let state = self.clone();
         tokio::spawn(async move {
+            let mut again = false;
             loop {
-                match listen_settings(&pool, &state).await {
+                match listen_settings(&pool, &state, again).await {
                     Ok(()) => {}
                     Err(e) => tracing::warn!(error = %e, "settings listener stopped; retrying"),
                 }
+                again = true;
                 tokio::time::sleep(bf_core::scaled(Duration::from_secs(5))).await;
             }
         });
     }
 }
 
-async fn listen_settings(pool: &PgPool, state: &AppState) -> Result<(), sqlx::Error> {
+/// `again`: an earlier listener stopped, so changes may have gone unheard.
+async fn listen_settings(pool: &PgPool, state: &AppState, again: bool) -> Result<(), sqlx::Error> {
     let mut listener = sqlx::postgres::PgListener::connect_with(pool).await?;
     listener.listen("bf_settings").await?;
     // Changes made while we were disconnected are picked up by reloading once.
     state.reload_settings().await;
+    if again {
+        reload_look_and_plugins(state).await;
+    }
     loop {
-        listener.recv().await?;
+        // Not `recv`, which reconnects without a word. `None` here is a connection that was lost
+        // and has been made again: what was announced in between is gone, so everything is read
+        // again, as for an announcement.
+        listener.try_recv().await?;
         state.reload_settings().await;
-        // Another node may have changed the default theme or the site name.
-        if let Err(e) = crate::admin::themes::reload(state).await {
-            tracing::warn!(error = ?e, "themes not reloaded");
-        }
-        if let Err(e) = crate::platform::plugins::reload(state).await {
-            tracing::warn!(error = ?e, "plugins not reloaded");
-        }
+        reload_look_and_plugins(state).await;
+    }
+}
+
+/// Another node may have changed the default theme, the site name or the plugins.
+async fn reload_look_and_plugins(state: &AppState) {
+    if let Err(e) = crate::admin::themes::reload(state).await {
+        tracing::warn!(error = ?e, "themes not reloaded");
+    }
+    if let Err(e) = crate::platform::plugins::reload(state).await {
+        tracing::warn!(error = ?e, "plugins not reloaded");
     }
 }
 
@@ -279,7 +314,19 @@ async fn listen_settings(pool: &PgPool, state: &AppState) -> Result<(), sqlx::Er
 pub(crate) async fn recook(state: AppState) {
     let Some(pool) = state.pool.clone() else { return };
     let microcache = state.microcache.clone();
+    // Loading the tree hands the cooker the link words, or this pass would leave them out.
+    if let Err(e) = state.forum.get(&pool).await {
+        tracing::warn!(error = ?e, "forum tree not loaded before re-cooking");
+    }
+    // Custom emoji are held in memory and may not be there yet (at start-up): a post cooked
+    // without them keeps `:name:` as text and would count as done.
+    while let Err(e) = crate::admin::emoji::load_custom_emoji(&pool).await {
+        tracing::warn!(error = %e, "custom emoji not loaded before re-cooking");
+        tokio::time::sleep(Duration::from_secs(60)).await;
+    }
     loop {
+        // Reading the settings also tells the cooker whether BBCode and math are on.
+        state.settings();
         let batch = match bf_db::forum::posts::stale_cooked(&pool, bf_cook::COOK_VERSION, 200).await {
             Ok(b) => b,
             Err(e) => {
@@ -292,9 +339,12 @@ pub(crate) async fn recook(state: AppState) {
             return;
         }
         let (ids, raws): (Vec<i64>, Vec<String>) = batch.into_iter().unzip();
-        let cooked = tokio::task::spawn_blocking(move || raws.iter().map(|r| bf_cook::cook(r)).collect::<Vec<_>>())
-            .await
-            .unwrap_or_default();
+        let (cooked, raws) = tokio::task::spawn_blocking(move || {
+            let cooked = raws.iter().map(|r| bf_cook::cook(r)).collect::<Vec<_>>();
+            (cooked, raws)
+        })
+        .await
+        .unwrap_or_default();
         if cooked.len() != ids.len() {
             return;
         }
@@ -306,13 +356,19 @@ pub(crate) async fn recook(state: AppState) {
             finished.push(crate::platform::plugins::after_cook(&state, c.html).await);
         }
         let html = finished;
-        if let Err(e) = bf_db::forum::posts::save_cooked(&pool, &ids, &html, bf_cook::COOK_VERSION).await {
-            tracing::warn!(error = %e, "re-cook save failed");
-            return;
-        }
+        let saved = match bf_db::forum::posts::save_cooked(&pool, &ids, &raws, &html, bf_cook::COOK_VERSION).await {
+            Ok(saved) => saved,
+            Err(e) => {
+                tracing::warn!(error = %e, "re-cook save failed");
+                return;
+            }
+        };
         // Posts that came in without their links being recorded (an import) get them here: link
-        // previews and click counts look the links up.
-        if let Err(e) = bf_db::forum::links::add_links_for_posts(&pool, &ids, &found).await {
+        // previews and click counts look the links up. Not for a post edited meanwhile: these are
+        // the old text's links, which the edit may have taken out.
+        let (linked, found): (Vec<i64>, Vec<Vec<String>>) =
+            ids.iter().copied().zip(found).filter(|(id, _)| saved.contains(id)).unzip();
+        if let Err(e) = bf_db::forum::links::add_links_for_posts(&pool, &linked, &found).await {
             tracing::warn!(error = %e, "links not recorded while re-cooking");
         }
         tracing::info!(posts = ids.len(), "re-cooked");

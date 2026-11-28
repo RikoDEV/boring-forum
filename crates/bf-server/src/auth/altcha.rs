@@ -38,7 +38,9 @@ fn digest(salt: &str, number: u64) -> String {
 
 /// A new challenge. `number` is picked here and thrown away; only the signed hash goes out.
 pub fn challenge(secret: &str, now: i64) -> Option<Value> {
-    let salt = format!("{}?expires={}", bf_core::auth::random_token(), now + LIFETIME_SECONDS);
+    // The closing `&` marks where the salt ends: the hash is of the salt and the number written
+    // together, so without it digits could move between the expiry and the number.
+    let salt = format!("{}?expires={}&", bf_core::auth::random_token(), now + LIFETIME_SECONDS);
     let number = rand::random_range(0..=MAX_NUMBER);
     let challenge = digest(&salt, number);
     let mut signer = mac(secret)?;
@@ -65,7 +67,7 @@ pub fn verify(secret: &str, payload: &str, now: i64) -> Option<(String, i64)> {
     if p.algorithm != "SHA-256" || p.number > MAX_NUMBER {
         return None;
     }
-    let expires = p.salt.rsplit_once("?expires=")?.1.parse::<i64>().ok()?;
+    let expires = p.salt.strip_suffix('&')?.rsplit_once("?expires=")?.1.parse::<i64>().ok()?;
     if expires <= now || digest(&p.salt, p.number) != p.challenge {
         return None;
     }
@@ -116,5 +118,25 @@ mod tests {
         let wrong = if real == Some(1) { 2 } else { 1 };
         assert!(verify("key", &solved(&c, Some(wrong)), 1001).is_none(), "wrong number");
         assert!(verify("key", "not base64!", 1001).is_none());
+    }
+
+    #[test]
+    fn digits_cannot_move_from_the_number_into_the_expiry() {
+        let c = challenge("key", 1000).unwrap();
+        let salt = c["salt"].as_str().unwrap();
+        // A solution whose number can lose its first digit and stay a number written the same way.
+        let signed = |salt: &str, number: u64| {
+            let challenge = digest(salt, number);
+            let mut signer = mac("key").unwrap();
+            signer.update(challenge.as_bytes());
+            let signature = hex(&signer.finalize().into_bytes());
+            json!({ "challenge": challenge, "salt": salt, "signature": signature })
+        };
+        let honest = signed(salt, 52_345);
+        assert!(verify("key", &solved(&honest, Some(52_345)), 1001).is_some());
+        let mut moved = honest.clone();
+        moved["salt"] = json!(format!("{salt}5"));
+        assert_eq!(digest(&format!("{salt}5"), 2345), digest(salt, 52_345), "the same hash");
+        assert!(verify("key", &solved(&moved, Some(2345)), 1001).is_none());
     }
 }

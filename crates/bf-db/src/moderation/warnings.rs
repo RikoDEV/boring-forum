@@ -45,14 +45,19 @@ pub async fn warn(
     .bind(user)
     .fetch_one(&mut *tx)
     .await?;
+    let by_admin = crate::admin::members::acts_as_administrator(&mut *tx, Some(moderator)).await?;
     // 0 turns a threshold off.
     for (limit, column) in [(t.silence_points, "silenced_until"), (t.suspend_points, "suspended_until")] {
         if limit > 0 && total >= limit {
             sqlx::query(sqlx::AssertSqlSafe(format!(
-                "UPDATE users SET {column} = greatest({column}, now() + make_interval(days => $2)) WHERE id = $1"
+                "UPDATE users SET {column} = greatest({column}, now() + make_interval(days => $2)),
+                   admin_{column} = CASE WHEN $3 THEN greatest(admin_{column}, now() + make_interval(days => $2))
+                                         ELSE admin_{column} END
+                 WHERE id = $1"
             )))
             .bind(user)
             .bind(t.days)
+            .bind(by_admin)
             .execute(&mut *tx)
             .await?;
         }

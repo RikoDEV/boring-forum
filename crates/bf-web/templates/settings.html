@@ -449,7 +449,7 @@
       <h3>{{ layout.t.msg("New API key") }}</h3>
     <form method="post" action="/settings/api-keys#s-api-keys" class="row-form">
       <input type="hidden" name="csrf" value="{{ layout.csrf }}">
-      <label class="bf-field"><input name="name" placeholder=" " required><span class="bf-field-label">{{ layout.t.t("settings.key_name") }}</span></label>
+      <label class="bf-field"><input name="name" placeholder=" " maxlength="80" required><span class="bf-field-label">{{ layout.t.t("settings.key_name") }}</span></label>
       <label class="bf-field">
         <select name="scope"><option value="read">{{ layout.t.t("settings.scope_read") }}</option><option value="write">{{ layout.t.t("settings.scope_write") }}</option></select>
         <span class="bf-field-label">{{ layout.t.t("settings.access") }}</span>

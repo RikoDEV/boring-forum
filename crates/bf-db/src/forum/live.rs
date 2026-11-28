@@ -54,10 +54,12 @@ pub async fn save(
     .map(|_| ())
 }
 
-/// Ends a running session now.
+/// Ends a session now. One that has not started yet is moved to have started a moment ago, as a
+/// session ends after it starts. One that is over keeps its end.
 pub async fn end(pool: &PgPool, item: i64) -> Result<(), Error> {
     sqlx::query(
-        "UPDATE live_sessions SET ends_at = greatest(starts_at + interval '1 second', now()) WHERE item_id = $1",
+        "UPDATE live_sessions SET starts_at = least(starts_at, now() - interval '1 second'), ends_at = now()
+         WHERE item_id = $1 AND ends_at > now()",
     )
     .bind(item)
     .execute(pool)
@@ -170,8 +172,10 @@ pub async fn vote(pool: &PgPool, id: i64, user: i64) -> Result<bool, Error> {
 
 /// The newest reply by one of the hosts, to link an answered question to.
 pub async fn latest_host_post(pool: &PgPool, item: i64, hosts: &[i64]) -> Result<Option<i32>, Error> {
+    // A host who moderates also authors the topic's action entries (lock, pin): not a reply.
     sqlx::query_scalar(
-        "SELECT max(post_number) FROM posts WHERE item_id = $1 AND author_id = ANY($2) AND post_number > 1",
+        "SELECT max(post_number) FROM posts WHERE item_id = $1 AND author_id = ANY($2) AND post_number > 1
+           AND state = 'visible' AND action IS NULL",
     )
     .bind(item)
     .bind(hosts)
@@ -187,7 +191,7 @@ pub async fn upcoming(
     sqlx::query_as(
         "SELECT i.id, i.title, i.slug, s.starts_at, s.ends_at FROM live_sessions s JOIN items i ON i.id = s.item_id
          WHERE s.ends_at > now() - interval '7 days' AND s.starts_at < now() + interval '31 days'
-           AND i.state = 'visible' AND i.node_id = ANY($1)
+           AND i.state = 'visible' AND i.listed AND i.node_id = ANY($1)
          ORDER BY (s.ends_at < now()), s.starts_at LIMIT 100",
     )
     .bind(nodes)

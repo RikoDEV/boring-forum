@@ -239,10 +239,16 @@ pub async fn sync_nodes(pool: &PgPool, declared: &[NodeRow], active_plugins: &[S
         }
     }
     let keep: Vec<String> = declared.iter().map(|n| format!("{}\u{1}{}", n.plugin, n.key)).collect();
+    // `topic_count` counts visible topics only: a forum with deleted or waiting ones stays too.
+    // So do the last forums a tag group is limited to: a group with none left means everywhere.
     let gone = sqlx::query(
         "DELETE FROM nodes WHERE plugin = ANY($1) AND plugin_key NOT LIKE 'dyn:%' AND topic_count = 0
            AND NOT (plugin || chr(1) || plugin_key) = ANY($2)
-           AND NOT EXISTS (SELECT 1 FROM nodes c WHERE c.parent_id = nodes.id)",
+           AND NOT EXISTS (SELECT 1 FROM nodes c WHERE c.parent_id = nodes.id)
+           AND NOT EXISTS (SELECT 1 FROM items i WHERE i.node_id = nodes.id)
+           AND NOT EXISTS (SELECT 1 FROM tag_group_nodes t WHERE t.node_id = nodes.id AND NOT EXISTS
+                 (SELECT 1 FROM tag_group_nodes o JOIN nodes k ON k.id = o.node_id
+                  WHERE o.group_id = t.group_id AND (k.plugin IS NULL OR NOT k.plugin = ANY($1))))",
     )
     .bind(active_plugins)
     .bind(&keep)
@@ -305,7 +311,11 @@ pub async fn purge_plugin(pool: &PgPool, plugin: &str) -> Result<(), Error> {
     // Children before parents: a few passes cover any depth a plugin can declare.
     for _ in 0..6 {
         sqlx::query(
-            "DELETE FROM nodes WHERE plugin = $1 AND NOT EXISTS (SELECT 1 FROM nodes c WHERE c.parent_id = nodes.id)",
+            // As above, the last forums a tag group is limited to stay.
+            "DELETE FROM nodes WHERE plugin = $1 AND NOT EXISTS (SELECT 1 FROM nodes c WHERE c.parent_id = nodes.id)
+               AND NOT EXISTS (SELECT 1 FROM tag_group_nodes t WHERE t.node_id = nodes.id AND NOT EXISTS
+                     (SELECT 1 FROM tag_group_nodes o JOIN nodes k ON k.id = o.node_id
+                      WHERE o.group_id = t.group_id AND k.plugin IS DISTINCT FROM $1))",
         )
         .bind(plugin)
         .execute(&mut *tx)

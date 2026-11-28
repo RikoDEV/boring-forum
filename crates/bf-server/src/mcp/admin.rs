@@ -125,6 +125,9 @@ fn find(method: &str, path: &str) -> Result<(&'static str, &'static str), String
     })
 }
 
+/// Where the key's owner is looked up.
+pub(super) const WHO: &str = "/api/v1/me";
+
 /// Who may use the admin tools: `Some(id)` is an administrator's key (`None` inside is the
 /// bootstrap token, which belongs to no member); the outer `None` is anyone else, or the tools off.
 pub(super) async fn caller(ctx: &Ctx, headers: &HeaderMap, peer: &Peer) -> Option<Option<i64>> {
@@ -137,7 +140,7 @@ pub(super) async fn caller(ctx: &Ctx, headers: &HeaderMap, peer: &Peer) -> Optio
     {
         return crate::admin::api::constant_time_eq(bearer.as_bytes(), token.as_bytes()).then_some(None);
     }
-    let answer = forward(ctx, headers, peer, Method::GET, "/api/v1/me", Payload::None, None).await.ok()?;
+    let answer = forward(ctx, headers, peer, Method::GET, WHO, Payload::None, None).await.ok()?;
     let me: Value = serde_json::from_str(&answer.text).ok()?;
     (answer.status.is_success() && me.get("scope").and_then(Value::as_str) == Some("admin"))
         .then(|| me.get("id").and_then(Value::as_i64))

@@ -15,8 +15,8 @@ use bf_db::forum::{links, posts};
 use serde::Deserialize;
 
 use super::{
-    Activity, after_post, after_system_post, check_activity_limits, check_content_rules, check_image_limit,
-    check_new_member_links, daily_limit, screen, validate_body,
+    Activity, after_post, after_system_post, check_activity_limits, check_anonymous_post, check_content_rules,
+    check_image_limit, check_new_member_links, daily_limit, screen, validate_body,
 };
 
 #[derive(Deserialize)]
@@ -49,6 +49,7 @@ pub(super) async fn reply(
         return Err(AppError::Forbidden);
     }
     validate_body(&state, &f.body).map_err(AppError::Validation)?;
+    crate::forum::uploads::check_attach(perms, &f.body, &[])?;
     crate::forum::topic_tools::check_slow_mode(&state, id, user.id.get(), perms.has(Perms::MODERATE)).await?;
     let pool = state.db()?;
     let tree = state.forum.get(pool).await?;
@@ -72,7 +73,7 @@ pub(super) async fn reply(
     // Replace rules and plugin filters can lengthen the text: the limit applies to what is stored.
     validate_body(&state, &filtered).map_err(AppError::Validation)?;
     let cooked = crate::platform::plugins::cook(&state, &filtered).await;
-    check_new_member_links(&state, user, cooked.links.len())?;
+    check_new_member_links(&state, user, cooked.link_count())?;
     check_image_limit(&state, user, &cooked.html).await?;
     check_content_rules(&state, user, &filtered, &cooked.html)?;
     let post = posts::NewPost {
@@ -99,6 +100,7 @@ pub(super) async fn reply(
             return Ok(awaiting_approval(&state, &v));
         }
         after_system_post(&state, anon, bf_core::i18n::en("Anonymous"), &t.title, &t.slug, id, t.node_id, number).await;
+        check_anonymous_post(&state, user, anon, id, t.node_id, number, &t.title, &filtered).await;
         return Ok(Redirect::to(&format!("{}#post-{number}", topic_path(id, &t.slug))).into_response());
     }
     let number = posts::create_reply(pool, id, t.node_id, &post).await.db()?;

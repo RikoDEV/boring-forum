@@ -125,7 +125,8 @@ impl<R: Read> Reader<R> {
         Self { src, left: 0, done: false }
     }
 
-    /// Skips what is left of the previous entry and reads the next header. `None` at the end.
+    /// Skips what is left of the previous entry and reads the next header. `None` at the end
+    /// marker only: an archive that just stops has been cut off, and is an error.
     pub(super) fn next_entry(&mut self) -> io::Result<Option<Entry>> {
         if self.done {
             return Ok(None);
@@ -134,7 +135,11 @@ impl<R: Read> Reader<R> {
         self.left = 0;
         let mut h = [0u8; BLOCK];
         if let Err(e) = self.src.read_exact(&mut h) {
-            return if e.kind() == io::ErrorKind::UnexpectedEof { Ok(None) } else { Err(e) };
+            return Err(if e.kind() == io::ErrorKind::UnexpectedEof {
+                io::Error::new(e.kind(), "the backup is cut off: its end is missing")
+            } else {
+                e
+            });
         }
         if h.iter().all(|b| *b == 0) {
             self.done = true;
@@ -197,6 +202,19 @@ mod tests {
         let e = r.next_entry().expect("read").expect("entry");
         assert_eq!((e.name.as_str(), e.size), ("empty", 0));
         assert!(r.next_entry().expect("read").is_none());
+    }
+
+    #[test]
+    fn an_archive_without_its_end_marker_is_refused() {
+        let mut w = Writer::new(Vec::new());
+        w.append_bytes("a", &[1u8; 600], 0).expect("write");
+        let bytes = w.finish().expect("finish");
+        // Cut after the file, inside the next header, and inside the file itself.
+        for cut in [BLOCK * 3, BLOCK * 3 + 100, BLOCK + 100] {
+            let mut r = Reader::new(&bytes[..cut]);
+            r.next_entry().expect("read").expect("entry");
+            assert!(r.next_entry().is_err(), "cut at {cut}");
+        }
     }
 
     #[test]

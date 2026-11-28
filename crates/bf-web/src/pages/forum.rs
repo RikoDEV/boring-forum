@@ -17,7 +17,7 @@ pub struct ForumCard {
     pub children: Vec<(String, String)>,
     /// Latest topic: (url, title, poster, when).
     pub last: Option<(String, String, String, crate::ago::Ago)>,
-    /// One of the index's latest topics in this forum has unread posts.
+    /// A topic in this forum has posts the member has not read.
     pub unread: bool,
 }
 

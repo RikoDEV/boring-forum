@@ -134,7 +134,7 @@ fn vapid_header(endpoint: &str, key: &SecretKey, subject: &str, now: i64) -> Res
 }
 
 async fn public_key(State(state): State<AppState>) -> Result<Response, AppError> {
-    let key = state.push_key.as_deref().ok_or(AppError::NotFound)?;
+    let key = state.push_key().ok_or(AppError::NotFound)?;
     let public = B64.encode(key.public_key().to_sec1_point(false).as_bytes());
     Ok(Json(json!({ "key": public })).into_response())
 }
@@ -159,7 +159,7 @@ async fn subscribe(
 ) -> Result<Response, AppError> {
     v.check_csrf_headers(&headers)?;
     let user = v.require_user()?;
-    state.push_key.as_deref().ok_or(AppError::NotFound)?;
+    state.push_key().ok_or(AppError::NotFound)?;
     // The server later posts to this address, so it gets the same checks as a webhook's.
     if !crate::platform::outbound::acceptable_target(&s.endpoint) || s.endpoint.len() > 1000 {
         return Err(AppError::Validation("That is not a push address.".into()));
@@ -232,13 +232,14 @@ fn outcome(sent: &Result<u16, String>) -> Outcome {
 /// Costs a few small queries every few seconds. The
 /// queue lives in the database, so any number of nodes share it and each message goes out once.
 pub fn spawn_worker(state: AppState) {
-    let Some(key) = state.push_key.clone() else { return };
     let Some(pool) = state.pool.clone() else { return };
     let subject = std::env::var("BF_VAPID_SUBJECT").unwrap_or_else(|_| default_subject(&state.config.base_url));
     tokio::spawn(async move {
         let mut tick = tokio::time::interval(bf_core::scaled(std::time::Duration::from_secs(5)));
         loop {
             tick.tick().await;
+            // Asked for each round: a restore replaces the key.
+            let Some(key) = state.push_key() else { continue };
             if let Err(e) = push::fan_out(&pool, 200).await {
                 tracing::warn!(error = %e, "push fan-out failed");
             }

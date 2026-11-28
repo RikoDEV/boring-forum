@@ -1,5 +1,8 @@
 //! URL slugs and Discourse-style paths: `/t/{slug}/{id}`, `/c/{slug}/{id}`, `/u/{name}`.
 
+use unicode_normalization::UnicodeNormalization;
+use unicode_normalization::char::is_combining_mark;
+
 /// ASCII slug: lowercase, `-` separated, at most 80 bytes. Falls back to "topic".
 pub fn slugify(title: &str) -> String {
     let mut out = String::with_capacity(title.len());
@@ -15,6 +18,18 @@ pub fn slugify(title: &str) -> String {
     }
     let s = out.trim_end_matches('-');
     if s.is_empty() { "topic".to_owned() } else { s.to_owned() }
+}
+
+/// Whether `slug`, as another forum wrote it in a link, names the topic called `title`. Looser than
+/// comparing with [`slugify`]: other software writes `ó` as `o` (here it becomes a `-`) and splits
+/// words at punctuation differently, so accents and dashes are ignored.
+pub fn names_title(slug: &str, title: &str) -> bool {
+    let key = |s: &str| {
+        let plain: String =
+            s.nfkd().filter(|c| !is_combining_mark(*c)).map(|c| if matches!(c, 'ł' | 'Ł') { 'l' } else { c }).collect();
+        slugify(&plain).replace('-', "")
+    };
+    key(slug) == key(title)
 }
 
 /// Parses `{id}-{slug}` path segments; the slug part is only used for redirects.
@@ -44,6 +59,16 @@ mod tests {
         assert_eq!(slugify("Hello, World!  Rust 2026"), "hello-world-rust-2026");
         assert_eq!(slugify("¿¿??"), "topic");
         assert!(slugify(&"a".repeat(300)).len() <= 80);
+    }
+
+    #[test]
+    fn another_forums_slug_names_the_topic() {
+        let title = "PlayBase.pro - nowoczesna lista serwerów gier";
+        assert!(names_title("playbase-pro-nowoczesna-lista-serwerow-gier", title));
+        assert!(names_title("zolta-lodz", "Żółta łódź"));
+        assert!(names_title("whats-new", "What's new?"));
+        assert!(names_title("topic", "¿¿??"));
+        assert!(!names_title("another-topic", title));
     }
 
     #[test]

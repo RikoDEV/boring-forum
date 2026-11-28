@@ -78,7 +78,7 @@ pub fn is_hex(c: &str) -> bool {
 /// Checks a palette from the editor and returns it cleaned: every base colour present as a
 /// lower-case `#rrggbb`, nothing else.
 pub fn clean_palette(v: &Value) -> Result<Value, String> {
-    let m = v.as_object().ok_or("A palette must be an object of colours.")?;
+    let m = v.as_object().ok_or(bf_core::i18n::en("A palette must be an object of colours."))?;
     let mut out = Map::new();
     for (key, _, label) in BASE {
         let c = m.get(key).and_then(Value::as_str).unwrap_or("").trim().to_ascii_lowercase();

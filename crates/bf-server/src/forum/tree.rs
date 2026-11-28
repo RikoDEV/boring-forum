@@ -13,7 +13,14 @@ pub(crate) const GUESTS: i64 = 1;
 
 /// Node tree and permission grants, loaded once and dropped when nodes change.
 #[derive(Clone, Default)]
-pub struct ForumCache(Arc<RwLock<Option<Arc<Tree>>>>);
+pub struct ForumCache(Arc<RwLock<Cached>>);
+
+#[derive(Default)]
+struct Cached {
+    /// Goes up at every invalidation, so a tree that was being read meanwhile is not kept.
+    generation: u64,
+    tree: Option<Arc<Tree>>,
+}
 
 pub struct Tree {
     pub nodes: Vec<Node>,
@@ -22,14 +29,27 @@ pub struct Tree {
 }
 
 impl ForumCache {
+    /// Forgets the tree, on this node and (in cluster mode) on the others.
     pub fn invalidate(&self) {
-        *self.0.write().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+        self.invalidate_local();
+        crate::platform::cluster::notify("forum");
+    }
+
+    /// `invalidate` for this node only: what a node does when another one says the tree changed.
+    pub(crate) fn invalidate_local(&self) {
+        let mut cached = self.0.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+        cached.generation += 1;
+        cached.tree = None;
     }
 
     pub(crate) async fn get(&self, pool: &PgPool) -> Result<Arc<Tree>, AppError> {
-        if let Some(t) = self.0.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone() {
-            return Ok(t);
-        }
+        let generation = {
+            let cached = self.0.read().unwrap_or_else(std::sync::PoisonError::into_inner);
+            if let Some(t) = &cached.tree {
+                return Ok(t.clone());
+            }
+            cached.generation
+        };
         let tree = Arc::new(Tree {
             nodes: nodes::nodes(pool).await.map_err(AppError::internal)?,
             grants: nodes::node_grants(pool).await.map_err(AppError::internal)?,
@@ -54,9 +74,24 @@ impl ForumCache {
                 })
                 .collect(),
         });
-        *self.0.write().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(tree.clone());
+        let mut cached = self.0.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if cached.generation == generation {
+            // The cooker links the link rules' words, so it follows the list the tree holds.
+            bf_cook::set_linker(linker(&tree.words));
+            cached.tree = Some(tree.clone());
+        }
+        drop(cached);
         Ok(tree)
     }
+}
+
+/// What the cooker asks for the words to link, if any rule links one.
+fn linker(rules: &[bf_core::watched::Rule]) -> Option<bf_cook::Linker> {
+    if !rules.iter().any(|r| r.action == bf_core::watched::Action::Link) {
+        return None;
+    }
+    let rules = rules.to_vec();
+    Some(Arc::new(move |text: &str| bf_core::watched::links(&rules, text)))
 }
 
 impl Tree {

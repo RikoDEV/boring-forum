@@ -126,6 +126,7 @@
       "cancel": "cancel_2"
     },
     "msg": {
+      "Chat": "chat",
       "Closed": "closed",
       "Going": "going",
       "Going:": "going_2",
@@ -143,6 +144,7 @@
       "Unknown decision.": "unknown_decision",
       "Welcome": "welcome",
       "Welcome!": "welcome_2",
+      "chat": "chat_2",
       "closed": "closed_2",
       "never": "never_2",
       "oldest": "oldest_2",

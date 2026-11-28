@@ -426,3 +426,75 @@ fn a_mail_card_has_paragraphs_and_the_first_open_picture() {
     assert_eq!(crate::mail_post("No picture.", 400).image, None);
     assert_eq!(crate::mail_post("One two three.\n\nFour five six.", 20).paragraphs, ["One two three.", "Four…"]);
 }
+
+#[test]
+fn a_hidden_block_inside_a_spoiler_or_grid_keeps_its_place() {
+    for raw in [
+        "[spoiler][hide]secret one[/hide][/spoiler]\n\n[hide]secret two[/hide]",
+        "```spoiler\n[hide]secret one[/hide]\n```\n\n[hide]secret two[/hide]",
+        "[grid]\n[hide]secret one[/hide]\n[/grid]\n\n[hide]secret two[/hide]",
+        "```rust\nlet a = 1; [hide]secret one[/hide]\n```\n\n[hide]secret two[/hide]",
+    ] {
+        let stored = cook(raw).html;
+        assert!(!stored.contains("secret"), "{stored}");
+        assert_eq!(stored.matches(HIDDEN_MARKER).count(), 2, "{raw}: {stored}");
+        let shown = reveal_hidden(&stored, raw);
+        let (one, two) = (shown.find("secret one"), shown.find("secret two"));
+        assert!(one.is_some() && one < two, "{raw}: {shown}");
+    }
+}
+
+#[test]
+fn links_and_mentions_inside_wrappers_are_counted() {
+    let c = cook(
+        "[spoiler]https://one.example/ @bob[/spoiler]\n\n[grid]\n[two](https://two.example/)\n[/grid]\n\n[hide]https://three.example/ @carol[/hide]",
+    );
+    assert_eq!(c.links, ["https://one.example/", "https://two.example/"]);
+    assert_eq!(c.mentions, ["bob"]);
+    // Counted against the limits, but not listed: the hidden address is not everyone's to see.
+    assert_eq!(c.hidden_links, ["https://three.example/"]);
+    assert_eq!(c.link_count(), 3);
+    assert_eq!(cook("nothing here").link_count(), 0);
+}
+
+#[test]
+fn plus_plus_underlines_only_around_words() {
+    for plain in ["I know C++ and C++", "C++ is older than C++11", "a ++ b ++ c", "i++, then j++."] {
+        assert!(!cook(plain).html.contains("<u>"), "{plain}: {}", cook(plain).html);
+    }
+    assert!(cook("this is ++very important++, really").html.contains("<u>very important</u>"));
+    assert!(cook("++C++++").html.contains("<u>"));
+}
+
+#[test]
+fn long_names_in_other_scripts_can_be_mentioned() {
+    // 18 letters, 36 bytes; and 20 letters of three bytes each.
+    let cyrillic = "александраивановна";
+    let cjk = "山".repeat(20);
+    let c = cook(&format!("@{cyrillic} @{cjk} @{}", "a".repeat(31)));
+    assert_eq!(c.mentions.len(), 2, "{:?}", c.mentions);
+}
+
+#[test]
+fn a_custom_emoji_is_not_a_posts_picture() {
+    let key = "b".repeat(64);
+    let raw = format!("![:party:](/uploads/{key}.gif) then ![mine](/uploads/{key}.png#640x480)");
+    assert_eq!(crate::mail_post(&raw, 400).image, Some(format!("/uploads/{key}.png")));
+}
+
+#[test]
+fn linked_words_leave_links_code_and_the_source_alone() {
+    // A word no other test writes: the linker is set for the whole process.
+    set_linker(Some(std::sync::Arc::new(|text: &str| {
+        text.match_indices("zzlinkword").map(|(i, w)| (i..i + w.len(), "https://linked.example/".to_owned())).collect()
+    })));
+    let cooked = cook(
+        "I like zzlinkword. [zzlinkword](https://own.example/zzlinkword) `zzlinkword` https://x.example/zzlinkword/",
+    );
+    set_linker(None);
+    assert_eq!(cooked.html.matches("href=\"https://linked.example/\"").count(), 1, "{}", cooked.html);
+    assert!(cooked.html.contains("href=\"https://own.example/zzlinkword\""), "{}", cooked.html);
+    assert!(cooked.html.contains("href=\"https://x.example/zzlinkword/\""), "{}", cooked.html);
+    // The site's links are not the writer's: they do not count against a new member's limit.
+    assert!(!cooked.links.iter().any(|l| l.contains("linked.example")), "{:?}", cooked.links);
+}

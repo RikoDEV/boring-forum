@@ -12,7 +12,7 @@ use bf_core::slug::topic_path;
 use bf_db::forum::{posts, reading};
 use serde_json::json;
 
-use super::{path_id, readable_topic};
+use super::{imported_topic, path_id, readable_topic};
 
 /// A hidden or pending post exists only for its author and the forum's moderators. A topic being
 /// readable says nothing about each post in it.
@@ -33,11 +33,17 @@ pub(crate) fn post_url(state: &AppState, id: i64, slug: &str, n: i32) -> String 
 pub(super) async fn jump_to_post(
     State(state): State<AppState>,
     v: Viewer,
-    Path((_, id, n)): Path<(String, String, String)>,
+    Path((slug, id, n)): Path<(String, String, String)>,
 ) -> Result<Response, AppError> {
     let id = path_id(&id)?;
     let n = n.parse().map_err(|_| AppError::NotFound)?;
-    let (t, _, _) = readable_topic(&state, &v, id).await?;
+    let own = readable_topic(&state, &v, id).await;
+    if !own.as_ref().is_ok_and(|(t, ..)| t.slug == slug)
+        && let Some(old) = imported_topic(&state, &v, &slug, id, own.is_ok()).await?
+    {
+        return Ok(Redirect::permanent(&post_url(&state, old.id, &old.slug, n)).into_response());
+    }
+    let (t, _, _) = own?;
     Ok(Redirect::to(&post_url(&state, id, &t.slug, n)).into_response())
 }
 

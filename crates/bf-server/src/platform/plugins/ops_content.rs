@@ -150,7 +150,7 @@ async fn content_edit(state: &AppState, plugin: &str, req: &Value) -> Result<Val
             return Err(en("The plugin can only change topics it owns.").into());
         }
         if let Some(title) = title {
-            sqlx::query("UPDATE items SET title = $2 WHERE id = $1")
+            sqlx::query("UPDATE items SET title = $2, updated_at = now() WHERE id = $1")
                 .bind(topic)
                 .bind(title)
                 .execute(pool)

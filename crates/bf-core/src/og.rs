@@ -76,6 +76,13 @@ pub struct Style {
     pub description: bool,
     pub font_scale: u16,
     pub footer: String,
+    /// What else is drawn: the site's name, its logos (`logo_url`, `logo_dark_url`) and the
+    /// language of the kind label. Part of the look, so that `version` and the server's cache of
+    /// finished pictures change with them.
+    pub name: String,
+    pub logo_light: String,
+    pub logo_dark: String,
+    pub language: String,
 }
 
 impl Style {
@@ -101,6 +108,10 @@ impl Style {
             description: s.bool("og_show_description"),
             font_scale: u16::try_from(s.int("og_font_scale").clamp(70, 130)).unwrap_or(100),
             footer: s.str("og_footer_text").trim().chars().take(60).collect(),
+            name: s.str("site_name").to_owned(),
+            logo_light: s.str("logo_url").to_owned(),
+            logo_dark: s.str("logo_dark_url").to_owned(),
+            language: crate::i18n::site_language(s.str("default_locale")).to_owned(),
         }
     }
 
@@ -266,5 +277,16 @@ mod tests {
         let before = look.version();
         look.accent = "#ff0000".into();
         assert_ne!(before, look.version(), "a changed look is a new address");
+        // So is what else the picture shows: the name, a logo, the language.
+        for (key, value) in [
+            ("site_name", "Another name"),
+            ("logo_url", "/uploads/ab12.png"),
+            ("logo_dark_url", "/uploads/cd34.png"),
+            ("default_locale", "pl"),
+        ] {
+            let before = Style::from_settings(&s).version();
+            s.set(key, json!(value)).expect(key);
+            assert_ne!(before, Style::from_settings(&s).version(), "{key}");
+        }
     }
 }

@@ -58,6 +58,10 @@ pub(crate) async fn add_mirror(state: &AppState, node: i64, handle: &str) -> Res
     if !matches!(actor.kind.as_str(), "Group" | "Organization" | "Service" | "Application") {
         return Err(AppError::Validation("That is a person, not a group or community.".into()));
     }
+    // What the group announces becomes topics in one forum only (an object is mirrored once).
+    if federation::mirrored_elsewhere(state.db()?, actor.id, node).await.db()?.is_some() {
+        return Err(AppError::Validation("Another forum already mirrors that group.".into()));
+    }
     let me = actor_uri(state, "forum", node);
     let follow_id = format!("{me}/follows/{}/{}", actor.id, chrono::Utc::now().timestamp());
     federation::add_mirror(state.db()?, node, actor.id, &follow_id).await.db()?;
@@ -103,11 +107,46 @@ async fn authentic(state: &AppState, object: &Value) -> Result<Value, String> {
     Ok(fetched)
 }
 
-/// What a mirrored group announces: new posts (topics here) and replies to them.
+/// The text of an object, with a link post's link (Lemmy sends it in `attachment`) before it.
+pub(super) fn linked_text(note: &Value) -> Result<String, String> {
+    let link = note["attachment"]
+        .as_array()
+        .and_then(|a| a.iter().find(|x| x["type"] == "Link"))
+        .and_then(|x| x["href"].as_str())
+        .filter(|link| link.starts_with("https://"));
+    match (link, remote_text(note)) {
+        (Some(link), text) => Ok(format!("{link}\n\n{}", text.unwrap_or_default())),
+        (None, text) => text,
+    }
+}
+
+/// A removal the group announces (its moderators', or the author's passed on). It reaches only
+/// what is in a forum that mirrors this group.
+async fn announced_delete(state: &AppState, nodes: &[i64], delete: &Value) -> Result<(), String> {
+    let pool = state.pool.as_ref().ok_or("no database")?;
+    let Some(target) = str_of(delete, "object") else { return Ok(()) };
+    let Some((post, _)) = federation::object(pool, target).await.map_err(|e| e.to_string())? else {
+        return Ok(());
+    };
+    let Some(p) = bf_db::forum::posts::post_ref(pool, post).await.map_err(|e| e.to_string())? else {
+        return Ok(());
+    };
+    if !nodes.contains(&p.node_id) {
+        return Err("delete of a post outside the group's mirror".into());
+    }
+    let by = p.author_id.ok_or("no account")?;
+    inbox::remove_post(state, post, by).await
+}
+
+/// What a mirrored group announces: new posts (topics here), replies to them, and the edits and
+/// removals of both.
 pub(crate) async fn announced(state: &AppState, group: &federation::RemoteActor, object: &Value) -> Result<(), String> {
     let pool = state.pool.as_ref().ok_or("no database")?;
     let nodes = federation::mirror_nodes(pool, group.id).await.map_err(|e| e.to_string())?;
     let Some(&node) = nodes.first() else { return Ok(()) };
+    if object["type"] == "Delete" {
+        return announced_delete(state, &nodes, object).await;
+    }
     // Lemmy wraps the post in a Create; others announce the object itself.
     let inner = if object["type"] == "Create" || object["type"] == "Update" { &object["object"] } else { object };
     let note = authentic(state, inner).await?;
@@ -128,6 +167,14 @@ pub(crate) async fn announced(state: &AppState, group: &federation::RemoteActor,
     let author = remote_actor(state, &author_uri, false).await?;
     if domain_of(note["id"].as_str().unwrap_or_default()).as_deref() != Some(author.domain.as_str()) {
         return Err("object not on its author's server".into());
+    }
+    // An edit of something that is here already. The text is the one fetched from its own
+    // server, and only its author's edit applies.
+    if object["type"] == "Update" {
+        let uri = note["id"].as_str().ok_or("object without id")?;
+        if federation::object(pool, uri).await.map_err(|e| e.to_string())?.is_some() {
+            return inbox::update_post(state, &author, uri, &note).await;
+        }
     }
     if note.get("inReplyTo").and_then(Value::as_str).is_some() {
         // A reply: the usual path finds the mirrored topic through the object table.
@@ -151,19 +198,7 @@ async fn mirror_topic(
     if federation::objects_from_domain_last_hour(pool, &author.domain).await.map_err(|e| e.to_string())? >= limit {
         return Err("instance over its hourly limit".into());
     }
-    let mut raw = remote_text(note).unwrap_or_default();
-    // A link post (Lemmy) has its link in `attachment`.
-    if let Some(link) = note["attachment"]
-        .as_array()
-        .and_then(|a| a.iter().find(|x| x["type"] == "Link"))
-        .and_then(|x| x["href"].as_str())
-        && link.starts_with("https://")
-    {
-        raw = format!("{link}\n\n{raw}");
-    }
-    if raw.trim().is_empty() {
-        return Err("empty".into());
-    }
+    let raw = linked_text(note)?;
     let title: String = note["name"]
         .as_str()
         .or_else(|| note["summary"].as_str())
@@ -198,7 +233,9 @@ async fn mirror_topic(
     let post_id = federation::post_id_at(pool, item, 1).await.map_err(|e| e.to_string())?.ok_or("post not found")?;
     federation::add_object(pool, id, post_id, author.id).await.map_err(|e| e.to_string())?;
     state.forum.invalidate();
-    if !flagged {
+    if flagged {
+        crate::community::notifications::tell_reviewers(state, node, user).await;
+    } else {
         let by = format!("{}@{}", author.username, author.domain);
         crate::forum::posting::after_system_post(state, user, &by, &title, &slug, item, node, 1).await;
     }
@@ -270,8 +307,12 @@ pub(crate) async fn move_away(state: &AppState, user: i64, target: &federation::
 pub(crate) async fn decorate_note(state: &AppState, item: i64, note: &mut Value) {
     let Some(pool) = &state.pool else { return };
     let Ok(polls) = bf_db::community::polls::polls_of(pool, item).await else { return };
-    // Only the plain kind of poll has a form the fediverse knows.
-    let Some(p) = polls.first().filter(|p| p.kind == "choice") else { return };
+    // The Note is the first post's, so only its own poll goes with it (one made in a reply would
+    // refuse every vote sent to the first post). Only the plain kind of poll has a form the
+    // fediverse knows.
+    let Some(p) = polls.iter().find(|p| p.post_number.unwrap_or(1) == 1).filter(|p| p.kind == "choice") else {
+        return;
+    };
     let Ok(options) = bf_db::community::polls::options_of(pool, item, None).await else { return };
     let choices: Vec<Value> = options
         .iter()
@@ -652,6 +693,16 @@ mod tests {
         assert!(dm_fetch_allowed(&people, "https://a.example/users/bob"));
         assert!(!dm_fetch_allowed(&people, "https://a.example/users/mallory"));
         assert!(!dm_fetch_allowed(&[], "https://a.example/users/bob"));
+    }
+
+    #[test]
+    fn a_link_post_keeps_its_link_with_or_without_text() {
+        let link = json!([{ "type": "Link", "href": "https://x.example/a" }]);
+        let with = json!({ "content": "<p>words</p>", "attachment": link });
+        assert_eq!(linked_text(&with).unwrap(), "https://x.example/a\n\nwords");
+        let bare = json!({ "attachment": link });
+        assert_eq!(linked_text(&bare).unwrap(), "https://x.example/a\n\n");
+        assert!(linked_text(&json!({})).is_err());
     }
 
     #[test]

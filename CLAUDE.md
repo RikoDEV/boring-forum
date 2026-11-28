@@ -169,6 +169,10 @@ Write it in English where it is used; `scripts/i18n.py` finds it by the call:
   (translate it where it is shown). Errors: `AppError::Validation("…")` or
   `AppError::invalid("… {name}", …)`; the error middleware translates them. Mail goes out in
   the recipient's language (`http::i18n::user_t`), not the sender's.
+- Text kept in a list or constant (notification kinds, tabs, an `Err(&'static str)`, a reason
+  the forum stores with a record, a name the migrations seed) is written `en("…")` where it is
+  defined and translated with `t.msg(…)` where it is shown: the script finds nothing else.
+  `T::group_name` does it for the default groups.
 - Islands: `tr("English {name}", { name })` and `tn("count.key", n)` from `dom.js`.
 - Admin panel: `tr(…)` / `tn(…)` / `locale()` from `#lib/i18n.js`, never `toLocaleString()`
   without `locale()`.

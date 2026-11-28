@@ -134,7 +134,25 @@ fn check_tag_count(state: &AppState, n: usize) -> Result<(), AppError> {
     Ok(())
 }
 
-/// Applies a comma-separated tag list; new tags need `members_create_tags` or staff rights.
+/// New tags need `members_create_tags` or staff rights.
+pub(crate) fn may_create_tags(state: &AppState, actor: &Actor, moderator: bool) -> bool {
+    moderator || actor.is_admin || state.settings().bool("members_create_tags")
+}
+
+/// The tags of a comma-separated list that a topic would really carry: without the right to
+/// `create` tags, only those that exist already. The tag rules count these, so a made-up tag
+/// cannot stand in for a required one.
+pub(crate) async fn usable_tags(state: &AppState, csv: &str, create: bool) -> Result<Vec<(String, String)>, AppError> {
+    let mut list = tag_list(state, csv);
+    if !create && !list.is_empty() {
+        let slugs: Vec<String> = list.iter().map(|t| t.1.clone()).collect();
+        let known = tags::existing_slugs(state.db()?, &slugs).await.db()?;
+        list.retain(|t| known.contains(&t.1));
+    }
+    Ok(list)
+}
+
+/// Applies a comma-separated tag list (see [`usable_tags`]).
 pub(crate) async fn apply_tags(
     state: &AppState,
     actor: &Actor,
@@ -142,12 +160,11 @@ pub(crate) async fn apply_tags(
     csv: &str,
     moderator: bool,
 ) -> Result<(), AppError> {
-    let s = state.settings();
-    let tags = tag_list(state, csv);
+    let create = may_create_tags(state, actor, moderator);
+    let tags = usable_tags(state, csv, create).await?;
     check_tag_count(state, tags.len())?;
     let slugs: Vec<String> = tags.iter().map(|t| t.1.clone()).collect();
     crate::forum::tags::check_tag_rules(state, item, &slugs).await?;
-    let create = moderator || actor.is_admin || s.bool("members_create_tags");
     tags::set_tags(state.db()?, item, &tags, create).await.db()
 }
 
@@ -202,6 +219,8 @@ pub(super) async fn new_topic(
     if let Err(e) = validate_title(&state, &f.title).and_then(|_| validate_body(&state, &f.body)) {
         return Err(AppError::Validation(e));
     }
+    // The forum's own template may link files; the member adds more only with the right to.
+    crate::forum::uploads::check_attach(perms, &f.body, &[node.template_md.as_deref().unwrap_or_default()])?;
     // An event is checked before the topic exists: a bad date must not leave a topic behind.
     let event = if f.event_date.trim().is_empty() {
         None
@@ -258,13 +277,14 @@ pub(super) async fn new_topic(
         csv.push(',');
         csv.push_str(t);
     }
-    check_tags(&state, pool, id, node.require_tag, &csv).await?;
+    let new_tags = may_create_tags(&state, &v.actor, perms.has(Perms::MODERATE));
+    check_tags(&state, pool, id, node.require_tag, &csv, new_tags).await?;
     validate_title(&state, title).map_err(AppError::Validation)?;
     check_duplicate_title(&state, pool, title).await?;
     validate_body(&state, body).map_err(AppError::Validation)?;
     let slug = slugify(title);
     let cooked = crate::platform::plugins::cook(&state, body).await;
-    check_new_member_links(&state, user, cooked.links.len())?;
+    check_new_member_links(&state, user, cooked.link_count())?;
     check_image_limit(&state, user, &cooked.html).await?;
     check_content_rules(&state, user, body, &cooked.html)?;
     let post = posts::NewPost {
@@ -319,15 +339,17 @@ pub(super) async fn check_tags(
     forum: i64,
     require_tag: bool,
     tags_csv: &str,
+    create: bool,
 ) -> Result<(), AppError> {
-    if require_tag && tag_list(state, tags_csv).is_empty() {
+    let list = usable_tags(state, tags_csv, create).await?;
+    if require_tag && list.is_empty() {
         return Err(AppError::Validation("Topics in this forum need at least one tag.".into()));
     }
     // Refused now, not after the topic is committed, or a retry would make a duplicate.
-    check_tag_count(state, tag_list(state, tags_csv).len())?;
-    let slugs: Vec<String> = tag_list(state, tags_csv).into_iter().map(|t| t.1).collect();
-    if let Some(problem) = bf_db::forum::tags::tag_rule_problem_in_node(pool, forum, &slugs).await.db()? {
-        return Err(AppError::Validation(problem));
+    check_tag_count(state, list.len())?;
+    let slugs: Vec<String> = list.into_iter().map(|t| t.1).collect();
+    if let Some((rule, name)) = bf_db::forum::tags::tag_rule_problem_in_node(pool, forum, &slugs).await.db()? {
+        return Err(AppError::invalid(rule, &[("name", &name)]));
     }
     Ok(())
 }

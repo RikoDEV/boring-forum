@@ -28,7 +28,15 @@ const button = (label, cls = "btn") => {
  * @param {{view: any, iconButton: (name: string, title: string) => HTMLButtonElement, topic: string | null, form: HTMLFormElement | null}} p
  */
 export function aiHelper({ view, iconButton, topic, form }) {
-  if (!document.querySelector('meta[name="bf-ai-helper"]')) return null;
+  const meta = /** @type {HTMLMetaElement | null} */ (document.querySelector('meta[name="bf-ai-helper"]'));
+  if (!meta) return null;
+  // Where the draft goes: a reply names its topic, an edit its post, a new topic its forum.
+  const action = form?.getAttribute("action") ?? "";
+  const post = /\/post\/(\d+)\/edit$/.exec(action)?.[1];
+  const newIn = () => /\/c\/(\d+)\/new$/.exec(form?.getAttribute("action") ?? "")?.[1];
+  // With "public content only" on, the server refuses a draft that names no forum (a private
+  // message, a profile), so the helper is not offered for one.
+  if (meta.content === "public" && !topic && !post && !newIn()) return null;
   const titleInput = form?.querySelector('input[name="title"]') ?? null;
   const tagsInput = /** @type {HTMLInputElement | null} */ (form?.querySelector("#tags") ?? null);
   const forumPicker = /** @type {HTMLInputElement | null} */ (form?.querySelector("[data-forum-picker]") ?? null);
@@ -56,10 +64,14 @@ export function aiHelper({ view, iconButton, topic, form }) {
     const { from, to } = view.state.selection.main;
     return from === to ? { from: 0, to: view.state.doc.length } : { from, to };
   };
-  const context = () => ({
-    topic: topic ? Number(topic) : undefined,
-    forum: forumPicker?.value ? Number(forumPicker.value) : undefined,
-  });
+  const context = () => {
+    const forum = forumPicker?.value || newIn();
+    return {
+      post: post ? Number(post) : undefined,
+      topic: topic ? Number(topic) : undefined,
+      forum: forum ? Number(forum) : undefined,
+    };
+  };
 
   /** @param {string} action */
   const run = async (action) => {

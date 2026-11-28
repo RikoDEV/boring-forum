@@ -63,7 +63,15 @@ async fn translate(
     Ok((v["title"].as_str().unwrap_or_default().trim().chars().take(200).collect(), text))
 }
 
-async fn save(state: &AppState, post: i64, locale: &str, title: &str, raw: &str) -> Result<String, AppError> {
+/// Stores the translation of the text `source` and returns its HTML.
+async fn save(
+    state: &AppState,
+    post: i64,
+    locale: &str,
+    title: &str,
+    raw: &str,
+    source: &str,
+) -> Result<String, AppError> {
     let pool = state.db()?;
     let bot = actor(state).await.ok_or_else(|| AppError::internal("no AI account"))?;
     // What the model wrote is shown as the post: the site's watched words apply to it as they
@@ -73,7 +81,7 @@ async fn save(state: &AppState, post: i64, locale: &str, title: &str, raw: &str)
     let (title, _) = super::watched(state, title).await.ok_or_else(refused)?;
     let (raw, title) = (raw.as_str(), title.as_str());
     let cooked = crate::platform::plugins::cook(state, raw).await;
-    translations::save_machine(pool, post, locale, title, raw, &cooked.html, bot).await.db()?;
+    translations::save_machine(pool, post, locale, title, raw, &cooked.html, bot, source).await.db()?;
     crate::forum::translations::note_post_translation();
     state.microcache.clear();
     Ok(cooked.html)
@@ -119,7 +127,7 @@ async fn translate_post(
         None
     };
     let (new_title, text) = translate(&state, Some(user), title.as_deref(), &post.raw, &to).await?;
-    let cooked = save(&state, id, &to, &new_title, &text).await?;
+    let cooked = save(&state, id, &to, &new_title, &text, &post.raw).await?;
     Ok(Json(json!({ "cooked": cooked, "machine": true, "cached": false })).into_response())
 }
 
@@ -139,21 +147,22 @@ pub(crate) async fn auto(state: &AppState, p: &NewPost) {
         return;
     }
     let Some(pool) = &state.pool else { return };
-    let post_id: Option<i64> = sqlx::query_scalar("SELECT id FROM posts WHERE item_id = $1 AND post_number = 1")
-        .bind(p.topic_id)
-        .fetch_optional(pool)
-        .await
-        .ok()
-        .flatten();
-    let Some(post_id) = post_id else { return };
+    let stored: Option<(i64, String)> =
+        sqlx::query_as("SELECT id, raw FROM posts WHERE item_id = $1 AND post_number = 1")
+            .bind(p.topic_id)
+            .fetch_optional(pool)
+            .await
+            .ok()
+            .flatten();
+    let Some((post_id, source)) = stored else { return };
     for locale in wanted {
         match translations::one_current(pool, post_id, &locale).await {
             Ok(None) => {}
             _ => continue,
         }
-        match translate(state, None, Some(&p.title), &p.raw, &locale).await {
+        match translate(state, None, Some(&p.title), &source, &locale).await {
             Ok((title, text)) => {
-                if let Err(e) = save(state, post_id, &locale, &title, &text).await {
+                if let Err(e) = save(state, post_id, &locale, &title, &text, &source).await {
                     tracing::warn!(error = ?e, "automatic translation could not be saved");
                 }
             }

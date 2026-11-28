@@ -352,12 +352,12 @@ pub async fn ballots(pool: &PgPool, poll: i64) -> Result<Vec<Vec<i64>>, Error> {
 }
 
 /// Who chose each option of the public polls of a topic: (poll, option, username), by name, at
-/// most `limit` rows per poll.
+/// most `limit` names per option, so a long list on one never empties another's.
 pub async fn voters_of(pool: &PgPool, item: i64, limit: i64) -> Result<Vec<(i64, i64, String)>, Error> {
     sqlx::query_as(
         "SELECT poll_id, option_id, username FROM (
            SELECT v.poll_id, v.option_id, u.username, u.username_lower,
-                  row_number() OVER (PARTITION BY v.poll_id ORDER BY u.username_lower, v.option_id) AS n
+                  row_number() OVER (PARTITION BY v.option_id ORDER BY u.username_lower) AS n
            FROM poll_votes v JOIN polls p ON p.id = v.poll_id JOIN users u ON u.id = v.user_id
            WHERE v.item_id = $1 AND p.is_public) x
          WHERE n <= $2 ORDER BY poll_id, option_id, username_lower",
@@ -389,14 +389,17 @@ pub enum Edited {
     NotFound,
     /// Votes the edit would delete along with options removed from the end of the list.
     WouldRemoveVotes(i64),
+    /// The poll was secret and has votes: they cannot be shown afterwards.
+    WouldPublishVotes,
 }
 
 /// Changes a poll in place. Options keep their votes by position: the first line is the first
 /// option, renamed if its text changed. Lines added go on the end; lines removed come off it.
 pub async fn edit_poll(pool: &PgPool, item: i64, poll: i64, e: &Edit<'_>) -> Result<Edited, Error> {
     let mut tx = pool.begin().await?;
-    let Some(kind): Option<String> =
-        sqlx::query_scalar("SELECT kind FROM polls WHERE id = $1 AND item_id = $2 FOR UPDATE")
+    // The row lock also holds back a vote being cast now: its foreign key needs this row.
+    let Some((kind, was_public)): Option<(String, bool)> =
+        sqlx::query_as("SELECT kind, is_public FROM polls WHERE id = $1 AND item_id = $2 FOR UPDATE")
             .bind(poll)
             .bind(item)
             .fetch_optional(&mut *tx)
@@ -404,6 +407,17 @@ pub async fn edit_poll(pool: &PgPool, item: i64, poll: i64, e: &Edit<'_>) -> Res
     else {
         return Ok(Edited::NotFound);
     };
+    // Those who voted were not told their choice would be shown. Checked before any option is
+    // removed, so taking options off in the same edit does not get round it.
+    if e.is_public && !was_public {
+        let voted: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM poll_votes WHERE poll_id = $1)")
+            .bind(poll)
+            .fetch_one(&mut *tx)
+            .await?;
+        if voted {
+            return Ok(Edited::WouldPublishVotes);
+        }
+    }
     if kind != "rating" {
         let existing: Vec<(i64, String)> =
             sqlx::query_as("SELECT id, label FROM poll_options WHERE poll_id = $1 ORDER BY position, id")

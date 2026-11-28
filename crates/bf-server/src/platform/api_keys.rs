@@ -138,7 +138,7 @@ pub async fn create_key(
     v.require_sudo()?;
     let name = b.name.trim();
     let allowed = matches!(b.scope.as_str(), "read" | "write") || (b.scope == "admin" && u.is_admin && !u.needs_2fa);
-    if name.is_empty() || name.len() > 80 || !allowed {
+    if name.is_empty() || name.chars().count() > 80 || !allowed {
         return Err(AppError::Validation("Give the key a name and a scope you hold: read, write or admin.".into()));
     }
     // An admin key is for the admin API as a whole, and a read key cannot hold a write scope.

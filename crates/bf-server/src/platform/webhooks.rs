@@ -270,7 +270,10 @@ pub fn spawn_webhooks(state: AppState) {
                         let attempt = d.attempts + 1;
                         let retry = (attempt < MAX_ATTEMPTS).then(|| 60 * 2_i32.pow(attempt as u32));
                         if retry.is_none() {
-                            let text = format!("A webhook to {} keeps failing", d.url);
+                            let text = bf_core::i18n::T::new(bf_core::i18n::site_language(
+                                state.settings().str("default_locale"),
+                            ))
+                            .msgf("A webhook to {url} keeps failing", &[("url", &d.url)]);
                             if let Err(e) = notices::add_notice(pool, "webhook", &text).await {
                                 tracing::warn!(error = %e, "notice failed");
                             }

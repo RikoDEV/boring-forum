@@ -1333,6 +1333,26 @@ mail-digest-body =
     — { $site }
 
 ## Messages from the code (scripts/i18n.py): named after their English text
+# Password must be at least 10 characters
+msg-password_must_be_at_least_10_characters = Hasło musi mieć co najmniej 10 znaków
+# Password is too long
+msg-password_is_too_long = Hasło jest zbyt długie
+# Password must not be your username
+msg-password_must_not_be_your_username = Hasło nie może być nazwą użytkownika
+# That password is one of the most common ones and is easy to guess. Choose another.
+msg-that_password_is_one_of_the_most_common_ones_and_is = To jedno z najpopularniejszych haseł i łatwo je odgadnąć. Wybierz inne.
+# Username must be 3–20 characters
+msg-username_must_be_3_20_characters = Nazwa użytkownika musi mieć od 3 do 20 znaków
+# Username may only contain letters, digits, _ - and .
+msg-username_may_only_contain_letters_digits_and = Nazwa użytkownika może zawierać tylko litery, cyfry oraz _ - i .
+# Username must start and end with a letter or digit
+msg-username_must_start_and_end_with_a_letter_or_digit = Nazwa użytkownika musi zaczynać się i kończyć literą lub cyfrą
+# Username must use letters from one writing system
+msg-username_must_use_letters_from_one_writing_system = Nazwa użytkownika może używać liter tylko jednego alfabetu
+# Unknown browser
+msg-unknown_browser = Nieznana przeglądarka
+# unknown system
+msg-unknown_system = nieznany system
 # At most {max} images.
 msg-at_most_max_images = Najwyżej { $max } obrazów.
 # Not found
@@ -1349,8 +1369,14 @@ msg-too_many_requests = Zbyt wiele żądań
 msg-validation_failed = Nieprawidłowe dane
 # Internal server error
 msg-internal_server_error = Wewnętrzny błąd serwera
+# Each header link needs a page of this site, or a label of up to 60 characters and an address that starts with / or https://.
+msg-each_header_link_needs_a_page_of_this_site_or_a_label = Każdy link w nagłówku wymaga strony tej witryny albo etykiety (do 60 znaków) i adresu zaczynającego się od / lub https://.
+# chat
+msg-chat_2 = czat
 # Welcome to {name}! A few quick steps will get you started.
 msg-welcome_to_name_a_few_quick_steps_will_get_you_started = Witaj w { $name }! Kilka szybkich kroków pomoże Ci zacząć.
+# Your trust level went down to {name}: your previous level needs recent activity
+msg-your_trust_level_went_down_to_name_your_previous_level = Twój poziom zaufania spadł do: { $name }. Poprzedni poziom wymaga niedawnej aktywności
 # The event “{title}” was changed
 msg-the_event_title_was_changed = Wydarzenie „{ $title }” zostało zmienione
 # The event “{title}” was cancelled
@@ -1359,6 +1385,104 @@ msg-the_event_title_was_cancelled = Wydarzenie „{ $title }” zostało odwoła
 msg-n_people_answered_your_event_title = Liczba osób, które odpowiedziały na Twoje wydarzenie „{ $title }”: { $n }
 # {by} answered your event “{title}”
 msg-by_answered_your_event_title = { $by } odpowiada na Twoje wydarzenie „{ $title }”
+# Someone mentions you
+msg-someone_mentions_you = Ktoś o Tobie wspomni
+# Someone replies to your post
+msg-someone_replies_to_your_post = Ktoś odpowie na Twój post
+# Someone quotes your post
+msg-someone_quotes_your_post = Ktoś zacytuje Twój post
+# New posts in topics you watch
+msg-new_posts_in_topics_you_watch = Nowe posty w obserwowanych tematach
+# Someone invites you to a topic
+msg-someone_invites_you_to_a_topic = Ktoś zaprosi Cię do tematu
+# Someone links to your topic
+msg-someone_links_to_your_topic = Ktoś doda link do Twojego tematu
+# Someone likes your post
+msg-someone_likes_your_post = Ktoś polubi Twój post
+# Private messages
+msg-private_messages = Wiadomości prywatne
+# Direct chat messages
+msg-direct_chat_messages = Wiadomości bezpośrednie na czacie
+# Someone mentions you in chat
+msg-someone_mentions_you_in_chat = Ktoś wspomni o Tobie na czacie
+# Someone adds you to a chat channel
+msg-someone_adds_you_to_a_chat_channel = Ktoś doda Cię do kanału czatu
+# Someone follows you
+msg-someone_follows_you = Ktoś zacznie Cię obserwować
+# Someone you follow posts
+msg-someone_you_follow_posts = Obserwowana osoba coś napisze
+# Replies to your status
+msg-replies_to_your_status = Odpowiedzi na Twój status
+# You earn a badge
+msg-you_earn_a_badge = Zdobędziesz odznakę
+# Your trust level goes up
+msg-your_trust_level_goes_up = Twój poziom zaufania wzrośnie
+# You are close to the next trust level
+msg-you_are_close_to_the_next_trust_level = Zbliżysz się do kolejnego poziomu zaufania
+# Your trust level goes down
+msg-your_trust_level_goes_down = Twój poziom zaufania spadnie
+# You join a group
+msg-you_join_a_group = Dołączysz do grupy
+# Someone accepts your invitation
+msg-someone_accepts_your_invitation = Ktoś przyjmie Twoje zaproszenie
+# Club invitations
+msg-club_invitations = Zaproszenia do klubów
+# Requests to join your club
+msg-requests_to_join_your_club = Prośby o dołączenie do Twojego klubu
+# Your request to join a group is declined
+msg-your_request_to_join_a_group_is_declined = Twoja prośba o dołączenie do grupy zostanie odrzucona
+# Votes on your poll
+msg-votes_on_your_poll = Głosy w Twojej ankiecie
+# A poll you voted in closes
+msg-a_poll_you_voted_in_closes = Zakończy się ankieta, w której masz swój głos
+# Calendar events tomorrow
+msg-calendar_events_tomorrow = Jutrzejsze wydarzenia z kalendarza
+# An event you answered is changed
+msg-an_event_you_answered_is_changed = Zmieni się wydarzenie, na które masz odpowiedź
+# Someone answers your event
+msg-someone_answers_your_event = Ktoś odpowie na Twoje wydarzenie
+# An event you answered is cancelled
+msg-an_event_you_answered_is_cancelled = Zostanie odwołane wydarzenie, na które masz odpowiedź
+# Bookmark reminders
+msg-bookmark_reminders = Przypomnienia o zakładkach
+# Your post is marked as the answer
+msg-your_post_is_marked_as_the_answer = Twój post zostanie oznaczony jako rozwiązanie
+# A host answers your live question
+msg-a_host_answers_your_live_question = Prowadzący odpowie na Twoje pytanie na żywo
+# Someone joins through your referral link
+msg-someone_joins_through_your_referral_link = Ktoś dołączy z Twojego linku polecającego
+# News and announcements from the site
+msg-news_and_announcements_from_the_site = Wiadomości i ogłoszenia serwisu
+# A topic is assigned to you
+msg-a_topic_is_assigned_to_you = Zostanie Ci przypisany temat
+# Staff edit your post
+msg-staff_edit_your_post = Obsługa zmieni Twój post
+# Staff move your topic
+msg-staff_move_your_topic = Obsługa przeniesie Twój temat
+# Your queued post is approved
+msg-your_queued_post_is_approved = Twój oczekujący post zostanie zatwierdzony
+# Your report is handled
+msg-your_report_is_handled = Twoje zgłoszenie zostanie rozpatrzone
+# New items to review (staff)
+msg-new_items_to_review_staff = Nowe rzeczy do sprawdzenia (obsługa)
+# Site problems (administrators)
+msg-site_problems_administrators = Problemy serwisu (administratorzy)
+# Everything
+msg-everything = Wszystko
+# Mentions
+msg-mentions = Wzmianki
+# Replies
+msg-replies = Odpowiedzi
+# Likes
+msg-likes = Polubienia
+# Messages
+msg-messages = Wiadomości
+# Bookmarks
+msg-bookmarks = Zakładki
+# Community
+msg-community = Społeczność
+# From staff
+msg-from_staff = Od obsługi
 # Turn on Cloudflare's real visitor address
 msg-turn_on_cloudflare_s_real_visitor_address = Włącz prawdziwy adres odwiedzającego z Cloudflare
 # {n} of {total} recent sign-ins came from Cloudflare's own addresses, so the site sees the same few visitors: rate limits, IP bans and the staff log use the wrong address. The setting trusts the visitor address Cloudflare passes on, only from Cloudflare.
@@ -1401,6 +1525,18 @@ msg-regular = Stały bywalec
 msg-trusted = Zaufany
 # Leader
 msg-leader = Lider
+# Trust levels must be a list.
+msg-trust_levels_must_be_a_list = Poziomy zaufania muszą być listą.
+# There must be between 1 and 21 trust levels.
+msg-there_must_be_between_1_and_21_trust_levels = Poziomów zaufania musi być od 1 do 21.
+# A trust level name is too long or has characters it cannot have.
+msg-a_trust_level_name_is_too_long_or_has_characters_it = Nazwa poziomu zaufania jest zbyt długa lub zawiera niedozwolone znaki.
+# A trust level requirement is out of range.
+msg-a_trust_level_requirement_is_out_of_range = Wymaganie poziomu zaufania jest poza zakresem.
+# Level 0 is where everyone starts and has no requirements.
+msg-level_0_is_where_everyone_starts_and_has_no_requirements = Od poziomu 0 zaczyna każdy i nie ma on wymagań.
+# A level can only be earned when the level below it is earned too.
+msg-a_level_can_only_be_earned_when_the_level_below_it_is = Poziom można zdobyć tylko wtedy, gdy zdobywany jest też poziom poniżej.
 # First Chat
 msg-first_chat = Pierwszy czat
 # Sent a chat message
@@ -1423,8 +1559,6 @@ msg-sent_10000_chat_messages = Wysłano 10000 wiadomości na czacie
 msg-welcome = Witaj
 # Received a first like
 msg-received_a_first_like = Otrzymano pierwsze polubienie
-# Community
-msg-community = Społeczność
 # Nice Reply
 msg-nice_reply = Fajna odpowiedź
 # Received 10 likes on a reply
@@ -1817,6 +1951,20 @@ msg-reached_trust_level_2 = Osiągnięto poziom zaufania 2
 msg-reached_trust_level_3 = Osiągnięto poziom zaufania 3
 # Reached trust level 4
 msg-reached_trust_level_4 = Osiągnięto poziom zaufania 4
+# Guests
+msg-guests = Goście
+# Members
+msg-members = Użytkownicy
+# Moderators
+msg-moderators = Moderatorzy
+# Administrators
+msg-administrators = Administratorzy
+# Off topic
+msg-off_topic = Nie na temat
+# Inappropriate
+msg-inappropriate = Niestosowne
+# Illegal
+msg-illegal = Nielegalne
 # AI: turn on the features below (needs a provider)
 msg-ai_turn_on_the_features_below_needs_a_provider = AI: włącz poniższe funkcje (wymaga dostawcy)
 # AI provider: openai (OpenAI, Ollama, vLLM, OpenRouter, Gemini and others that speak its API), anthropic or mock (canned answers, no network; for development and tests)
@@ -1945,6 +2093,8 @@ msg-trust_level_needed_to_change_your_username = Poziom zaufania potrzebny do zm
 msg-hide_a_post_from_members_once_this_many_members_report = Ukryj post przed użytkownikami, gdy zgłosi go tyle osób
 # Offline mode: only administrators can use the site
 msg-offline_mode_only_administrators_can_use_the_site = Tryb offline: z witryny mogą korzystać tylko administratorzy
+# We are doing some maintenance and will be back soon.
+msg-we_are_doing_some_maintenance_and_will_be_back_soon = Trwają prace konserwacyjne. Wkrótce wrócimy.
 # Message shown while the site is offline
 msg-message_shown_while_the_site_is_offline = Komunikat wyświetlany, gdy strona jest offline
 # Authors can edit for this long after posting; 0 is unlimited
@@ -2491,10 +2641,30 @@ msg-label_add_your_name_after_p = { $label }: dodaj swoją nazwę po { $p }
 msg-label_must_start_with_p = Pole { $label } musi zaczynać się od { $p }
 # or
 msg-or = lub
+# Give the field a label of up to 80 characters.
+msg-give_the_field_a_label_of_up_to_80_characters = Nadaj polu etykietę o długości do 80 znaków.
+# Choose a type: short text, long text, link or choice.
+msg-choose_a_type_short_text_long_text_link_or_choice = Wybierz typ: krótki tekst, długi tekst, link lub wybór.
+# Up to 10 allowed link starts.
+msg-up_to_10_allowed_link_starts = Najwyżej 10 dozwolonych początków linku.
+# Short entries need an allowed link start to add them to.
+msg-short_entries_need_an_allowed_link_start_to_add_them_to = Krótkie wpisy wymagają dozwolonego początku linku, do którego zostaną dodane.
+# This group belongs to a plugin; uninstall the plugin to remove it.
+msg-this_group_belongs_to_a_plugin_uninstall_the_plugin_to = Ta grupa należy do wtyczki; aby ją usunąć, odinstaluj wtyczkę.
+# This group belongs to a club; delete the club instead.
+msg-this_group_belongs_to_a_club_delete_the_club_instead = Ta grupa należy do klubu; zamiast niej usuń klub.
+# A poll is limited to this group; change the poll before deleting the group.
+msg-a_poll_is_limited_to_this_group_change_the_poll_before = Ankieta jest ograniczona do tej grupy; zmień ankietę przed usunięciem grupy.
 # To stop these emails, open:
 msg-to_stop_these_emails_open = Aby przestać otrzymywać te e-maile, otwórz:
 # To mute this topic, open:
 msg-to_mute_this_topic_open = Aby wyciszyć ten temat, otwórz:
+# The tag {name} cannot be used in this forum.
+msg-the_tag_name_cannot_be_used_in_this_forum = Tagu { $name } nie można użyć na tym forum.
+# Choose only one tag from {name}.
+msg-choose_only_one_tag_from_name = Wybierz tylko jeden tag z grupy { $name }.
+# Rejected at sign-up
+msg-rejected_at_sign_up = Odrzucono przy rejestracji
 # That page does not exist.
 msg-that_page_does_not_exist = Ta strona nie istnieje.
 # An administrator must give up that role first.
@@ -2522,6 +2692,8 @@ msg-your_account_will_be_deleted_site = Twoje konto zostanie usunięte - { $site
 msg-bad_secret = nieprawidłowy sekret
 # Turn on two-factor authentication first.
 msg-turn_on_two_factor_authentication_first = Najpierw włącz weryfikację dwuetapową.
+# Your account is waiting for approval by the staff.
+msg-your_account_is_waiting_for_approval_by_the_staff = Twoje konto czeka na zatwierdzenie przez obsługę.
 # Your current password is not correct.
 msg-your_current_password_is_not_correct = Obecne hasło jest nieprawidłowe.
 # Your password was changed
@@ -2607,6 +2779,8 @@ msg-pick_a_listed_language_a_text_size_from_90_to_125_and_a = Wybierz język z l
 msg-hours_run_from_0_to_23 = Godziny to liczby od 0 do 23.
 # Choose up to a year.
 msg-choose_up_to_a_year = Wybierz najwyżej rok.
+# {browser} on {system}
+msg-browser_on_system = { $browser } ({ $system })
 # no expiry
 msg-no_expiry = bez wygasania
 # expired
@@ -2627,8 +2801,6 @@ msg-that_is_your_only_way_to_sign_in_set_a_password_or_add = To Twój jedyny spo
 msg-your_privacy_settings_were_saved = Ustawienia prywatności zostały zapisane.
 # All remembered devices were forgotten.
 msg-all_remembered_devices_were_forgotten = Wszystkie zapamiętane urządzenia zostały zapomniane.
-# Your account is waiting for approval by the staff.
-msg-your_account_is_waiting_for_approval_by_the_staff = Twoje konto czeka na zatwierdzenie przez obsługę.
 # Website must start with https:// or http://
 msg-website_must_start_with_https_or_http = Adres strony musi zaczynać się od https:// lub http://
 # Time zone must look like Europe/Warsaw
@@ -2669,6 +2841,10 @@ msg-no_mail_transport_is_configured_so_email_is_not = Nie skonfigurowano wysyłk
 msg-version_version_is_available_and_contains_a_security = Dostępna jest wersja { $version } z poprawką BEZPIECZEŃSTWA; ta wersja to { $current }
 # Version {version} is available; this is {current}
 msg-version_version_is_available_this_is_current = Dostępna jest wersja { $version }; ta wersja to { $current }
+# Test email from {site}
+msg-test_email_from_site = Testowy e-mail z serwisu { $site }
+# If you can read this, outgoing mail works.
+msg-if_you_can_read_this_outgoing_mail_works = Jeśli możesz to przeczytać, poczta wychodząca działa.
 # Use a short name of letters and digits, and an uploaded image.
 msg-use_a_short_name_of_letters_and_digits_and_an_uploaded = Użyj krótkiej nazwy z liter i cyfr oraz przesłanego obrazu.
 # The Data Explorer is not configured. Set BF_EXPLORER_DATABASE_URL to a connection that logs in as the restricted bf_explorer role (see deploy/postgres/roles.sql).
@@ -2835,6 +3011,8 @@ msg-unknown_forum_or_group = Nieznane forum lub grupa.
 msg-some_usernames_do_not_exist = Niektóre nazwy użytkowników nie istnieją.
 # Up to 30 prefixes of at most 24 characters.
 msg-up_to_30_prefixes_of_at_most_24_characters = Do 30 prefiksów, każdy najwyżej 24 znaki.
+# The tag group {name} is limited to this forum only. Change the group's forums first.
+msg-the_tag_group_name_is_limited_to_this_forum_only_change = Grupa tagów { $name } jest ograniczona tylko do tego forum. Najpierw zmień fora tej grupy.
 # Set up two-factor for yourself before requiring it for your own group.
 msg-set_up_two_factor_for_yourself_before_requiring_it_for = Skonfiguruj weryfikację dwuetapową u siebie, zanim wymusisz ją w swojej grupie.
 # Not a valid tag name.
@@ -2879,8 +3057,6 @@ msg-top_topics = Najlepsze tematy
 msg-search = Szukaj
 # Tag pages
 msg-tag_pages = Strony tagów
-# Members
-msg-members = Użytkownicy
 # Groups
 msg-groups = Grupy
 # Badges
@@ -2937,6 +3113,12 @@ msg-unknown_action_2 = nieznane działanie
 msg-write_something_first_up_to_8000_characters = Najpierw napisz coś, do 8000 znaków.
 # AI features are not used in private forums.
 msg-ai_features_are_not_used_in_private_forums = Funkcje AI nie działają na forach prywatnych.
+# An automated check judged the post to be spam and hid it until a moderator reviews it.
+msg-an_automated_check_judged_the_post_to_be_spam_and_hid = Automatyczna kontrola uznała post za spam i ukryła go do czasu sprawdzenia przez moderatora.
+# An automated check judged the post to be abusive and hid it until a moderator reviews it.
+msg-an_automated_check_judged_the_post_to_be_abusive_and = Automatyczna kontrola uznała post za obraźliwy i ukryła go do czasu sprawdzenia przez moderatora.
+# The AI judged a post of theirs to be spam.
+msg-the_ai_judged_a_post_of_theirs_to_be_spam = AI uznała jeden z postów tej osoby za spam.
 # You have read everything in this topic.
 msg-you_have_read_everything_in_this_topic = Przeczytano już wszystko w tym temacie.
 # This topic is too short to summarize.
@@ -2979,8 +3161,12 @@ msg-api_key_created = Utworzono klucz API
 msg-copy_this_key_now_it_is_not_shown_again_token = Skopiuj ten klucz teraz; nie zostanie pokazany ponownie: { $token }
 # Log in
 msg-log_in = Zaloguj się
+# Single sign-on
+msg-single_sign_on = Logowanie jednokrotne
 # Administrators cannot be impersonated.
 msg-administrators_cannot_be_impersonated = Nie można podszywać się pod administratorów.
+# This account is suspended, so it cannot be viewed as. Lift the suspension first.
+msg-this_account_is_suspended_so_it_cannot_be_viewed_as = To konto jest zawieszone, więc nie można go podglądać jako użytkownik. Najpierw zdejmij zawieszenie.
 # Register
 msg-register = Rejestracja
 # Hi {name},\n\nYour account was just logged in to from a new address ({ip}).\n\nIf this was not you, change your password and log out other sessions under Account settings.\n\n— {site}\n
@@ -3094,6 +3280,8 @@ msg-the_passkey_request_expired_try_again = Żądanie klucza dostępu wygasło. 
 msg-that_passkey_is_already_registered = Ten klucz dostępu jest już zarejestrowany.
 # That passkey was not accepted.
 msg-that_passkey_was_not_accepted = Ten klucz dostępu nie został przyjęty.
+# That is your only way to sign in. Set a password or connect an outside login first.
+msg-that_is_your_only_way_to_sign_in_set_a_password_or = To jedyny sposób, w jaki możesz się zalogować. Najpierw ustaw hasło albo połącz zewnętrzne logowanie.
 # That passkey is not registered here.
 msg-that_passkey_is_not_registered_here = Ten klucz dostępu nie jest tu zarejestrowany.
 # The passkey could not be added: {e}.
@@ -3134,6 +3322,8 @@ msg-go_to_the_forums = Przejdź do forów
 msg-that_username_looks_too_much_like_an_existing_member_s = Ta nazwa jest zbyt podobna do nazwy istniejącego użytkownika.
 # That invite code is no longer valid.
 msg-that_invite_code_is_no_longer_valid = Ten kod zaproszenia jest już nieważny.
+# New members can include at most {n} links here.
+msg-new_members_can_include_at_most_n_links_here = Nowi użytkownicy mogą tu umieścić najwyżej { $n } linków.
 # Hi {name},\n\nSomeone just tried to register on {site} with this email address, but it already belongs to your account.\n\nIf it was you, log in, or reset your password if you have forgotten it: {link}\n\nIf not, you can ignore this email.\n\n— {site}\n
 msg-hi_name_someone_just_tried_to_register_on_site_with =
     Cześć { $name },
@@ -3189,6 +3379,8 @@ msg-choose_a_medal_shape_colour_and_icon_from_the_lists = Wybierz z list kształ
 msg-give_the_badge_a_group_of_up_to_40_characters = Nadaj odznace grupę o długości do 40 znaków.
 # A plugin's badges belong to the plugin: remove the plugin to remove them.
 msg-a_plugin_s_badges_belong_to_the_plugin_remove_the = Odznaki wtyczki należą do wtyczki: usuń wtyczkę, aby je usunąć.
+# Other bot
+msg-other_bot = Inny bot
 # This channel is archived.
 msg-this_channel_is_archived = Ten kanał jest zarchiwizowany.
 # You have started as many clubs as a member can.
@@ -3211,10 +3403,20 @@ msg-there_is_no_member_by_that_name = Nie ma użytkownika o tej nazwie.
 msg-the_owner_cannot_be_removed_from_their_own_club = Właściciela nie można usunąć z jego własnego klubu.
 # Only a member of the club can take it over.
 msg-only_a_member_of_the_club_can_take_it_over = Klub może przejąć tylko jego członek.
+# Some tags are limited to this club's forum only. Ask an administrator to change that first.
+msg-some_tags_are_limited_to_this_club_s_forum_only_ask_an = Niektóre tagi są ograniczone tylko do forum tego klubu. Najpierw poproś administratora o zmianę.
 # A club with topics cannot be deleted. Archive it instead.
 msg-a_club_with_topics_cannot_be_deleted_archive_it_instead = Klubu z tematami nie można usunąć. Zarchiwizuj go.
 # The owner cannot leave their own club.
 msg-the_owner_cannot_leave_their_own_club = Właściciel nie może opuścić własnego klubu.
+# Club group: {name}
+msg-club_group_name = Klub: { $name }
+# Pages
+msg-pages = Strony
+# Previous
+msg-previous = Poprzedni
+# Next
+msg-next = Następny
 # Sign in to join
 msg-sign_in_to_join = Zaloguj się, aby dołączyć
 # Sign in to ask
@@ -3405,12 +3607,8 @@ msg-add_to_your_calendar_ics = Dodaj do kalendarza (.ics)
 msg-remove_event = Usuń wydarzenie
 # Month
 msg-month = Miesiąc
-# Previous
-msg-previous = Poprzedni
 # Today
 msg-today = Dzisiaj
-# Next
-msg-next = Następny
 # Subscribe (.ics)
 msg-subscribe_ics = Subskrybuj (.ics)
 # Mon
@@ -3459,20 +3657,18 @@ msg-privacy_policy = Polityka prywatności
 msg-community_guidelines = Zasady społeczności
 # One of those members cannot be messaged.
 msg-one_of_those_members_cannot_be_messaged = Do jednego z tych użytkowników nie można pisać.
+# That is too many people for one conversation.
+msg-that_is_too_many_people_for_one_conversation = To za dużo osób na jedną rozmowę.
 # You have started too many conversations. Try again later.
 msg-you_have_started_too_many_conversations_try_again_later = Zacząłeś(-ęłaś) za dużo rozmów. Spróbuj później.
 # Name at least one other member.
 msg-name_at_least_one_other_member = Podaj co najmniej jednego innego użytkownika.
-# That is too many people for one conversation.
-msg-that_is_too_many_people_for_one_conversation = To za dużo osób na jedną rozmowę.
 # You have added too many people to conversations. Try again later.
 msg-you_have_added_too_many_people_to_conversations_try = Dodano zbyt wiele osób do rozmów. Spróbuj ponownie później.
 # Choose a folder name of up to 40 characters.
 msg-choose_a_folder_name_of_up_to_40_characters = Wybierz nazwę folderu do 40 znaków.
 # Say what is wrong, in up to 1000 characters.
 msg-say_what_is_wrong_in_up_to_1000_characters = Napisz, co jest nie tak, w maksymalnie 1000 znakach.
-# Messages
-msg-messages = Wiadomości
 # Reported messages
 msg-reported_messages = Zgłoszone wiadomości
 # Reported conversation
@@ -3550,6 +3746,8 @@ msg-edit_profile = Edytuj profil
 msg-write_your_first_post = Napisz pierwszy post
 # Reply to a topic or start your own. Everyone starts somewhere.
 msg-reply_to_a_topic_or_start_your_own_everyone_starts = Odpowiedz w temacie albo załóż własny. Każdy kiedyś zaczynał.
+# That text needs a moderator; please choose other words.
+msg-that_text_needs_a_moderator_please_choose_other_words = Ten tekst wymaga moderatora; wybierz inne słowa.
 # A poll needs a question of up to 200 characters.
 msg-a_poll_needs_a_question_of_up_to_200_characters = Ankieta potrzebuje pytania do 200 znaków.
 # The closing time must be in the future.
@@ -3560,6 +3758,8 @@ msg-name_up_to_10_groups = Podaj najwyżej 10 grup.
 msg-that_is_not_a_reply_number = To nie jest numer odpowiedzi.
 # There is no such reply.
 msg-there_is_no_such_reply = Nie ma takiej odpowiedzi.
+# Members voted while this poll was secret, so who voted cannot be shown now.
+msg-members_voted_while_this_poll_was_secret_so_who_voted = Użytkownicy głosowali, gdy ankieta była tajna, więc nie można teraz pokazać, kto głosował.
 # That closing time is not a date and time.
 msg-that_closing_time_is_not_a_date_and_time = Ten czas zamknięcia nie jest datą i godziną.
 # This poll is closed.
@@ -3640,6 +3840,8 @@ msg-leading = Prowadzi
 msg-first_choices_n = Pierwsze wybory: { $n }
 # (your vote)
 msg-your_vote = (Twój głos)
+# and {n} more
+msg-and_n_more = i jeszcze { $n }
 # Average: {avg}
 msg-average_avg = Średnia: { $avg }
 # Instant-runoff count, round {round}: {votes} of {counted} ballots for the first place
@@ -3672,6 +3874,12 @@ msg-removing_those_options_deletes_n_votes_tick_the_box_to = Usunięcie tych opc
 msg-choose_at_most_n_options = Wybierz co najwyżej { $n } opcji.
 # A topic with this title already exists.
 msg-a_topic_with_this_title_already_exists = Temat o takim tytule już istnieje.
+# post #{n}
+msg-post_n = post #{ $n }
+# New topic
+msg-new_topic = Nowy temat
+# Reply
+msg-reply = Odpowiedz
 # A group rule needs a name, at least one condition and a group (not a staff group). Trust levels are set in Settings.
 msg-a_group_rule_needs_a_name_at_least_one_condition_and_a = Reguła grupy wymaga nazwy, co najmniej jednego warunku i grupy (nie grupy obsługi). Poziomy zaufania ustawia się w Ustawieniach.
 # Referrals
@@ -3814,12 +4022,16 @@ msg-new_members_can_put_at_most_n_links_in_a_message = Nowi użytkownicy mogą u
 msg-choose_a_forum_guests_can_read_what_arrives_there_is = Wybierz forum, które mogą czytać goście: to, co tam trafi, jest publiczne.
 # That is a person, not a group or community.
 msg-that_is_a_person_not_a_group_or_community = To osoba, a nie grupa ani społeczność.
+# Another forum already mirrors that group.
+msg-another_forum_already_mirrors_that_group = Inne forum już odzwierciedla tę grupę.
 # Could not find that group: {e}
 msg-could_not_find_that_group_e = Nie znaleziono tej grupy: { $e }
 # Could not read the new account: {e}
 msg-could_not_read_the_new_account_e = Nie udało się odczytać nowego konta: { $e }
 # First add {me} as an alias ("also known as") on the new account.
 msg-first_add_me_as_an_alias_also_known_as_on_the_new = Najpierw dodaj { $me } jako alias („znany też jako”) na nowym koncie.
+# This post was deleted on the server it came from.
+msg-this_post_was_deleted_on_the_server_it_came_from = Ten post został usunięty na serwerze, z którego pochodzi.
 # Turn federation on first.
 msg-turn_federation_on_first = Najpierw włącz federację.
 # Fediverse
@@ -3976,12 +4188,16 @@ msg-oldest = Najstarsze
 msg-most_liked = Najbardziej lubiane
 # Most replies
 msg-most_replies = Najwięcej odpowiedzi
+# Top replies: {title}
+msg-top_replies_title = Najlepsze odpowiedzi: { $title }
 # A tag group needs a name of up to 60 characters.
 msg-a_tag_group_needs_a_name_of_up_to_60_characters = Grupa tagów potrzebuje nazwy do 60 znaków.
 # Topics in this forum need at least one tag.
 msg-topics_in_this_forum_need_at_least_one_tag = Tematy na tym forum wymagają co najmniej jednego tagu.
 # Choose an action and a time of 1 minute to 10 years.
 msg-choose_an_action_and_a_time_of_1_minute_to_10_years = Wybierz działanie i czas od 1 minuty do 10 lat.
+# This topic is waiting to be published. It can have another timer once it is public.
+msg-this_topic_is_waiting_to_be_published_it_can_have = Ten temat czeka na publikację. Kolejny licznik czasu można ustawić, gdy stanie się publiczny.
 # Slow mode is 0 seconds to one day.
 msg-slow_mode_is_0_seconds_to_one_day = Tryb powolny to od 0 sekund do jednego dnia.
 # A staff note needs some text, up to 2000 characters.
@@ -4025,14 +4241,10 @@ msg-files_can_be_at_most_max_kb_kb = Pliki mogą mieć najwyżej { $max_kb } KB.
 msg-only_these_kinds_of_file_can_be_added_here_types = Można tu dodawać tylko te rodzaje plików: { $types }.
 # That text contains a blocked word: {word}
 msg-that_text_contains_a_blocked_word_word = Ten tekst zawiera zablokowane słowo: { $word }
-# New members can include at most {n} links here.
-msg-new_members_can_include_at_most_n_links_here = Nowi użytkownicy mogą tu umieścić najwyżej { $n } linków.
 # Choose a language.
 msg-choose_a_language = Wybierz język.
 # That text is too long.
 msg-that_text_is_too_long = Ten tekst jest za długi.
-# That text needs a moderator; please choose other words.
-msg-that_text_needs_a_moderator_please_choose_other_words = Ten tekst wymaga moderatora; wybierz inne słowa.
 # Write the translation first.
 msg-write_the_translation_first = Najpierw napisz tłumaczenie.
 # Translations
@@ -4045,6 +4257,8 @@ msg-translated_by_name_show_the_original = Przetłumaczył(a) { $name }. Pokaż 
 msg-translated_show_the_original = Przetłumaczono. Pokaż oryginał
 # Automatic
 msg-automatic = Automatyczne
+# Delete this version?
+msg-delete_this_version = Usunąć tę wersję?
 # Delete
 msg-delete = Usuń
 # No translations yet.
@@ -4077,6 +4291,8 @@ msg-that_image_could_not_be_read = Nie udało się odczytać tego obrazu.
 msg-you_have_reached_today_s_upload_limit = Osiągnąłeś(-ęłaś) dzisiejszy limit przesyłania.
 # The field is too long.
 msg-the_field_is_too_long = To pole jest za długie.
+# You cannot add files to posts in this forum.
+msg-you_cannot_add_files_to_posts_in_this_forum = Nie możesz dodawać plików do postów na tym forum.
 # Avatars can be at most 2048×2048 pixels.
 msg-avatars_can_be_at_most_2048_2048_pixels = Awatar może mieć najwyżej 2048×2048 pikseli.
 # bad context
@@ -4115,10 +4331,10 @@ msg-please_give_a_reason_for_this_edit = Podaj powód tej edycji.
 msg-the_first_post_cannot_be_deleted_on_its_own = Pierwszego postu nie można usunąć osobno.
 # No member has that username.
 msg-no_member_has_that_username = Żaden użytkownik nie ma takiej nazwy.
+# A moderator removed the post as against the site's terms and guidelines.
+msg-a_moderator_removed_the_post_as_against_the_site_s = Moderator usunął post jako niezgodny z regulaminem i zasadami serwisu.
 # Someone edited this post while you were editing. Compare the changes below, merge them into your text and save again.
 msg-someone_edited_this_post_while_you_were_editing_compare = Ktoś zmienił ten post, gdy go edytowałeś. Porównaj zmiany poniżej, scal je ze swoim tekstem i zapisz ponownie.
-# New members can include at most {n} links in a post.
-msg-new_members_can_include_at_most_n_links_in_a_post = Nowi użytkownicy mogą umieścić w poście najwyżej { $n } linków.
 # Other forums
 msg-other_forums = Inne fora
 # A topic can have at most {n} tags.
@@ -4139,6 +4355,8 @@ msg-read_it_on_the_site_link_reply_to_this_email_to_answer =
 msg-you_already_posted_exactly_this_a_moment_ago = Dokładnie to samo wysłano przed chwilą.
 # Posting in this forum needs trust level {need} ({name}). You are at level {have}. Follow your progress at /trust.
 msg-posting_in_this_forum_needs_trust_level_need_name_you = Pisanie na tym forum wymaga poziomu zaufania { $need } ({ $name }). Masz poziom { $have }. Postępy sprawdzisz na /trust.
+# A watched word that silences its author was used.
+msg-a_watched_word_that_silences_its_author_was_used = Użyto obserwowanego słowa, które wycisza autora.
 # Posts must be at least {n} characters.
 msg-posts_must_be_at_least_n_characters = Posty muszą mieć co najmniej { $n } znaków.
 # Posts can be at most {n} characters.
@@ -4173,6 +4391,8 @@ msg-you_have_already_replied_n_times_in_a_row_here_wait_for = Odpowiedziano już
 msg-you_can_edit_posts_n_times_a_day_please_come_back = Możesz edytować posty { $n } razy dziennie. Wróć jutro.
 # A post can have at most {n} links.
 msg-a_post_can_have_at_most_n_links = Post może zawierać najwyżej { $n } linków.
+# New members can include at most {n} links in a post.
+msg-new_members_can_include_at_most_n_links_in_a_post = Nowi użytkownicy mogą umieścić w poście najwyżej { $n } linków.
 # A post can have at most {max} images.
 msg-a_post_can_have_at_most_max_images = Post może mieć najwyżej { $max } obrazów.
 # Please wait {n} more seconds before posting again.
@@ -4183,8 +4403,8 @@ msg-your_group_can_post_max_times_a_day_please_come_back = Twoja grupa może pis
 msg-bad_click = nieprawidłowe kliknięcie
 # Idempotency-Key must be 1 to 255 visible ASCII characters.
 msg-idempotency_key_must_be_1_to_255_visible_ascii = Idempotency-Key musi mieć od 1 do 255 widocznych znaków ASCII.
-# Request body too large for an idempotent request.
-msg-request_body_too_large_for_an_idempotent_request = Treść żądania jest za duża dla żądania idempotentnego.
+# The request body could not be read.
+msg-the_request_body_could_not_be_read = Nie udało się odczytać treści żądania.
 # English
 msg-english = angielski
 # That page does not exist, or you cannot see it.
@@ -4229,6 +4449,8 @@ msg-only_an_administrator_can_act_on_a_moderator = Tylko administrator może dzi
 msg-choose_1_to_365_days = Wybierz od 1 do 365 dni.
 # Give a reason of up to 500 characters.
 msg-give_a_reason_of_up_to_500_characters = Podaj powód do 500 znaków.
+# Only an administrator can shorten this restriction.
+msg-only_an_administrator_can_shorten_this_restriction = Tylko administrator może skrócić to ograniczenie.
 # Only an administrator can lift this restriction.
 msg-only_an_administrator_can_lift_this_restriction = Tylko administrator może zdjąć to ograniczenie.
 # Confirm that this member is a spammer.
@@ -4239,6 +4461,12 @@ msg-clean_up_is_for_new_members_trust_level_0_or_1_ask_an = Sprzątanie dotyczy 
 msg-that_address_is_on_the_allow_list_and_cannot_be_banned = Ten adres jest na liście dozwolonych i nie można go zablokować.
 # Only an administrator can lift this ban.
 msg-only_an_administrator_can_lift_this_ban = Tylko administrator może zdjąć tę blokadę.
+# The account was suspended as a spammer's, and what it posted was removed.
+msg-the_account_was_suspended_as_a_spammer_s_and_what_it = Konto zawieszono jako konto spamera, a opublikowane przez nie treści usunięto.
+# Only an administrator can ban a whole domain.
+msg-only_an_administrator_can_ban_a_whole_domain = Całą domenę może zablokować tylko administrator.
+# Choose what to ban.
+msg-choose_what_to_ban = Wybierz, co zablokować.
 # Say why the decision should change.
 msg-say_why_the_decision_should_change = Napisz, dlaczego decyzja powinna się zmienić.
 # Give the reasons for the decision.
@@ -4333,6 +4561,10 @@ msg-animal_welfare = Dobrostan zwierząt
 msg-outside_the_scope_of_this_site_terms_of_service = Poza zakresem tej strony (regulamin)
 # Something else
 msg-something_else = Coś innego
+# No further details were given.
+msg-no_further_details_were_given = Nie podano dodatkowych informacji.
+# Hidden after a legal notice
+msg-hidden_after_a_legal_notice = Ukryto po zgłoszeniu prawnym
 # You have sent several notices recently. Please try again later.
 msg-you_have_sent_several_notices_recently_please_try_again = Wysłałeś ostatnio kilka zgłoszeń. Spróbuj ponownie później.
 # Give the full address of the content on this site, starting with {base}/.
@@ -4385,6 +4617,12 @@ msg-a_post = Post
 msg-january_june = Styczeń–czerwiec
 # July–December
 msg-july_december = Lipiec–grudzień
+# Your group requires two-factor authentication. Set it up under Account settings first.
+msg-your_group_requires_two_factor_authentication_set_it_up = Twoja grupa wymaga uwierzytelniania dwuskładnikowego. Najpierw skonfiguruj je w ustawieniach konta.
+# Please review and accept the updated terms first: /legal/accept
+msg-please_review_and_accept_the_updated_terms_first_legal = Najpierw przeczytaj i zaakceptuj zaktualizowany regulamin: /legal/accept
+# Please verify your email address before posting (see Account settings).
+msg-please_verify_your_email_address_before_posting_see = Przed pisaniem potwierdź swój adres e-mail (zobacz ustawienia konta).
 # unknown decision
 msg-unknown_decision_2 = nieznana decyzja
 # The author of this item no longer exists.
@@ -4419,6 +4657,8 @@ msg-club = klub
 msg-chat_channel = kanał czatu
 # post
 msg-post = post
+# A moderator rejected this text as against the site's terms and guidelines.
+msg-a_moderator_rejected_this_text_as_against_the_site_s = Moderator odrzucił ten tekst jako niezgodny z regulaminem i zasadami serwisu.
 # This {what} can no longer be published: {e}
 msg-this_what_can_no_longer_be_published_e = Tego { $what } nie można już opublikować: { $e }
 # Enter an IP address or network.
@@ -4523,8 +4763,6 @@ msg-rejected_the_account_of = odrzucił(a) konto
 msg-closed_a_report_on_a_member = zamknął(-ęła) zgłoszenie dotyczące członka:
 # did {action} on
 msg-did_action_on = wykonał(a) { $action } na
-# post #{n}
-msg-post_n = post #{ $n }
 # member #{n}
 msg-member_n = członek nr { $n }
 # topic #{n}
@@ -4567,16 +4805,30 @@ msg-only_a_visible_or_hidden_post_can_be_changed_here = Tutaj można zmienić ty
 msg-the_note_is_empty = Notatka jest pusta.
 # You cannot delete yourself as a spammer.
 msg-you_cannot_delete_yourself_as_a_spammer = Nie możesz usunąć samego siebie jako spamera.
+# About your post in “{title}”
+msg-about_your_post_in_title = W sprawie Twojego posta w „{ $title }”
 # Edit history
 msg-edit_history = Historia edycji
+# Reverted to the text before edit {n}
+msg-reverted_to_the_text_before_edit_n = Przywrócono tekst sprzed zmiany { $n }
 # Deletion log
 msg-deletion_log = Dziennik usunięć
+# Hidden after reports from the community
+msg-hidden_after_reports_from_the_community = Ukryto po zgłoszeniach społeczności
+# Reports from the community hid a post of theirs as spam.
+msg-reports_from_the_community_hid_a_post_of_theirs_as_spam = Po zgłoszeniach społeczności jeden z postów tej osoby ukryto jako spam.
+# Several members reported the post, which hides it automatically until a moderator reviews it.
+msg-several_members_reported_the_post_which_hides_it = Kilka osób zgłosiło post, więc został automatycznie ukryty do czasu sprawdzenia przez moderatora.
+# A moderator hid the post as against the site's terms and guidelines.
+msg-a_moderator_hid_the_post_as_against_the_site_s_terms = Moderator ukrył post jako niezgodny z regulaminem i zasadami serwisu.
 # A reason needs a key (a-z, 0-9, _), a label of up to 60 characters and a weight from 0 to 10.
 msg-a_reason_needs_a_key_a_z_0_9_a_label_of_up_to_60 = Powód potrzebuje klucza (a-z, 0-9, _), etykiety do 60 znaków i wagi od 0 do 10.
 # "other" is the fallback reason and files a normal report.
 msg-other_is_the_fallback_reason_and_files_a_normal_report = „other” to powód zapasowy i tworzy zwykłe zgłoszenie.
 # "other" is the fallback reason and stays on.
 msg-other_is_the_fallback_reason_and_stays_on = „other” to powód zapasowy i pozostaje włączony.
+# This report reason belongs to a plugin and is managed there.
+msg-this_report_reason_belongs_to_a_plugin_and_is_managed = Ten powód zgłoszenia należy do wtyczki i tam się nim zarządza.
 # Someone has already decided this item.
 msg-someone_has_already_decided_this_item = Ktoś już rozstrzygnął ten element.
 # Thanks! Your post will appear once a moderator approves it.
@@ -4599,8 +4851,16 @@ msg-the_held_text_is_rejected = Wstrzymany tekst został odrzucony.
 msg-the_report_is_closed = Zgłoszenie zostało zamknięte.
 # The message is removed from the chat.
 msg-the_message_is_removed_from_the_chat = Wiadomość została usunięta z czatu.
+# Edited by a moderator before approval
+msg-edited_by_a_moderator_before_approval = Zmieniony przez moderatora przed zatwierdzeniem
+# A post of theirs was reported as spam.
+msg-a_post_of_theirs_was_reported_as_spam = Jeden z postów tej osoby zgłoszono jako spam.
+# A moderator rejected the post, which was waiting for approval, as against the site's terms and guidelines.
+msg-a_moderator_rejected_the_post_which_was_waiting_for = Moderator odrzucił post czekający na zatwierdzenie jako niezgodny z regulaminem i zasadami serwisu.
 # That file could not be uploaded.
 msg-that_file_could_not_be_uploaded = Nie udało się przesłać tego pliku.
+# An upload by user {user_id} matched the known-image list. The account is suspended pending review; see the audit log.
+msg-an_upload_by_user_user_id_matched_the_known_image_list = Plik przesłany przez użytkownika { $user_id } pasuje do listy znanych obrazów. Konto zawieszono do czasu sprawdzenia; zobacz dziennik zdarzeń.
 # Only an administrator can make an administrator or a moderator the author.
 msg-only_an_administrator_can_make_an_administrator_or_a = Tylko administrator może ustawić administratora lub moderatora jako autora.
 # A topic cannot be merged into itself.
@@ -4621,6 +4881,8 @@ msg-there_is_no_member_with_that_username = Nie ma członka o takiej nazwie uży
 msg-the_copy_needs_a_title = Kopia potrzebuje tytułu.
 # Use a date like 2026-01-31.
 msg-use_a_date_like_2026_01_31 = Użyj daty jak 2026-01-31.
+# A moderator removed the topic as against the site's terms and guidelines.
+msg-a_moderator_removed_the_topic_as_against_the_site_s = Moderator usunął temat jako niezgodny z regulaminem i zasadami serwisu.
 # {n} of the selected topics could not be changed; the others were.
 msg-n_of_the_selected_topics_could_not_be_changed_the = Nie udało się zmienić { $n } z wybranych tematów; pozostałe zmieniono.
 # You cannot warn yourself or an administrator.
@@ -4629,14 +4891,18 @@ msg-you_cannot_warn_yourself_or_an_administrator = Nie możesz ostrzec siebie an
 msg-only_an_administrator_can_warn_a_moderator = Tylko administrator może ostrzec moderatora.
 # A warning needs 1 to 100 points and a reason.
 msg-a_warning_needs_1_to_100_points_and_a_reason = Ostrzeżenie potrzebuje od 1 do 100 punktów i powodu.
+# active
+msg-active = aktywne
+# by {name}
+msg-by_name = przez: { $name }
 # Warnings
 msg-warnings = Ostrzeżenia
+# Active warning points reached the limit the site sets for this action.
+msg-active_warning_points_reached_the_limit_the_site_sets = Aktywne punkty ostrzeżeń osiągnęły limit ustalony w serwisie dla tego działania.
 # No warnings.
 msg-no_warnings = Brak ostrzeżeń.
 # action must be block, censor, require_approval, replace, link, tag, flag or silence; pattern is one word
 msg-action_must_be_block_censor_require_approval_replace = akcja musi być jedną z: block, censor, require_approval, replace, link, tag, flag lub silence; wzorzec to jedno słowo
-# replace needs a replacement
-msg-replace_needs_a_replacement = replace wymaga zamiennika
 # Pick an action for the words.
 msg-pick_an_action_for_the_words = Wybierz działanie dla tych słów.
 # The file has no words in it.
@@ -4725,6 +4991,8 @@ msg-too_many_devices_have_notifications_on_turn_some_off = Zbyt wiele urządzeń
 msg-use_an_https_address = Użyj adresu https.
 # Choose forums that exist.
 msg-choose_forums_that_exist = Wybierz istniejące fora.
+# A webhook to {url} keeps failing
+msg-a_webhook_to_url_keeps_failing = Webhook do { $url } ciągle zawodzi
 # Events must be * or from: {n}.
 msg-events_must_be_or_from_n = Zdarzenia to * lub jedno z: { $n }.
 # This site only accepts signed plugins.
@@ -4745,6 +5013,8 @@ msg-version_new_is_older_than_the_installed_version_old_use = Wersja { $new } je
 msg-this_plugin_needs_requirement_which_is_not_installed = Ta wtyczka wymaga { $requirement }, która nie jest zainstalowana i włączona.
 # The plugin {other} needs this one. Disable it first.
 msg-the_plugin_other_needs_this_one_disable_it_first = Wtyczka { $other } wymaga tej wtyczki. Najpierw ją wyłącz.
+# A column of this plugin must hold different values in every row, but its table already holds repeated ones ({index}).
+msg-a_column_of_this_plugin_must_hold_different_values_in = Kolumna tej wtyczki musi mieć inną wartość w każdym wierszu, ale jej tabela zawiera już powtórzenia ({ $index }).
 # That form is too large.
 msg-that_form_is_too_large = Ten formularz jest za duży.
 # Send the form as application/x-www-form-urlencoded.
@@ -4984,6 +5254,8 @@ msg-this_email_was_sent_by_site = Tę wiadomość wysłał serwis { $site }.
 msg-you_get_this_because_of_your_email_settings_on_site = Otrzymujesz tę wiadomość zgodnie z ustawieniami e-mail w serwisie { $site }.
 # Button not working? Copy this address:
 msg-button_not_working_copy_this_address = Przycisk nie działa? Skopiuj ten adres:
+# A palette must be an object of colours.
+msg-a_palette_must_be_an_object_of_colours = Paleta musi być obiektem z kolorami.
 # January {day}
 msg-january_day = { $day } stycznia
 # February {day}
@@ -5022,10 +5294,6 @@ msg-since_your_last_summary = Od ostatniego podsumowania
 msg-popular_topics = Popularne tematy
 # Read more
 msg-read_more = Czytaj dalej
-# Likes
-msg-likes = Polubienia
-# Replies
-msg-replies = Odpowiedzi
 # Advertisement
 msg-advertisement = Reklama
 # Under maintenance
@@ -5250,6 +5518,8 @@ msg-given = Wydano
 msg-you_have_no_notifications = Nie masz powiadomień.
 # Trust level {n}
 msg-trust_level_n = Poziom zaufania { $n }
+# staff
+msg-staff = obsługa
 # Text to publish (used with the approve button; the author is told it was edited)
 msg-text_to_publish_used_with_the_approve_button_the_author = Tekst do opublikowania (używany z przyciskiem zatwierdzenia; autor dowie się, że tekst edytowano)
 # Edit the text, then approve
@@ -6664,6 +6934,8 @@ admin-new_accounts_per_address = Nowe konta na adres
 admin-window_for_accounts_per_address_hours = Okres dla kont na adres (godziny)
 # Blocked browser identifiers
 admin-blocked_browser_identifiers = Zablokowane identyfikatory przeglądarek
+# AI provider on a private network
+admin-ai_provider_on_a_private_network = Dostawca AI w sieci prywatnej
 # AI features
 admin-ai_features = Funkcje AI
 # Provider API

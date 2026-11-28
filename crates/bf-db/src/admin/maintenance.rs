@@ -8,7 +8,10 @@ use sqlx::{FromRow, PgPool};
 
 type Error = sqlx::Error;
 
-/// Nothing keeps the upload `u`: no avatar, cover, text, draft, emoji, widget or setting names it.
+/// Nothing keeps the upload `u`: no avatar, cover, text (also a held or translated one), draft,
+/// emoji, widget, ad, theme, plugin or setting names it. A new column that can hold the address of
+/// an upload (Markdown, HTML, a URL or settings) belongs in this list, or the sweep deletes the
+/// file a week after it was uploaded.
 macro_rules! unused {
     () => {
         "AND NOT EXISTS (SELECT 1 FROM users x WHERE x.avatar_upload_id = u.id OR x.cover_upload_id = u.id)
@@ -24,7 +27,35 @@ macro_rules! unused {
              AND NOT EXISTS (SELECT 1 FROM custom_emoji e WHERE e.url LIKE '%' || u.storage_key || '%')
              AND NOT EXISTS (SELECT 1 FROM widgets w WHERE w.config::text LIKE '%' || u.storage_key || '%')
              AND NOT EXISTS (SELECT 1 FROM announcements a WHERE a.body LIKE '%' || u.storage_key || '%')
-             AND NOT EXISTS (SELECT 1 FROM nodes n WHERE n.settings::text LIKE '%' || u.storage_key || '%')"
+             AND NOT EXISTS (SELECT 1 FROM nodes n WHERE n.settings::text LIKE '%' || u.storage_key || '%'
+                             OR n.description_md LIKE '%' || u.storage_key || '%')
+             AND NOT EXISTS (SELECT 1 FROM site_settings s WHERE s.value::text LIKE '%' || u.storage_key || '%')
+             AND NOT EXISTS (SELECT 1 FROM groups g WHERE g.image LIKE '%' || u.storage_key || '%')
+             AND NOT EXISTS (SELECT 1 FROM content_translations c WHERE c.raw LIKE '%' || u.storage_key || '%')
+             AND NOT EXISTS (SELECT 1 FROM translation_overrides t WHERE t.value LIKE '%' || u.storage_key || '%')
+             AND NOT EXISTS (SELECT 1 FROM held_content h WHERE h.status = 'pending'
+                             AND h.payload::text LIKE '%' || u.storage_key || '%')
+             AND NOT EXISTS (SELECT 1 FROM reviewables r WHERE r.status = 'pending'
+                             AND r.payload::text LIKE '%' || u.storage_key || '%')
+             AND NOT EXISTS (SELECT 1 FROM items t WHERE t.meta::text LIKE '%' || u.storage_key || '%')
+             AND NOT EXISTS (SELECT 1 FROM ads a WHERE a.html LIKE '%' || u.storage_key || '%'
+                             OR a.url LIKE '%' || u.storage_key || '%')
+             AND NOT EXISTS (SELECT 1 FROM themes t WHERE t.css LIKE '%' || u.storage_key || '%'
+                             OR t.slots::text LIKE '%' || u.storage_key || '%' OR t.tokens::text LIKE '%' || u.storage_key || '%')
+             AND NOT EXISTS (SELECT 1 FROM legal_documents l WHERE l.body_md LIKE '%' || u.storage_key || '%')
+             AND NOT EXISTS (SELECT 1 FROM saved_replies s WHERE s.body LIKE '%' || u.storage_key || '%')
+             AND NOT EXISTS (SELECT 1 FROM mod_actions m WHERE m.steps::text LIKE '%' || u.storage_key || '%')
+             AND NOT EXISTS (SELECT 1 FROM automations a WHERE a.actions::text LIKE '%' || u.storage_key || '%')
+             AND NOT EXISTS (SELECT 1 FROM mass_messages m WHERE m.body LIKE '%' || u.storage_key || '%')
+             AND NOT EXISTS (SELECT 1 FROM chat_channels c WHERE c.description LIKE '%' || u.storage_key || '%')
+             AND NOT EXISTS (SELECT 1 FROM badges b WHERE b.description LIKE '%' || u.storage_key || '%'
+                             OR b.icon LIKE '%' || u.storage_key || '%')
+             AND NOT EXISTS (SELECT 1 FROM reactions x WHERE x.icon LIKE '%' || u.storage_key || '%')
+             AND NOT EXISTS (SELECT 1 FROM user_field_values f WHERE f.value LIKE '%' || u.storage_key || '%')
+             AND NOT EXISTS (SELECT 1 FROM user_notes n WHERE n.body LIKE '%' || u.storage_key || '%')
+             AND NOT EXISTS (SELECT 1 FROM post_notes n WHERE n.body LIKE '%' || u.storage_key || '%')
+             AND NOT EXISTS (SELECT 1 FROM plugin_kv k WHERE k.value LIKE '%' || u.storage_key || '%')
+             AND NOT EXISTS (SELECT 1 FROM plugin_meta k WHERE k.value::text LIKE '%' || u.storage_key || '%')"
     };
 }
 

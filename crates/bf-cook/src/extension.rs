@@ -155,7 +155,7 @@ fn text_of<'a>(node: &'a AstNode<'a>) -> Option<String> {
     }
 }
 
-fn text_node<'a>(arena: &'a Arena<'a>, s: &str) -> &'a AstNode<'a> {
+pub(crate) fn text_node<'a>(arena: &'a Arena<'a>, s: &str) -> &'a AstNode<'a> {
     arena.alloc(NodeValue::Text(s.to_owned().into()).into())
 }
 
@@ -317,6 +317,10 @@ mod tests {
         assert_eq!(c.callbacks, vec![("x".to_owned(), "abc".to_owned())]);
         let marker = format!("{}0{}", crate::PLACEHOLDER_OPEN, crate::PLACEHOLDER_CLOSE);
         assert!(c.html.contains(&marker), "{}", c.html);
+        // A hidden block shown without a plugin to ask reads as written, with no placeholder.
+        let raw = "[hide]%%a < b%%[/hide]";
+        let shown = crate::reveal_hidden(&crate::cook(raw).html, raw);
+        assert!(shown.contains("a &lt; b") && !shown.contains(crate::PLACEHOLDER_OPEN), "{shown}");
         set_extensions(vec![]);
     }
 }

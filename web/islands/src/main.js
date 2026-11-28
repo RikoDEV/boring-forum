@@ -449,7 +449,7 @@ function pmTyping(target, { id }) {
     timer = setTimeout(() => (target.textContent = ""), 4000);
   });
   // A reply from someone else: fetch the page again and show the messages that are new.
-  source.addEventListener("message", async () => {
+  const catchUp = async () => {
     const res = await fetch(location.pathname).catch(() => null);
     if (!res?.ok) return;
     const doc = new DOMParser().parseFromString(await res.text(), "text/html");
@@ -459,7 +459,9 @@ function pmTyping(target, { id }) {
     shown[shown.length - 1]?.after(...fresh.map((n) => document.adoptNode(n)));
     target.textContent = "";
     announce(tr("New message"));
-  });
+  };
+  // "resync": messages were missed while the connection was down.
+  for (const type of ["message", "resync"]) source.addEventListener(type, catchUp);
   // The page is going away (or entering the back/forward cache): free the connection.
   window.addEventListener("pagehide", () => {
     clearTimeout(timer);

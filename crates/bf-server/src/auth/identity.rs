@@ -301,7 +301,7 @@ async fn create_key_form(
     }
     let u = v.require_user()?;
     let name = f.name.trim();
-    if name.is_empty() || name.len() > 80 || !matches!(f.scope.as_str(), "read" | "write") {
+    if name.is_empty() || name.chars().count() > 80 || !matches!(f.scope.as_str(), "read" | "write") {
         return Err(AppError::Validation("Give the key a name and choose read or write.".into()));
     }
     let token = format!("bf_{}", random_token());
@@ -365,7 +365,9 @@ pub(crate) fn sso_enabled(s: &bf_core::settings::Settings) -> bool {
 }
 
 pub(crate) fn sso_name(s: &bf_core::settings::Settings) -> String {
-    Some(s.str("login_sso_name").trim().to_owned()).filter(|n| !n.is_empty()).unwrap_or_else(|| "Single sign-on".into())
+    Some(s.str("login_sso_name").trim().to_owned())
+        .filter(|n| !n.is_empty())
+        .unwrap_or_else(|| crate::http::i18n::tr("Single sign-on"))
 }
 
 fn hex_signature(secret: &str, payload: &str) -> String {

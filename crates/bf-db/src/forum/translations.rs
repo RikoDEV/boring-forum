@@ -88,7 +88,9 @@ pub async fn delete(pool: &PgPool, kind: &str, target: i64, locale: &str) -> Res
         > 0)
 }
 
-/// A translation made by the model. A person's own version is never replaced by it.
+/// A translation made by the model from `source`. A person's own version is never replaced by
+/// it, and nothing is stored when the post's text is no longer `source`: it was edited while the
+/// model worked. (Later edits drop the translation; a trigger on `posts` does that.)
 #[allow(clippy::too_many_arguments)]
 pub async fn save_machine(
     pool: &PgPool,
@@ -98,10 +100,11 @@ pub async fn save_machine(
     raw: &str,
     cooked: &str,
     by: i64,
+    source: &str,
 ) -> Result<(), Error> {
     sqlx::query(
         "INSERT INTO content_translations (kind, target_id, locale, title, raw, cooked, translator_id, machine)
-         VALUES ('post', $1, $2, $3, $4, $5, $6, true)
+         SELECT 'post', p.id, $2, $3, $4, $5, $6, true FROM posts p WHERE p.id = $1 AND p.raw = $7 FOR SHARE
          ON CONFLICT (kind, target_id, locale) DO UPDATE SET title = $3, raw = $4, cooked = $5, translator_id = $6,
            updated_at = now() WHERE content_translations.machine",
     )
@@ -111,6 +114,7 @@ pub async fn save_machine(
     .bind(raw)
     .bind(cooked)
     .bind(by)
+    .bind(source)
     .execute(pool)
     .await
     .map(|_| ())

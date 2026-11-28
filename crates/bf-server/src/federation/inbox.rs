@@ -376,8 +376,10 @@ async fn handle_follow(state: &AppState, actor: &federation::RemoteActor, a: &Va
         crate::community::notifications::send(state, by, &[id], "follower", &data).await;
     }
     let me = actor_uri(state, local_type, id);
+    // A new id for each answer: a server that follows again would drop one it has seen.
+    let accept_id = format!("{me}/accept/{}/{}", actor.id, chrono::Utc::now().timestamp_micros());
     let accept = json!({
-        "@context": context(), "id": format!("{me}/accept/{}", actor.id), "type": "Accept", "actor": me,
+        "@context": context(), "id": accept_id, "type": "Accept", "actor": me,
         "object": { "id": follow_id, "type": "Follow", "actor": actor.uri, "object": me },
     });
     enqueue(state, std::slice::from_ref(&actor.inbox), (local_type, id), &accept).await;
@@ -395,7 +397,8 @@ async fn handle_undo(state: &AppState, actor: &federation::RemoteActor, object: 
             }
             Ok(())
         }
-        Some("Like") => {
+        // An emoji reaction is stored as a like, so taking it back takes the like back.
+        Some("Like" | "EmojiReact") => {
             let target = str_of(object, "object").ok_or("undo of nothing")?;
             let post = local_post_for(state, target).await.ok_or("not a post here")?;
             if let Some(user) = actor.user_id {
@@ -437,11 +440,10 @@ async fn handle_like(state: &AppState, actor: &federation::RemoteActor, a: &Valu
     {
         let url = crate::forum::topics::post_url(state, t.id, &t.slug, p.post_number);
         let liker = format!("{}@{}", actor.username, actor.domain);
-        if bf_db::community::notifications::like(pool, author, &liker, user, post, &t.title, &url)
-            .await
-            .unwrap_or(false)
-        {
-            state.hub.publish(&format!("user:{author}"), "notification", json!({ "kind": "like" }));
+        let told =
+            crate::community::notifications::liked(state, pool, author, &liker, user, post, t.node_id, &t.title, &url);
+        if let Err(e) = told.await {
+            tracing::warn!(error = %e, "like notification failed");
         }
     }
     state.microcache.clear();
@@ -450,35 +452,62 @@ async fn handle_like(state: &AppState, actor: &federation::RemoteActor, a: &Valu
 
 /// An actor refresh, or an edit of a post by the same remote author.
 async fn handle_update(state: &AppState, actor: &federation::RemoteActor, object: &Value) -> Result<(), String> {
-    let pool = state.pool.as_ref().ok_or("no database")?;
     let id = object.get("id").and_then(Value::as_str).ok_or("update of nothing")?;
     if matches!(object.get("type").and_then(Value::as_str), Some("Person" | "Service" | "Group" | "Application")) {
         remote_actor(state, &actor.uri, true).await?;
         return Ok(());
     }
+    update_post(state, actor, id, object).await
+}
+
+/// An edit of a post by the remote account that wrote it, sent by itself or announced by the
+/// group it is mirrored from. It is held to what a local edit is held to.
+pub(super) async fn update_post(
+    state: &AppState,
+    actor: &federation::RemoteActor,
+    id: &str,
+    object: &Value,
+) -> Result<(), String> {
+    let pool = state.pool.as_ref().ok_or("no database")?;
     let (post, owner) = federation::object(pool, id).await.map_err(|e| e.to_string())?.ok_or("unknown object")?;
     if owner != actor.id {
         return Err("update by someone else".into());
     }
-    let raw = remote_text(object)?;
     let editor = actor.user_id.ok_or("no account")?;
-    // What stops a new reply stops an edit too: a restricted account, a closed topic, watched words.
+    // What stops a new reply stops an edit too: a restricted account, a closed topic, the
+    // posting rules.
     if restricted_here(pool, editor).await? {
         return Err("account restricted here".into());
     }
-    let p = federation::post(pool, post).await.map_err(|e| e.to_string())?.ok_or("no such post")?;
+    let p = bf_db::forum::posts::post_ref(pool, post).await.map_err(|e| e.to_string())?.ok_or("no such post")?;
+    // A post staff locked or hid, or one still waiting for a moderator, is out of its author's
+    // hands, as a local member's is: what is approved must be what was read.
+    if p.edit_locked || p.state != "visible" {
+        return Err("the post cannot be edited".into());
+    }
     let t = bf_db::forum::topics::topic(pool, p.item_id).await.map_err(|e| e.to_string())?.ok_or("no topic")?;
     if t.locked || t.archived {
         return Err("topic closed".into());
     }
-    let tree = state.forum.get(pool).await.map_err(|e| e.to_string())?;
-    let (raw, flagged) = match bf_core::watched::apply(&tree.words, &raw) {
-        bf_core::watched::Outcome::Blocked(_) => return Err("blocked by watched words".into()),
-        bf_core::watched::Outcome::Allow { text, needs_approval, .. } => (text, needs_approval),
-    };
+    // A topic's first post may be a link post, whose link is not part of its text.
+    let source = if p.post_number == 1 { extended::linked_text(object)? } else { remote_text(object)? };
+    // Nothing new (an `Update` is also sent for votes and counters): nothing to check or keep.
+    if source == p.raw {
+        return Ok(());
+    }
+    let screened = crate::forum::posting::screen_federated_edit(state, editor, t.node_id, &p.raw, &source).await?;
     // The same text filters as for a local edit; a refusal leaves the old text in place.
-    let raw = crate::platform::plugins::before_post_system(state, editor, &raw).await.ok_or("refused by a plugin")?;
+    let raw = crate::platform::plugins::before_post_system(state, editor, &screened.text)
+        .await
+        .ok_or("refused by a plugin")?;
+    if raw == p.raw {
+        return Ok(());
+    }
+    if raw.trim().chars().count() as i64 > state.settings().int("max_post_length") {
+        return Err("too long".into());
+    }
     let cooked = crate::platform::plugins::cook(state, &raw).await;
+    crate::forum::posting::check_federated_cooked(state, &screened.user, &raw, &cooked).await?;
     bf_db::forum::posts::edit_post(
         pool,
         post,
@@ -490,10 +519,12 @@ async fn handle_update(state: &AppState, actor: &federation::RemoteActor, object
     )
     .await
     .map_err(|e| e.to_string())?;
-    if flagged {
-        // The edit added a word that needs approval: the post waits for a moderator again.
-        bf_db::forum::posts::requeue_post(pool, post).await.map_err(|e| e.to_string())?;
-        state.forum.invalidate();
+    if screened.pending {
+        // The edit added something that needs approval: the post waits for a moderator again.
+        if bf_db::forum::posts::requeue_post(pool, post).await.map_err(|e| e.to_string())? {
+            state.forum.invalidate();
+            crate::community::notifications::tell_reviewers(state, t.node_id, editor).await;
+        }
     } else {
         crate::platform::webhooks::emit(
             state,
@@ -543,7 +574,39 @@ async fn handle_delete(state: &AppState, actor: &federation::RemoteActor, a: &Va
         return Err("delete by someone else".into());
     }
     let by = actor.user_id.ok_or("no account")?;
-    bf_db::forum::posts::soft_delete_post(pool, post, by).await.map_err(|e| e.to_string())?;
+    remove_post(state, post, by).await
+}
+
+/// A post removed where it came from (by its author, or by the group it is mirrored from). A
+/// topic that others have answered keeps their replies: only the first post's text goes, as a
+/// local author cannot delete an answered topic either.
+pub(super) async fn remove_post(state: &AppState, post: i64, by: i64) -> Result<(), String> {
+    let pool = state.pool.as_ref().ok_or("no database")?;
+    // Already deleted: nothing to do.
+    let Some(p) = bf_db::forum::posts::post_ref(pool, post).await.map_err(|e| e.to_string())? else {
+        return Ok(());
+    };
+    let answered = p.post_number == 1
+        && sqlx::query_scalar::<_, bool>(
+            "SELECT EXISTS (SELECT 1 FROM posts WHERE item_id = $1 AND post_number > 1 AND state <> 'deleted'
+               AND action IS NULL)",
+        )
+        .bind(p.item_id)
+        .fetch_one(pool)
+        .await
+        .map_err(|e| e.to_string())?;
+    if answered {
+        // Kept with the post and read by everyone: the site's language.
+        let gone = bf_core::i18n::T::new(bf_core::i18n::site_language(state.settings().str("default_locale")))
+            .msg("This post was deleted on the server it came from.");
+        let cooked = bf_cook::cook(&gone);
+        federation::withdraw_post_text(pool, post, &gone, &cooked.html, bf_cook::COOK_VERSION)
+            .await
+            .map_err(|e| e.to_string())?;
+        state.hub.publish(&format!("item:{}", p.item_id), "edit", json!({ "post_number": p.post_number }));
+    } else {
+        bf_db::forum::posts::soft_delete_post(pool, post, by).await.map_err(|e| e.to_string())?;
+    }
     state.forum.invalidate();
     state.microcache.clear();
     Ok(())
@@ -676,7 +739,9 @@ pub(super) async fn create_reply(
         federation::post_id_at(pool, p.item_id, number).await.map_err(|e| e.to_string())?.ok_or("post not found")?;
     federation::add_object(pool, id, new_id, actor.id).await.map_err(|e| e.to_string())?;
     state.forum.invalidate();
-    if !pending {
+    if pending {
+        crate::community::notifications::tell_reviewers(state, t.node_id, user).await;
+    } else {
         let by = format!("{}@{}", actor.username, actor.domain);
         crate::forum::posting::after_system_post(state, user, &by, &t.title, &t.slug, t.id, t.node_id, number).await;
     }

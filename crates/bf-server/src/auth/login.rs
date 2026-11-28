@@ -352,6 +352,13 @@ async fn impersonate(
     if target.is_admin {
         return Err(AppError::Validation("Administrators cannot be impersonated.".into()));
     }
+    // A suspended member's session never resolves: the administrator would be left signed out,
+    // with no banner and no way back.
+    if users::is_suspended(pool, id).await.db()? {
+        return Err(AppError::Validation(
+            "This account is suspended, so it cannot be viewed as. Lift the suspension first.".into(),
+        ));
+    }
     let token = auth::random_token();
     let digest = auth::token_digest(&token);
     sessions::create_impersonation_session(pool, &digest, id.into(), who, v.ip).await.db()?;

@@ -73,6 +73,16 @@ pub(crate) fn label(kind: &str) -> &'static str {
     }
 }
 
+/// The custom profile field answers held with a `profile` item: (field id, its label, the answer).
+fn held_answers(payload: &Value) -> impl Iterator<Item = (i64, &str, &str)> {
+    payload
+        .get("fields")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|f| Some((f.get("id")?.as_i64()?, f.get("label")?.as_str()?, f.get("value")?.as_str()?)))
+}
+
 /// One held item for the review page: (id, what, author, text to read, filed).
 pub(crate) fn view(h: &Held) -> (i64, String, String, String, bf_web::ago::Ago) {
     let s = |k: &str| h.payload.get(k).and_then(Value::as_str).unwrap_or_default().to_owned();
@@ -92,6 +102,7 @@ pub(crate) fn view(h: &Held) -> (i64, String, String, String, bf_web::ago::Ago) 
             .iter()
             .filter(|k| h.payload.get(**k).is_some())
             .map(|k| format!("{}: {}", k.replace('_', " "), s(k)))
+            .chain(held_answers(&h.payload).map(|(_, label, value)| format!("{label}: {value}")))
             .collect::<Vec<_>>()
             .join("\n"),
         _ => String::new(),
@@ -179,7 +190,7 @@ async fn decide(
         let message: String = f.message.trim().chars().take(500).collect();
         // Nothing was published, but the member still gets a statement of reasons.
         let facts = if message.is_empty() {
-            "A moderator rejected this text as against the site's terms and guidelines."
+            bf_core::i18n::en("A moderator rejected this text as against the site's terms and guidelines.")
         } else {
             message.as_str()
         };
@@ -200,6 +211,12 @@ async fn decide(
             },
         )
         .await;
+        // An accepted appeal against this statement puts the text back in the queue.
+        if let Some(statement) = statement
+            && let Err(e) = bf_db::moderation::dsa::set_held(pool, statement, id).await
+        {
+            tracing::error!(error = %e, held = id, "statement not tied to its held text");
+        }
         let url = statement.map_or_else(|| "/notifications".to_owned(), |id| format!("/statements/{id}"));
         let data = json!({ "name": what, "url": url, "message": message });
         crate::community::notifications::send(&state, user.id.get(), &[h.user_id], "content_rejected", &data).await;
@@ -284,6 +301,15 @@ async fn apply(state: &AppState, h: &Held) -> Result<bool, AppError> {
             }
             let html = fields.about_md.as_deref().map(|a| bf_cook::cook(a).html);
             bf_db::accounts::preferences::save_profile(pool, h.user_id.into(), &fields, html.as_deref()).await.db()?;
+            // A field removed or redefined while its answer waited takes nothing it would refuse.
+            let defined = bf_db::accounts::fields::fields(pool).await.db()?;
+            let answers: Vec<(i64, Option<String>)> = held_answers(p)
+                .filter_map(|(id, _, value)| {
+                    let field = defined.iter().find(|f| f.id == id)?;
+                    Some((id, Some(field.check(value).ok()??)))
+                })
+                .collect();
+            bf_db::accounts::fields::save_values(pool, h.user_id.into(), &answers).await.db()?;
         }
         "signature" => {
             let raw = s("signature");
@@ -307,15 +333,18 @@ async fn apply(state: &AppState, h: &Held) -> Result<bool, AppError> {
             state.forum.invalidate();
         }
         "club" => {
-            let club =
-                crate::community::clubs::create_now(state, h.user_id, &s("name"), p["open"].as_bool().unwrap_or(true))
-                    .await?;
+            // The author's allowance counts at approval: held clubs were not counted while
+            // they waited.
+            let cap = (!author.is_admin).then(|| state.settings().int("clubs_per_member"));
+            let open = p["open"].as_bool().unwrap_or(true);
+            let club = crate::community::clubs::create_now(state, h.user_id, &s("name"), open, cap).await?;
             if !s("description").trim().is_empty() {
                 crate::community::clubs::describe_now(state, club, &s("description")).await?;
             }
         }
         "chat_channel" => {
-            bf_db::community::chat::create_channel(pool, &s("name"), &s("description"), "invite", &[], h.user_id)
+            let by = Some(h.user_id);
+            bf_db::community::chat::create_channel(pool, &s("name"), &s("description"), "invite", &[], by)
                 .await
                 .db()?;
         }

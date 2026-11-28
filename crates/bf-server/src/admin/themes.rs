@@ -126,18 +126,25 @@ async fn choose(State(state): State<AppState>, v: Viewer, Form(f): Form<ChooseFo
     v.check_csrf(&f.csrf)?;
     let u = v.require_user()?;
     let id = f.theme.parse::<i64>().ok();
+    let groups: Vec<i64> = v.actor.groups.iter().map(|g| g.get()).collect();
     if let Some(id) = id
-        && !bf_web::theme::choices(&v.actor.groups.iter().map(|g| g.get()).collect::<Vec<_>>())
-            .iter()
-            .any(|(c, _)| *c == id)
+        && !bf_web::theme::choices(&groups).iter().any(|(c, _)| *c == id)
     {
         return Err(AppError::Validation("That theme is not available.".into()));
     }
-    themes::set_user_theme(state.db()?, u.id.get(), id).await.db()?;
+    // Both are checked before either is saved. Empty is "the site's default"; anything else must be
+    // one the settings page offers: a selectable scheme, or one a theme brings. The form was drawn
+    // with the theme in use until now, so its schemes count next to the newly picked theme's.
     let scheme = f.scheme.trim();
-    if !scheme.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') || scheme.len() > 40 {
+    let offered = scheme.is_empty()
+        || bf_web::schemes::choices().0.iter().any(|c| c.slug == scheme)
+        || [u.theme_id, id]
+            .into_iter()
+            .any(|t| bf_web::theme::resolve(&[t], &groups).is_some_and(|t| t.schemes.iter().any(|s| s == scheme)));
+    if !offered {
         return Err(AppError::Validation("That colour scheme is not available.".into()));
     }
+    themes::set_user_theme(state.db()?, u.id.get(), id).await.db()?;
     themes::set_appearance(state.db()?, u.id.get(), Some(scheme).filter(|x| !x.is_empty())).await.db()?;
     Ok(Redirect::to("/settings").into_response())
 }

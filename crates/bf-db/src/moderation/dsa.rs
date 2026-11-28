@@ -138,6 +138,60 @@ pub async fn insert_statement(pool: &PgPool, s: &NewStatement<'_>) -> Result<i64
     .await
 }
 
+/// Remembers which held text a statement is about, so that reversing it can find the text.
+pub async fn set_held(pool: &PgPool, statement: i64, held: i64) -> Result<(), Error> {
+    sqlx::query("UPDATE moderation_statements SET held_id = $2 WHERE id = $1")
+        .bind(statement)
+        .bind(held)
+        .execute(pool)
+        .await
+        .map(|_| ())
+}
+
+/// The held text a statement is about, if it is about one.
+pub async fn held_of(pool: &PgPool, statement: i64) -> Result<Option<i64>, Error> {
+    sqlx::query_scalar("SELECT held_id FROM moderation_statements WHERE id = $1")
+        .bind(statement)
+        .fetch_optional(pool)
+        .await
+        .map(Option::flatten)
+}
+
+/// Whether something besides `statement` still keeps this post out of view, so that reversing
+/// `statement` alone must not show it: a later restriction of it, an earlier hiding that nothing
+/// has lifted since, or a legal notice acted on while it was already hidden (which has no
+/// statement of its own).
+pub async fn post_still_restricted(pool: &PgPool, post: i64, statement: i64) -> Result<bool, Error> {
+    sqlx::query_scalar(
+        "WITH shown AS (
+           SELECT coalesce(max(created_at), '-infinity'::timestamptz) AS at FROM audit_log
+           WHERE target = 'post:' || $1::text AND action IN ('post.unhide', 'post.restore', 'review.approved'))
+         SELECT EXISTS (SELECT 1 FROM moderation_statements o, shown
+                         WHERE o.target_type = 'post' AND o.target_id = $1 AND o.id <> $2
+                           AND o.appeal_outcome IS DISTINCT FROM 'reversed' AND o.action IN ('hidden', 'deleted')
+                           AND (o.id > $2 OR (o.action = 'hidden' AND o.created_at > shown.at)))
+             OR EXISTS (SELECT 1 FROM legal_notices n, shown
+                         WHERE n.post_id = $1 AND n.status = 'actioned' AND n.decided_at > shown.at
+                           AND NOT EXISTS (SELECT 1 FROM moderation_statements x WHERE x.notice_id = n.id))",
+    )
+    .bind(post)
+    .bind(statement)
+    .fetch_one(pool)
+    .await
+}
+
+/// Whether the post is deleted by the removal a statement made at `stated` is about, and not by
+/// a later one. (A removal comes before its statement.)
+pub async fn deleted_since_before(pool: &PgPool, post: i64, stated: DateTime<Utc>) -> Result<bool, Error> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM posts WHERE id = $1 AND state = 'deleted' AND coalesce(deleted_at <= $2, true))",
+    )
+    .bind(post)
+    .bind(stated)
+    .fetch_one(pool)
+    .await
+}
+
 #[derive(Debug, Clone, FromRow, Serialize)]
 pub struct Statement {
     pub id: i64,

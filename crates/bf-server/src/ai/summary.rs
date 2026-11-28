@@ -73,7 +73,8 @@ async fn summarize(
         if read >= t.highest_post_number {
             return Err(AppError::Validation(en("You have read everything in this topic.").into()));
         }
-        let posts = bf_db::ai::topic_posts(pool, id, read, 60).await.db()?;
+        // Where the unread part begins, and the newest of it.
+        let posts = bf_db::ai::topic_posts_ends(pool, id, read, i32::MAX, 10, 50).await.db()?;
         if posts.is_empty() {
             return Err(AppError::Validation(en("You have read everything in this topic.").into()));
         }
@@ -98,7 +99,9 @@ async fn summarize(
     if !may_send(&state, t.node_id).await {
         return Err(super::private_forum());
     }
-    let posts = bf_db::ai::topic_posts(pool, id, 0, 400).await.db()?;
+    // A long topic loses its middle: the newest posts are always read, so the summary is not out
+    // of date the moment it is made.
+    let posts = bf_db::ai::topic_posts_ends(pool, id, 0, i32::MAX, 40, 360).await.db()?;
     let text = ask(&state, user, "summary", &t.title, &posts, locale, false).await?;
     let up_to = posts.last().map_or(0, |p| p.0);
     bf_db::ai::save_summary(pool, id, "summary", locale, up_to, &text, state.settings().str("ai_model")).await.db()?;

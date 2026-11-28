@@ -259,8 +259,13 @@ async fn delete(
         return Ok(confirm);
     }
     let user = v.require_user()?;
-    security::delete_passkey(state.db()?, user.id, &unb64(&id)?).await.db()?;
-    Ok(Redirect::to("/settings").into_response())
+    match security::delete_passkey(state.db()?, user.id, &unb64(&id)?).await.db()? {
+        security::Unlinked::LastMethod => Err(AppError::Validation(
+            "That is your only way to sign in. Set a password or connect an outside login first.".into(),
+        )),
+        // A passkey already gone is what the form asked for.
+        security::Unlinked::Done | security::Unlinked::Missing => Ok(Redirect::to("/settings").into_response()),
+    }
 }
 
 /// Passkeys for the settings page: (id as base64url, name, created, last used).

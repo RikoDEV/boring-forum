@@ -3,7 +3,7 @@
 //! If-None-Match).
 
 use crate::state::AppState;
-use axum::body::{Body, to_bytes};
+use axum::body::{Body, Bytes};
 use axum::extract::{Request, State};
 use axum::http::{HeaderValue, Method, StatusCode, header};
 use axum::middleware::Next;
@@ -11,14 +11,33 @@ use axum::response::{IntoResponse, Response};
 use bf_core::AppError;
 use bf_db::platform::idempotency;
 use bf_db::platform::idempotency::Claim;
+use futures_util::StreamExt;
 use sha2::{Digest, Sha256};
 
 /// Bodies above this are neither fingerprinted nor stored; such requests run without the key.
 const MAX_BODY: usize = 1024 * 1024;
 
+/// Answers above this are not kept: a replay of the key then has the status and no body.
 const MAX_STORED: usize = 256 * 1024;
 
+/// Answers above this get no validator.
 const MAX_ETAG_BODY: usize = 4 * 1024 * 1024;
+
+/// A body of at most `max` bytes, read whole (`Ok`); or a longer one handed back (`Err`) with
+/// nothing lost: what was read, followed by the rest as it arrives.
+async fn buffer_up_to(body: Body, max: usize) -> Result<Result<Bytes, Body>, axum::Error> {
+    let mut rest = body.into_data_stream();
+    let mut seen = Vec::new();
+    loop {
+        let Some(chunk) = rest.next().await else { return Ok(Ok(Bytes::from(seen))) };
+        seen.extend_from_slice(&chunk?);
+        if seen.len() > max {
+            break;
+        }
+    }
+    let head = futures_util::stream::once(std::future::ready(Ok::<_, axum::Error>(Bytes::from(seen))));
+    Ok(Err(Body::from_stream(head.chain(rest))))
+}
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
@@ -77,8 +96,11 @@ async fn idempotent(state: AppState, req: Request, next: Next) -> Response {
     if !authenticated(&state, &mut parts).await {
         return next.run(Request::from_parts(parts, body)).await;
     }
-    let Ok(bytes) = to_bytes(body, MAX_BODY).await else {
-        return AppError::BadRequest("Request body too large for an idempotent request.".into()).into_response();
+    let bytes = match buffer_up_to(body, MAX_BODY).await {
+        Ok(Ok(bytes)) => bytes,
+        // Too large to fingerprint (an upload): it runs without the key.
+        Ok(Err(whole)) => return next.run(Request::from_parts(parts, whole)).await,
+        Err(_) => return AppError::BadRequest("The request body could not be read.".into()).into_response(),
     };
     let mut h = Sha256::new();
     h.update(parts.method.as_str());
@@ -132,17 +154,22 @@ async fn idempotent(state: AppState, req: Request, next: Next) -> Response {
     }
     let (parts, body) = res.into_parts();
     let ctype = parts.headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).map(str::to_owned);
-    let Ok(bytes) = to_bytes(body, MAX_STORED).await else {
-        // Too large to keep; the key is released so a retry is not refused as in flight.
-        guard.armed = false;
-        let _ = idempotency::release(&pool, &digest).await;
-        return (StatusCode::INTERNAL_SERVER_ERROR, "response too large").into_response();
+    // The write has happened: whatever the answer's size, the caller gets it and the key stays
+    // spent, so a retry cannot do the write again.
+    let (kept, answer) = match buffer_up_to(body, MAX_STORED).await {
+        Ok(Ok(bytes)) => ((ctype, bytes.clone()), Ok(Body::from(bytes))),
+        Ok(Err(whole)) => ((None, Bytes::new()), Ok(whole)),
+        Err(e) => ((None, Bytes::new()), Err(e)),
     };
-    if let Err(e) = idempotency::complete(&pool, &digest, status.as_u16() as i16, ctype.as_deref(), &bytes).await {
+    let (ctype, stored) = kept;
+    if let Err(e) = idempotency::complete(&pool, &digest, status.as_u16() as i16, ctype.as_deref(), &stored).await {
         tracing::warn!(error = %e, "idempotency completion failed");
     }
     guard.armed = false;
-    Response::from_parts(parts, Body::from(bytes))
+    match answer {
+        Ok(body) => Response::from_parts(parts, body),
+        Err(e) => AppError::internal(e).into_response(),
+    }
 }
 
 /// Frees an idempotency claim whose response was never stored (the handler future was dropped).
@@ -184,8 +211,10 @@ async fn etag(req: Request, next: Next) -> Response {
         return res;
     }
     let (mut parts, body) = res.into_parts();
-    let Ok(bytes) = to_bytes(body, MAX_ETAG_BODY).await else {
-        return (StatusCode::INTERNAL_SERVER_ERROR, "response too large").into_response();
+    let bytes = match buffer_up_to(body, MAX_ETAG_BODY).await {
+        Ok(Ok(bytes)) => bytes,
+        Ok(Err(whole)) => return Response::from_parts(parts, whole),
+        Err(e) => return AppError::internal(e).into_response(),
     };
     let tag = format!("W/\"{}\"", &hex(&Sha256::digest(&bytes))[..32]);
     let matches = inm.is_some_and(|v| v.trim() == "*" || v.split(',').any(|t| weak_eq(t.trim(), &tag)));
@@ -210,6 +239,22 @@ fn weak_eq(a: &str, b: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    /// A request or answer over the limit goes on whole, however it was chunked.
+    #[tokio::test]
+    async fn a_long_body_is_handed_back_with_nothing_lost() {
+        let chunked = || {
+            axum::body::Body::from_stream(futures_util::stream::iter(
+                ["abcd", "efgh", "ij"].map(Ok::<_, std::convert::Infallible>),
+            ))
+        };
+        for max in [0, 3, 4, 9] {
+            let Ok(Err(whole)) = super::buffer_up_to(chunked(), max).await else { panic!("longer than {max}") };
+            assert_eq!(&axum::body::to_bytes(whole, 100).await.unwrap()[..], b"abcdefghij");
+        }
+        let Ok(Ok(bytes)) = super::buffer_up_to(chunked(), 10).await else { panic!("fits") };
+        assert_eq!(&bytes[..], b"abcdefghij");
+    }
+
     #[test]
     fn weak_comparison_ignores_the_weak_marker() {
         assert!(super::weak_eq("W/\"abc\"", "\"abc\""));

@@ -76,21 +76,14 @@ pub(crate) async fn report(
     // A "message the author" reason files no report: the note goes to them privately.
     if chosen.message_user {
         if let Some(author) = p.author_id.filter(|a| *a != user.id.get()) {
-            // This is a private message like any other: the same standing, ignore lists and limits.
-            crate::community::messages::check_can_send(&v)?;
-            crate::moderation::gate::account_ready(&state, user).map_err(AppError::Validation)?;
-            crate::community::messages::check_recipients(&state, user.id.get(), &[author]).await?;
+            // This is a private message like any other: the same standing, ignore lists, watched
+            // words, link limit, hourly limit and holding.
             let link = format!("{}{}#post-{}", state.config.base_url, topic_path(t.id, &t.slug), p.post_number);
-            let subject: String = format!("About your post in \"{}\"", t.title).chars().take(150).collect();
-            let body = format!("{note}\n\n{link}");
-            crate::community::messages::deliver_new(
-                &state,
-                (user.id.get(), &user.username),
-                &subject,
-                &body,
-                &[author],
-            )
-            .await?;
+            let theirs = crate::http::i18n::user_t(&state, author).await;
+            let subject = theirs.msgf("About your post in “{title}”", &[("title", &t.title)]);
+            if crate::community::messages::send_note(&state, &v, author, &subject, &note, &link).await? {
+                return Ok(crate::moderation::held::held_page(&state, &v));
+            }
         }
         return Ok(Redirect::to(&format!("{}#post-{}", topic_path(t.id, &t.slug), p.post_number)).into_response());
     }
@@ -109,16 +102,22 @@ pub(crate) async fn report(
         let state_now: String =
             sqlx::query_scalar("SELECT state FROM posts WHERE id = $1").bind(p.id).fetch_one(pool).await.db()?;
         if state_now == "visible" && p.post_number > 1 {
-            posts::set_hidden(pool, p.id, true, Some("Hidden after reports from the community"), user.id.get())
-                .await
-                .db()?;
+            posts::set_hidden(
+                pool,
+                p.id,
+                true,
+                Some(bf_core::i18n::en("Hidden after reports from the community")),
+                user.id.get(),
+            )
+            .await
+            .db()?;
             crate::moderation::topics::refresh(&state);
             if let Some(author) = p.author_id {
                 if reason == "spam" {
                     crate::moderation::spam::spam_hidden(
                         &state,
                         author,
-                        "Reports from the community hid a post of theirs as spam.",
+                        bf_core::i18n::en("Reports from the community hid a post of theirs as spam."),
                     )
                     .await;
                 }
@@ -136,7 +135,7 @@ pub(crate) async fn report(
                         action: "hidden",
                         ground: if illegal { "illegal" } else { "terms" },
                         category: if illegal { "other" } else { "scope_of_platform_service" },
-                        facts: "Several members reported the post, which hides it automatically until a moderator reviews it.",
+                        facts: bf_core::i18n::en("Several members reported the post, which hides it automatically until a moderator reviews it."),
                         automated_detection: false,
                         automated_decision: true,
                         notice_id: None,
@@ -205,7 +204,7 @@ async fn hide(
         && let Some(author) = p.author_id.filter(|a| *a != user.id)
     {
         let facts = if reason.is_empty() {
-            "A moderator hid the post as against the site's terms and guidelines."
+            bf_core::i18n::en("A moderator hid the post as against the site's terms and guidelines.")
         } else {
             reason.as_str()
         };
@@ -353,7 +352,9 @@ async fn revert(
     }
     let raw = bf_db::moderation::topics::revision_raw(pool, id, n).await.db()?.ok_or(AppError::NotFound)?;
     let cooked = crate::platform::plugins::cook(&state, &raw).await;
-    let reason = format!("Reverted to the text before edit {n}");
+    // Kept with the post and read by everyone: the site's language.
+    let reason = bf_core::i18n::T::new(bf_core::i18n::site_language(state.settings().str("default_locale")))
+        .msgf("Reverted to the text before edit {n}", &[("n", &n.to_string())]);
     posts::edit_post(pool, id, user.id.get(), &raw, &cooked.html, bf_cook::COOK_VERSION, Some(&reason)).await.db()?;
     crate::platform::webhooks::emit(
         &state,
@@ -505,7 +506,7 @@ async fn add_note(
         return Err(AppError::Validation("The note is empty.".into()));
     }
     let p = users::profile(pool, id.into()).await.db()?.ok_or(AppError::NotFound)?;
-    bf_db::moderation::topics::add_note(pool, id, user.id.get(), &body).await.db()?;
+    bf_db::moderation::topics::add_note(pool, id, Some(user.id.get()), &body).await.db()?;
     Ok(Redirect::to(&profile_path(id, &p.username)).into_response())
 }
 
@@ -519,7 +520,7 @@ async fn delete_spammer(
     if who == Some(id) {
         return Err(AppError::Validation("You cannot delete yourself as a spammer.".into()));
     }
-    let n = bf_db::moderation::topics::delete_spammer(state.db()?, id, who).await.db()?;
+    let n = crate::moderation::discipline::remove_spammer(&state, id, who).await?;
     crate::moderation::topics::refresh(&state);
     Ok(Json(json!({ "topics_touched": n })).into_response())
 }

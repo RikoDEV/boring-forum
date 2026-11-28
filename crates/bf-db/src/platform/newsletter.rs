@@ -35,12 +35,38 @@ pub async fn pending(pool: &PgPool, limit: i64) -> Result<Vec<(i64, String, Stri
     sqlx::query_as(
         "SELECT id, email, username, newsletter, newsletter_changed_at FROM users
          WHERE newsletter_changed_at IS NOT NULL AND (newsletter_synced_at IS NULL OR newsletter_synced_at < newsletter_changed_at)
-           AND email_verified
+           AND email_verified_at IS NOT NULL
          ORDER BY newsletter_changed_at LIMIT $1",
     )
     .bind(limit)
     .fetch_all(pool)
     .await
+}
+
+/// Addresses to take off the audience, oldest first: (address in lower case, queued). The
+/// database queues them when a subscriber's address is changed, anonymised or deleted
+/// (`users_newsletter_address`). One that a subscriber holds again is dropped from the queue.
+pub async fn removals(pool: &PgPool, limit: i64) -> Result<Vec<(String, DateTime<Utc>)>, Error> {
+    sqlx::query(
+        "DELETE FROM newsletter_removals r WHERE EXISTS (SELECT 1 FROM users u
+           WHERE u.email_lower = r.email_lower AND u.newsletter AND u.email_verified_at IS NOT NULL)",
+    )
+    .execute(pool)
+    .await?;
+    sqlx::query_as("SELECT email_lower, queued_at FROM newsletter_removals ORDER BY queued_at LIMIT $1")
+        .bind(limit)
+        .fetch_all(pool)
+        .await
+}
+
+/// Forgets an address Mailchimp has been told about, unless it was queued again since.
+pub async fn removed(pool: &PgPool, email: &str, queued: DateTime<Utc>) -> Result<(), Error> {
+    sqlx::query("DELETE FROM newsletter_removals WHERE email_lower = $1 AND queued_at = $2")
+        .bind(email)
+        .bind(queued)
+        .execute(pool)
+        .await
+        .map(|_| ())
 }
 
 crate::sql::set_col!(

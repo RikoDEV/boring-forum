@@ -54,7 +54,9 @@ pub fn module_for_setting(setting: &str) -> Option<&'static str> {
 
 /// `json` with a link to module `key` added at the end, unless it is already there.
 pub fn with_link(json: &str, key: &str) -> Option<String> {
-    let mut items = parse(json);
+    // Every stored link is written back, also one `parse` does not show: adding a link must not
+    // delete another.
+    let mut items = serde_json::from_str::<Vec<NavItem>>(json).unwrap_or_else(|_| defaults());
     if items.iter().any(|i| i.key.as_deref() == Some(key)) {
         return None;
     }
@@ -110,9 +112,26 @@ pub fn parse(json: &str) -> Vec<NavItem> {
                 url?.clone_into(&mut i.url);
                 return Some(i);
             }
-            (safe_url(&i.url) && !i.label.trim().is_empty() && i.label.len() <= 60).then_some(i)
+            // Characters, as the admin panel's field counts them, not bytes.
+            (safe_url(&i.url) && !i.label.trim().is_empty() && i.label.chars().count() <= LABEL_MAX).then_some(i)
         })
         .collect()
+}
+
+/// The longest label of a link of the site's own, in characters.
+const LABEL_MAX: usize = 60;
+
+/// Why `json` cannot be saved as the header links: `parse` would leave something out.
+pub fn check(json: &str) -> Result<(), &'static str> {
+    if json.trim().is_empty() {
+        return Ok(());
+    }
+    match serde_json::from_str::<Vec<NavItem>>(json) {
+        Ok(items) if parse(json).len() == items.len() => Ok(()),
+        _ => Err(crate::i18n::en(
+            "Each header link needs a page of this site, or a label of up to 60 characters and an address that starts with / or https://.",
+        )),
+    }
 }
 
 /// Links this viewer's groups may see.
@@ -160,6 +179,27 @@ mod tests {
         assert!(with_link(&once, "clubs").is_none());
         assert_eq!(parse(&once).last().map(|i| i.url.as_str()), Some("/clubs"));
         assert_eq!(module_for_setting("clubs_enabled"), Some("clubs"));
+    }
+
+    #[test]
+    fn labels_are_counted_in_characters() {
+        let item = |label: &str| format!(r#"[{{"label":"{label}","url":"/a"}}]"#);
+        let arabic = "م".repeat(60);
+        assert_eq!(parse(&item(&arabic)).len(), 1);
+        assert!(check(&item(&arabic)).is_ok());
+        assert!(check(&item(&"م".repeat(61))).is_err());
+        assert!(check(r#"[{"label":"a","url":"javascript:alert(1)"}]"#).is_err());
+        assert!(check("{nope").is_err());
+        assert!(check("").is_ok());
+        assert!(check(r#"[{"key":"forums","groups":[]}]"#).is_ok());
+    }
+
+    #[test]
+    fn adding_a_module_link_deletes_no_other() {
+        let long = "x".repeat(70);
+        let json = format!(r#"[{{"label":"{long}","url":"/a"}}]"#);
+        let added = with_link(&json, "clubs").expect("added");
+        assert!(added.contains(&long) && added.contains("\"clubs\""), "{added}");
     }
 
     #[test]

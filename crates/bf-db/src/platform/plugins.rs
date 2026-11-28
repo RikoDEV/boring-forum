@@ -89,9 +89,11 @@ pub async fn upsert(pool: &PgPool, p: &NewPlugin<'_>) -> Result<(), Error> {
            prev_package = CASE WHEN plugins.version <> EXCLUDED.version THEN plugins.package ELSE plugins.prev_package END,
            package = EXCLUDED.package,
            approved_capabilities = ARRAY(SELECT c FROM unnest(EXCLUDED.capabilities) c WHERE c = ANY(plugins.approved_capabilities)),
-           approved = CASE WHEN $12 THEN cardinality(plugins.approved_capabilities) > 0 AND EXCLUDED.capabilities <@ plugins.approved_capabilities
+           approved = CASE WHEN $12 THEN (plugins.approved OR cardinality(plugins.approved_capabilities) > 0)
+                                         AND EXCLUDED.capabilities <@ plugins.approved_capabilities
                            ELSE plugins.approved AND EXCLUDED.capabilities <@ plugins.approved_capabilities END,
-           enabled = CASE WHEN $12 THEN cardinality(plugins.approved_capabilities) > 0 AND EXCLUDED.capabilities <@ plugins.approved_capabilities
+           enabled = CASE WHEN $12 THEN (plugins.approved OR cardinality(plugins.approved_capabilities) > 0)
+                                        AND EXCLUDED.capabilities <@ plugins.approved_capabilities
                           ELSE plugins.enabled AND EXCLUDED.capabilities <@ plugins.approved_capabilities END,
            failures = 0",
     )
@@ -165,6 +167,16 @@ pub async fn record_failure(pool: &PgPool, id: &str) -> Result<i32, Error> {
     .bind(id)
     .fetch_one(pool)
     .await
+}
+
+/// A call that worked ends a run of failures: only consecutive ones switch a plugin off. Writes
+/// nothing while the count is zero.
+pub async fn clear_failures(pool: &PgPool, id: &str) -> Result<(), Error> {
+    sqlx::query("UPDATE plugins SET failures = 0 WHERE id = $1 AND failures <> 0")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map(|_| ())
 }
 
 pub async fn kv_get(pool: &PgPool, plugin: &str, key: &str) -> Result<Option<String>, Error> {
@@ -443,20 +455,29 @@ pub async fn migrate_tables(pool: &PgPool, plugin: &str, tables: &[TableSpec]) -
                 .await?;
             }
         }
-        let wanted: Vec<String> = t.index.iter().chain(&t.unique).map(|c| format!("{name}_{c}")).collect();
-        let existing: Vec<String> = sqlx::query_scalar(
-            "SELECT indexname::text FROM pg_indexes WHERE schemaname = current_schema() AND tablename = $1
-               AND starts_with(indexname::text, $2) AND indexname::text <> $3",
+        // (index, whether it is unique, the column it is on)
+        let existing: Vec<(String, bool, Option<String>)> = sqlx::query_as(
+            "SELECT c.relname::text, x.indisunique, a.attname::text FROM pg_index x
+             JOIN pg_class c ON c.oid = x.indexrelid
+             LEFT JOIN pg_attribute a ON a.attrelid = x.indrelid AND a.attnum = x.indkey[0]
+             WHERE x.indrelid = to_regclass($1) AND NOT x.indisprimary AND starts_with(c.relname::text, $2)",
         )
-        .bind(&name)
+        .bind(format!("\"{name}\""))
         .bind(format!("{name}_"))
-        .bind(format!("{name}_pkey"))
         .fetch_all(&mut *tx)
         .await?;
-        for gone in existing.iter().filter(|i| !wanted.contains(i)) {
-            sqlx::query(sqlx::AssertSqlSafe(format!("DROP INDEX IF EXISTS \"{}\"", gone.replace('"', ""))))
-                .execute(&mut *tx)
-                .await?;
+        // One that is no longer declared as it stands goes: `CREATE INDEX IF NOT EXISTS` below
+        // looks at the name only, so a column moved between `index` and `unique` would keep its
+        // old kind of index.
+        for (index, unique, column) in &existing {
+            let keep = column.as_ref().is_some_and(|c| {
+                *index == format!("{name}_{c}") && *unique == t.unique.contains(c) && (*unique || t.index.contains(c))
+            });
+            if !keep {
+                sqlx::query(sqlx::AssertSqlSafe(format!("DROP INDEX IF EXISTS \"{}\"", index.replace('"', ""))))
+                    .execute(&mut *tx)
+                    .await?;
+            }
         }
         for c in t.index.iter().filter(|c| !t.unique.contains(c)) {
             sqlx::query(sqlx::AssertSqlSafe(format!(
@@ -474,6 +495,106 @@ pub async fn migrate_tables(pool: &PgPool, plugin: &str, tables: &[TableSpec]) -
         }
     }
     tx.commit().await
+}
+
+/// Whether a table in a backup belongs to a plugin (`p_<plugin>__<table>`).
+pub(crate) fn is_plugin_table(name: &str) -> bool {
+    name.starts_with("p_") && name.contains("__")
+}
+
+/// An index to build on a restored plugin table once its rows are in: (column, unique).
+pub(crate) type RestoredIndex = (String, bool);
+
+/// Restore: only a plugin's install makes its tables, so a database that never had the plugin has
+/// none of them. Makes `name` able to take a backup's `columns`, before its rows are copied in.
+/// It gets the backup's columns and no others, so that a later `migrate_tables` still applies
+/// renames. Types come from the plugins just restored; a column no manifest declares any more is
+/// kept as text. Returns the indexes of a table made here.
+pub(crate) async fn prepare_restored_table(
+    conn: &mut sqlx::PgConnection,
+    name: &str,
+    columns: &[String],
+) -> Result<Vec<RestoredIndex>, Error> {
+    let plugins: Vec<(String, serde_json::Value)> =
+        sqlx::query_as("SELECT id, schema->'x-tables' FROM plugins WHERE schema ? 'x-tables'")
+            .fetch_all(&mut *conn)
+            .await?;
+    let declared = plugins.into_iter().find_map(|(plugin, specs)| {
+        let specs: Vec<TableSpec> = serde_json::from_value(specs).unwrap_or_default();
+        specs.into_iter().find(|t| {
+            format!("{}{}", table_prefix(&plugin), t.name) == name
+                && validate_tables(&plugin, std::slice::from_ref(t)).is_ok()
+        })
+    });
+    let existed: bool = sqlx::query_scalar("SELECT to_regclass($1) IS NOT NULL")
+        .bind(format!("\"{name}\""))
+        .fetch_one(&mut *conn)
+        .await?;
+    let table = name.replace('"', "");
+    // A quoted identifier with every quote removed cannot end early.
+    sqlx::query(sqlx::AssertSqlSafe(format!("CREATE TABLE IF NOT EXISTS \"{table}\" (id bigserial PRIMARY KEY)")))
+        .execute(&mut *conn)
+        .await?;
+    for c in columns {
+        if c == "id" {
+            continue;
+        }
+        if !valid_ident(c) {
+            return Err(Error::Protocol(format!("the backup has a column {name}.{c} with an unusable name")));
+        }
+        let ty = declared
+            .as_ref()
+            .and_then(|t| {
+                // Under its own name, or as the old name of a column renamed but not yet migrated.
+                t.columns
+                    .get(c)
+                    .or_else(|| t.renames.iter().find(|(_, old)| *old == c).and_then(|(new, _)| t.columns.get(new)))
+            })
+            .and_then(|ty| sql_type(ty))
+            .unwrap_or("text");
+        // `table` has no quotes, `c` passed `valid_ident`, `ty` is one of `sql_type`'s constants.
+        sqlx::query(sqlx::AssertSqlSafe(format!("ALTER TABLE \"{table}\" ADD COLUMN IF NOT EXISTS \"{c}\" {ty}")))
+            .execute(&mut *conn)
+            .await?;
+    }
+    let Some(t) = declared.filter(|_| !existed) else { return Ok(vec![]) };
+    Ok(t.index
+        .iter()
+        .filter(|c| !t.unique.contains(c))
+        .map(|c| (c.clone(), false))
+        .chain(t.unique.iter().map(|c| (c.clone(), true)))
+        .filter(|(c, _)| columns.contains(c))
+        .collect())
+}
+
+/// Builds the indexes [`prepare_restored_table`] asked for. A unique one the rows do not meet was
+/// not in force when the backup was made (an upgrade still waiting for approval, say): it is left
+/// out rather than failing the restore, and the plugin's next migration reports it.
+pub(crate) async fn index_restored_table(
+    conn: &mut sqlx::PgConnection,
+    name: &str,
+    indexes: &[RestoredIndex],
+) -> Result<(), Error> {
+    let table = name.replace('"', "");
+    for (c, unique) in indexes {
+        let kind = if *unique { "UNIQUE INDEX" } else { "INDEX" };
+        let sql = format!("CREATE {kind} IF NOT EXISTS \"{table}_{c}\" ON \"{table}\" (\"{c}\")");
+        // A savepoint, so a refused index does not end the restore's transaction.
+        let mut point = sqlx::Connection::begin(&mut *conn).await?;
+        // `table` has no quotes; the columns are those `prepare_restored_table` checked with `valid_ident`.
+        let built = sqlx::query(sqlx::AssertSqlSafe(sql)).execute(&mut *point).await;
+        match built {
+            Ok(_) => point.commit().await?,
+            Err(e)
+                if e.as_database_error().and_then(sqlx::error::DatabaseError::code).is_some_and(|c| c == "23505") =>
+            {
+                tracing::warn!(table = %name, column = %c, "unique index not restored: the column holds repeated values");
+                point.rollback().await?;
+            }
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(())
 }
 
 /// Uninstall: removes every table with this plugin's prefix, including ones a newer version dropped.
@@ -805,15 +926,23 @@ pub async fn enqueue_job(pool: &PgPool, plugin: &str, payload: &serde_json::Valu
     Ok(n > 0)
 }
 
+/// Claims up to `limit` jobs that are due. A lease, not a read: on several nodes each job goes to
+/// one of them, and one lost in a crash runs again. It outlasts a whole batch of calls at their
+/// time limit (jobs run one after another, 15 s each at most). `finish_job` and `retry_job` end it.
 pub async fn due_jobs(pool: &PgPool, plugins: &[String], limit: i64) -> Result<Vec<Job>, Error> {
-    sqlx::query_as(
-        "SELECT id, plugin, payload, attempts FROM plugin_jobs
-         WHERE plugin = ANY($1) AND run_at <= now() ORDER BY run_at LIMIT $2",
+    let mut jobs: Vec<Job> = sqlx::query_as(
+        "UPDATE plugin_jobs j SET run_at = now() + interval '15 minutes'
+         WHERE j.id IN (SELECT id FROM plugin_jobs
+                        WHERE plugin = ANY($1) AND run_at <= now()
+                        ORDER BY run_at LIMIT $2 FOR UPDATE SKIP LOCKED)
+         RETURNING j.id, j.plugin, j.payload, j.attempts",
     )
     .bind(plugins)
     .bind(limit)
     .fetch_all(pool)
-    .await
+    .await?;
+    jobs.sort_by_key(|j| j.id);
+    Ok(jobs)
 }
 
 pub async fn finish_job(pool: &PgPool, id: i64) -> Result<(), Error> {

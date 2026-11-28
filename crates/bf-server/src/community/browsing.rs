@@ -80,10 +80,10 @@ pub(crate) fn bot_name(user_agent: &str) -> Option<String> {
             .unwrap_or("");
         let clean: String =
             token.chars().filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.')).take(24).collect();
-        return Some(if clean.is_empty() { "Other bot".to_owned() } else { clean });
+        return Some(if clean.is_empty() { bf_core::i18n::en("Other bot").to_owned() } else { clean });
     }
     if ua.is_empty() || ["curl", "wget", "python", "headless"].iter().any(|b| ua.contains(b)) {
-        return Some("Other bot".to_owned());
+        return Some(bf_core::i18n::en("Other bot").to_owned());
     }
     None
 }

@@ -752,7 +752,10 @@ export function startChat(root, props, tools) {
         menu(settings, [
           ...(mine ? [["users", tr("Manage people"), manageMembers]] : []),
           [c.muted ? "bell" : "eye-off", c.muted ? tr("Unmute") : tr("Mute"), act("mute", { muted: !c.muted })],
-          ["log-out", tr("Leave channel"), act("leave"), "is-danger"],
+          // The creator of an invite-only channel stays in it: nobody else could manage it.
+          ...(c.access === "invite" && c.created_by === myId
+            ? []
+            : [["log-out", tr("Leave channel"), act("leave"), "is-danger"]]),
         ]);
       });
       tools.append(settings);
@@ -833,6 +836,16 @@ export function startChat(root, props, tools) {
       if (!Object.keys(filter).length || byId.has(m.id)) upsert(m);
     });
     live.addEventListener("chat", () => loadChannels().catch(() => {}));
+    // Messages were missed (a long gap, a restarted server): load what is shown again.
+    live.addEventListener("resync", (e) => {
+      loadChannels().catch(() => {});
+      if (JSON.parse(e.data).channel === "user" || Object.keys(filter).length) return;
+      loadMessages()
+        .then((page) => {
+          if (document.visibilityState === "visible") markRead(page[0]?.id);
+        })
+        .catch(say);
+    });
   }
   addEventListener("popstate", () => {
     const m = /\/chat\/(\d+)/.exec(location.pathname);

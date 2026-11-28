@@ -387,7 +387,21 @@ async fn delete_user(
     if who == Some(id) {
         return Err(AppError::Validation("You cannot delete your own account here.".into()));
     }
-    let done = tools::delete_user(state.db()?, id, q.content == "delete", who.unwrap_or(0)).await.db()?;
+    let pool = state.db()?;
+    let with_content = q.content == "delete";
+    // Other servers are told while the account still exists, once the deletion is known to be
+    // allowed.
+    if tools::another_admin(pool, id).await.db()?
+        && bf_db::accounts::users::user_by_id(pool, id.into()).await.db()?.is_some()
+    {
+        if with_content {
+            let out = bf_db::federation::posts_out_with_member(pool, id).await.db()?;
+            crate::federation::posts_deleted(&state, &out).await;
+        }
+        crate::federation::actor_deleted(&state, id).await;
+    }
+    // `who` is `None` for the operator's token, which is no member.
+    let done = tools::delete_user(pool, id, with_content, who).await.db()?;
     crate::moderation::topics::refresh(&state);
     match done {
         None => Err(AppError::Validation("The last administrator cannot be deleted.".into())),

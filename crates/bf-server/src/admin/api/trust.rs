@@ -154,17 +154,7 @@ pub(super) async fn save(
     }
     if top < was_top {
         // A feature that needed a level that is gone now needs the new top.
-        let gates: Vec<&'static str> = next
-            .defs()
-            .filter(|d| d.ty == bf_core::settings::SettingType::Int && d.key.ends_with("_trust_level"))
-            .map(|d| d.key)
-            .collect();
-        for key in gates {
-            if next.int(key) > i64::from(top) {
-                next.set(key, json!(top)).map_err(|e| AppError::Validation(e.to_string()))?;
-                changes.push((key, json!(top)));
-            }
-        }
+        changes.extend(crate::admin::settings::lower_trust_gates(&mut next, top)?);
     }
     if let Some(pool) = &state.pool {
         for (key, value) in &changes {

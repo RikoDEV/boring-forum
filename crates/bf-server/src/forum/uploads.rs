@@ -14,6 +14,7 @@ use axum::response::{IntoResponse, Redirect, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use bf_core::AppError;
+use bf_core::perms::Perms;
 use bf_db::forum::uploads;
 use serde::Deserialize;
 use serde_json::json;
@@ -262,6 +263,27 @@ pub(crate) fn upload_refs(raw: &str) -> Vec<String> {
         }
     }
     out
+}
+
+/// The content hashes of the uploaded files a text links, thumbnails included.
+fn linked_files(raw: &str) -> impl Iterator<Item = &str> {
+    raw.match_indices("/uploads/").filter_map(|(i, found)| {
+        let rest = &raw[i + found.len()..];
+        let sha = rest.get(..64).filter(|s| s.bytes().all(|b| b.is_ascii_hexdigit()))?;
+        matches!(rest.as_bytes().get(64), Some(b'.' | b'-')).then_some(sha)
+    })
+}
+
+/// A forum's `attach` right: without it (moderators have it anyway) a post may not gain links to
+/// uploaded files. Links that one of the texts in `had` carries already may stay.
+pub(crate) fn check_attach(perms: Perms, raw: &str, had: &[&str]) -> Result<(), AppError> {
+    if perms.has(Perms::ATTACH) || perms.has(Perms::MODERATE) {
+        return Ok(());
+    }
+    if linked_files(raw).any(|file| !had.iter().any(|old| linked_files(old).any(|f| f == file))) {
+        return Err(AppError::Validation("You cannot add files to posts in this forum.".into()));
+    }
+    Ok(())
 }
 
 #[derive(Deserialize, Default)]
@@ -983,6 +1005,21 @@ mod tests {
         );
         assert_eq!(upload_refs(&raw), vec!["png", "pdf", "zip"]);
         assert!(upload_refs("no links /uploads/ here").is_empty());
+    }
+
+    #[test]
+    fn without_the_attach_right_a_post_gains_no_file_links() {
+        let (a, b) = ("a".repeat(64), "b".repeat(64));
+        let old = format!("![x](/uploads/{a}.png)");
+        let reader = Perms::VIEW.union(Perms::READ).union(Perms::REPLY);
+        // The old link may stay, a new one (a thumbnail too) is refused.
+        assert!(check_attach(reader, &format!("{old} and words"), &[&old]).is_ok());
+        assert!(check_attach(reader, "no files, just /uploads/ in words", &[]).is_ok());
+        for new in [format!("{old} /uploads/{b}.zip"), format!("![t](https://f.test/uploads/{b}-640.png)")] {
+            assert!(check_attach(reader, &new, &[&old]).is_err(), "{new}");
+        }
+        assert!(check_attach(reader.union(Perms::ATTACH), &old, &[]).is_ok());
+        assert!(check_attach(reader.union(Perms::MODERATE), &old, &[]).is_ok());
     }
 
     #[test]

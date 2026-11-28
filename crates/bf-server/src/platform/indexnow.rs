@@ -23,9 +23,15 @@ pub(crate) fn key(state: &AppState) -> String {
     digest.iter().take(16).map(|b| format!("{b:02x}")).collect()
 }
 
+/// Whether anything is told to search engines: IndexNow is on, and the site is not closed to
+/// guests (`login_required`), where no engine could open the pages.
+fn on(s: &bf_core::settings::Settings) -> bool {
+    s.bool("indexnow_enabled") && !s.bool("login_required")
+}
+
 /// The key file, when `path` is `/{key}.txt` and IndexNow is on.
 pub(crate) fn key_file(state: &AppState, path: &str) -> Option<Response> {
-    if !state.settings().bool("indexnow_enabled") {
+    if !on(&state.settings()) {
         return None;
     }
     let key = key(state);
@@ -39,7 +45,7 @@ pub(crate) fn key_file(state: &AppState, path: &str) -> Option<Response> {
 /// Pings the search engines about a new topic, when IndexNow is on and guests can read it.
 /// Runs in the background; a failure is only logged.
 pub(crate) fn topic_published(state: &AppState, node_id: i64, topic_id: i64, slug: &str) {
-    if !state.settings().bool("indexnow_enabled") || !state.config.base_url.starts_with("https://") {
+    if !on(&state.settings()) || !state.config.base_url.starts_with("https://") {
         return;
     }
     let state = state.clone();
@@ -71,4 +77,18 @@ pub(crate) fn topic_published(state: &AppState, node_id: i64, topic_id: i64, slu
             Err(e) => tracing::warn!(error = %e, "IndexNow ping failed"),
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_login_required_site_tells_search_engines_nothing() {
+        let mut s = bf_core::settings::Settings::default();
+        s.set("indexnow_enabled", serde_json::json!(true)).expect("setting");
+        assert!(on(&s));
+        s.set("login_required", serde_json::json!(true)).expect("setting");
+        assert!(!on(&s));
+    }
 }

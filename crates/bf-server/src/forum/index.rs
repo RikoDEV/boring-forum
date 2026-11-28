@@ -115,11 +115,12 @@ async fn home(State(state): State<AppState>, v: Viewer, headers: HeaderMap) -> R
     };
     let tree = state.forum.get(pool).await?;
     let uid = v.user.as_ref().map(|u| u.id);
-    let latest = topics::latest_topics(pool, &tree.readable(&v.actor), uid.map(bf_core::ids::UserId::get), false, 20)
-        .await
-        .db()?;
-    let unread_forums: std::collections::HashSet<i64> =
-        latest.iter().filter(|t| t.unread().is_some()).map(|t| t.node_id).collect();
+    let readable = tree.readable(&v.actor);
+    let latest = topics::latest_topics(pool, &readable, uid.map(bf_core::ids::UserId::get), false, 20).await.db()?;
+    let unread_forums: std::collections::HashSet<i64> = match uid {
+        Some(u) => topics::unread_nodes(pool, &readable, u.get()).await.db()?.into_iter().collect(),
+        None => std::collections::HashSet::new(),
+    };
     let visible = |n: &&Node| tree.perms(&v.actor, n.id).has(Perms::VIEW);
     let st = bf_db::admin::maintenance::index_stats(pool).await.db()?;
     let last_topics = parse_last_topics(&st.last_topics);
@@ -232,10 +233,12 @@ fn keep_filters(url: String, filters: &str) -> String {
     }
 }
 
-/// Builds a forum URL keeping only non-default query parameters.
-fn forum_url(base: &str, sort: topics::Sort, show: &str, page: i64) -> String {
+/// Builds a forum URL keeping only non-default query parameters. `implied` is the order an
+/// address without `sort=` shows this reader: the forum's own, or none that can be counted on
+/// when an order is remembered (or about to be), so every order is then spelled out.
+fn forum_url(base: &str, sort: topics::Sort, implied: Option<topics::Sort>, show: &str, page: i64) -> String {
     let mut q = Vec::new();
-    if sort != topics::Sort::default() {
+    if implied != Some(sort) {
         q.push(format!("sort={}", sort.key()));
     }
     if show != "all" {
@@ -317,8 +320,8 @@ async fn forum(
         l.description = d.clone();
     }
     crate::admin::themes::apply(&mut l, &v, &v.theme_headers, node.theme_id);
-    l.canonical =
-        Some(format!("{}{}", state.config.base_url, forum_url(&base, topics::Sort::default(), "all", page_n)));
+    let plain = topics::Sort::default();
+    l.canonical = Some(format!("{}{}", state.config.base_url, forum_url(&base, plain, Some(plain), "all", page_n)));
     // Sorted and filtered views duplicate the default listing; keep them out of the index.
     l.noindex = sort != default_sort || show != "all" || !q.tag.is_empty() || !q.after.is_empty();
     l.json_ld.push(bf_seo::json_ld_script(&bf_seo::breadcrumbs(&[
@@ -357,7 +360,8 @@ async fn forum(
         std::collections::HashMap::default()
     };
     // A forum can ask for a trust level; below it the button stays, disabled, and says why.
-    let may_create = tree.perms(&v.actor, id).has(Perms::CREATE);
+    // Only a forum takes topics: not a category's or an archive's page.
+    let may_create = node.kind == "forum" && tree.perms(&v.actor, id).has(Perms::CREATE);
     let level_short = may_create
         && !tree.perms(&v.actor, id).has(Perms::MODERATE)
         && v.user.as_ref().is_some_and(|u| !u.is_admin && i32::from(node.min_trust_level) > i32::from(u.trust_level));
@@ -386,8 +390,10 @@ async fn forum(
         Some(u) if ideas_voter => crate::forum::votes::votes_left(&state, u).await?,
         _ => None,
     };
-    let prev_url = (page_n > 1).then(|| keep_filters(forum_url(&base, sort, show, page_n - 1), &filters));
-    let next_url = has_next.then(|| keep_filters(forum_url(&base, sort, show, page_n + 1), &filters));
+    // A chosen order is remembered, from this response on or already.
+    let implied = chosen.is_none().then_some(default_sort);
+    let prev_url = (page_n > 1).then(|| keep_filters(forum_url(&base, sort, implied, show, page_n - 1), &filters));
+    let next_url = has_next.then(|| keep_filters(forum_url(&base, sort, implied, show, page_n + 1), &filters));
     l.set_paging(&state.config.base_url, prev_url.as_deref(), next_url.as_deref());
     let p = ForumPage {
         widgets: crate::admin::themes::page_widgets(&state, "forum").await,
@@ -416,7 +422,7 @@ async fn forum(
             .iter()
             .take(per_page as usize)
             .map(|t| TopicLine {
-                vote_button: (ideas_voter && !t.locked).then_some((t.vote_count, t.voted)),
+                vote_button: (ideas_voter && !t.locked && !t.archived).then_some((t.vote_count, t.voted)),
                 ..topic_line(t)
             })
             .collect(),
@@ -444,8 +450,8 @@ async fn forum(
                 (p.clone(), url, active)
             })
             .collect(),
-        sorts: sort_links(&v, node.mode == "ideas", &base, show, &filters, sort),
-        filters: show_links(&v, &base, show, &filters, sort),
+        sorts: sort_links(&v, node.mode == "ideas", &base, implied, show, &filters, sort),
+        filters: show_links(&v, &base, implied, show, &filters, sort),
     };
     let mut res = page(render(&p), set, v.user.is_none() && explicit.is_none() && remembered.is_none());
     if let Some(s) = explicit {
@@ -460,6 +466,7 @@ fn sort_links(
     v: &Viewer,
     ideas: bool,
     base: &str,
+    implied: Option<topics::Sort>,
     show: &str,
     filters: &str,
     sort: topics::Sort,
@@ -475,17 +482,24 @@ fn sort_links(
     ]
     .into_iter()
     .filter(|(_, s)| *s != topics::Sort::Votes || ideas)
-    .map(|(key, s)| (v.t().t(key), keep_filters(forum_url(base, s, show, 1), filters), s == sort))
+    .map(|(key, s)| (v.t().t(key), keep_filters(forum_url(base, s, implied, show, 1), filters), s == sort))
     .collect()
 }
 
 /// The "show" links (all, unanswered, ...); mine and unread need an account.
-fn show_links(v: &Viewer, base: &str, show: &str, filters: &str, sort: topics::Sort) -> Vec<(String, String, bool)> {
+fn show_links(
+    v: &Viewer,
+    base: &str,
+    implied: Option<topics::Sort>,
+    show: &str,
+    filters: &str,
+    sort: topics::Sort,
+) -> Vec<(String, String, bool)> {
     [("forum.show_all", "all"), ("forum.show_unanswered", "unanswered"), ("forum.show_unsolved", "unsolved")]
         .into_iter()
         .chain(v.user.is_some().then_some(("forum.show_mine", "mine")))
         .chain(v.user.is_some().then_some(("home.unread", "unread")))
-        .map(|(key, f)| (v.t().t(key), keep_filters(forum_url(base, sort, f, 1), filters), f == show))
+        .map(|(key, f)| (v.t().t(key), keep_filters(forum_url(base, sort, implied, f, 1), filters), f == show))
         .collect()
 }
 
@@ -530,4 +544,21 @@ async fn link_node(
     }
     let url = nodes::follow_link_node(pool, id).await.db()?.ok_or(AppError::NotFound)?;
     Ok(Redirect::to(&url).into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use topics::Sort;
+
+    #[test]
+    fn a_chosen_order_is_spelled_out_in_every_link() {
+        // Nothing chosen or remembered: the forum's own order needs no parameter.
+        assert_eq!(forum_url("/c/x/1", Sort::Votes, Some(Sort::Votes), "all", 2), "/c/x/1?page=2");
+        // Another order is named, "latest" too, where it is not what a bare address shows.
+        assert_eq!(forum_url("/c/x/1", Sort::Activity, Some(Sort::Votes), "all", 1), "/c/x/1?sort=activity");
+        // With an order remembered, a bare address would show that one.
+        assert_eq!(forum_url("/c/x/1", Sort::Activity, None, "all", 1), "/c/x/1?sort=activity");
+        assert_eq!(forum_url("/c/x/1", Sort::Activity, None, "mine", 3), "/c/x/1?sort=activity&show=mine&page=3");
+    }
 }

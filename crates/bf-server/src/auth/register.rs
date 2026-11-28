@@ -172,6 +172,13 @@ async fn register(
             f.extra.iter().filter_map(|(k, v)| Some((k.strip_prefix("field_")?.parse().ok()?, v.clone()))).collect();
         problem = crate::platform::plugins::signup_refused(&state, &username, &email, &answers).await;
     }
+    let mut profile = SignupAnswers::default();
+    if problem.is_none() {
+        match signup_answers(&state, &v, pool, &f).await? {
+            Ok(screened) => profile = screened,
+            Err(msg) => problem = Some(msg),
+        }
+    }
     if let Some(msg) = problem {
         return Ok(auth_page(&state, &v, true, Some(msg), username, email, f.invite.clone()).await);
     }
@@ -234,14 +241,10 @@ async fn register(
         users::set_approved(pool, id, false).await.db()?;
         crate::community::notifications::tell_staff(&state, id.get()).await;
     }
-    let answers: Vec<(i64, Option<String>)> = bf_db::accounts::fields::fields(pool)
-        .await
-        .db()?
-        .iter()
-        .filter(|fd| fd.show_on_register)
-        .map(|fd| (fd.id, fd.check(f.extra.get(&format!("field_{}", fd.id)).map_or("", String::as_str)).ok().flatten()))
-        .collect();
-    bf_db::accounts::fields::save_values(pool, id, &answers).await.db()?;
+    bf_db::accounts::fields::save_values(pool, id, &profile.save).await.db()?;
+    if !profile.held.is_empty() {
+        crate::moderation::held::hold(&state, id.get(), "profile", None, json!({ "fields": profile.held })).await?;
+    }
     let docs: Vec<i64> = bf_db::community::legal::current_required(pool).await.db()?.iter().map(|d| d.id).collect();
     bf_db::community::legal::accept(pool, id.get(), &docs).await.db()?;
     crate::auth::recovery::send_token_mail(&state, pool, bf_core::mail::Kind::Verify, id, &username, &email).await?;
@@ -256,10 +259,60 @@ async fn register(
     Ok(res)
 }
 
+/// The sign-up form's custom profile answers, screened: what to store with the new account, and
+/// what waits for a moderator.
+#[derive(Default)]
+struct SignupAnswers {
+    save: Vec<(i64, Option<String>)>,
+    held: Vec<serde_json::Value>,
+}
+
+/// Puts the answers through what the same fields meet in account settings: the watched words and
+/// the new-member link limit, which a new account is under whenever the limit is on. `Err` is
+/// the message for the form.
+async fn signup_answers(
+    state: &AppState,
+    v: &Viewer,
+    pool: &PgPool,
+    f: &AuthForm,
+) -> Result<Result<SignupAnswers, String>, AppError> {
+    let mut out = SignupAnswers::default();
+    let mut links = 0_usize;
+    for field in bf_db::accounts::fields::fields(pool).await.db()?.into_iter().filter(|fd| fd.show_on_register) {
+        let raw = f.extra.get(&format!("field_{}", field.id)).map_or("", String::as_str);
+        // A bad answer was refused by `register_problem`.
+        let Ok(Some(value)) = field.check_in(&v.t(), raw) else { continue };
+        let checked = match crate::moderation::gate::field_answer(state, v, &field, value).await {
+            Ok(checked) => checked,
+            Err(AppError::Validation(msg)) => return Ok(Err(v.t().msg(&msg))),
+            Err(AppError::Invalid { template, vars }) => {
+                let vars: Vec<(&str, &str)> = vars.iter().map(|(k, value)| (*k, value.as_str())).collect();
+                return Ok(Err(v.t().msgf(template, &vars)));
+            }
+            Err(e) => return Err(e),
+        };
+        links += crate::moderation::gate::field_links(&field, &checked.text);
+        if checked.held {
+            out.held.push(json!({ "id": field.id, "label": field.label, "value": checked.text }));
+        } else {
+            out.save.push((field.id, Some(checked.text).filter(|t| !t.is_empty())));
+        }
+    }
+    let s = state.settings();
+    let max = s.int("new_user_max_links");
+    if s.int("new_user_posts") > 0 && links as i64 > max {
+        return Ok(Err(v.t().msgf("New members can include at most {n} links here.", &[("n", &max.to_string())])));
+    }
+    Ok(Ok(out))
+}
+
 /// Someone registered with an address that already has an account: its owner gets an email, and
 /// the page says only that an email is on its way, whoever asked.
 async fn already_registered(state: &AppState, v: &Viewer, pool: &PgPool, email: &str) -> Result<Response, AppError> {
-    if let Some(a) = bf_db::accounts::security::account_by_email(pool, email).await.db()? {
+    // Limited per mailbox like every mail anyone can ask for; the page says the same either way.
+    if let Some(a) = bf_db::accounts::security::account_by_email(pool, email).await.db()?
+        && crate::http::ratelimit::MAIL_BY_ACCOUNT.allow(&format!("registered:{}", a.id))
+    {
         let site = state.settings().str("site_name").to_owned();
         let t = crate::http::i18n::user_t(state, a.id.get()).await;
         let body = t.msgf(
@@ -287,7 +340,6 @@ async fn already_registered(state: &AppState, v: &Viewer, pool: &PgPool, email: 
     Ok(crate::account::settings::form_page(state, v, f, axum::http::StatusCode::OK))
 }
 
-/// Registration checks that produce a message on the form rather than an error page.
 /// Whether site settings refuse this address: a listed domain or a temporary email service.
 pub(crate) fn email_domain_refused(state: &AppState, email: &str) -> bool {
     let domain = email.rsplit_once('@').map(|(_, d)| d.to_ascii_lowercase()).unwrap_or_default();
@@ -336,6 +388,7 @@ pub(crate) async fn ip_cap_problem(
     Ok(None)
 }
 
+/// Registration checks that produce a message on the form rather than an error page.
 async fn register_problem(
     state: &AppState,
     pool: &PgPool,

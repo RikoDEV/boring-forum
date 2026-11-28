@@ -191,16 +191,45 @@ pub async fn check_quota(state: &AppState, user: Option<i64>) -> Result<(), AppE
         && daily > 0
         && bf_db::ai::requests_today(pool, u).await.map_err(AppError::internal)? >= daily
     {
-        return Err(AppError::Validation(en("You have used today's AI requests. Try again tomorrow.").into()));
+        return Err(daily_limit_reached());
     }
     Ok(())
 }
 
-async fn record(state: &AppState, c: &Chat<'_>, model: &str, usage: (i32, i32), error: Option<&str>) {
-    if let Some(pool) = &state.pool
-        && let Err(e) =
-            bf_db::ai::log_usage(pool, c.feature, model, c.user, usage.0, usage.1, error.is_none(), error).await
-    {
+fn daily_limit_reached() -> AppError {
+    AppError::Validation(en("You have used today's AI requests. Try again tomorrow.").into())
+}
+
+/// Takes one of the member's daily requests before the provider is asked: [`check_quota`] only
+/// counts finished ones, so requests sent at once would all pass it. The returned row is filled
+/// in by [`record`].
+async fn reserve(state: &AppState, c: &Chat<'_>, model: &str) -> Result<Option<i64>, AppError> {
+    let daily = state.settings().int("ai_user_daily_limit");
+    let (Some(pool), Some(user)) = (&state.pool, c.user) else { return Ok(None) };
+    if daily <= 0 {
+        return Ok(None);
+    }
+    bf_db::ai::reserve_usage(pool, c.feature, model, user, daily)
+        .await
+        .map_err(AppError::internal)?
+        .map(Some)
+        .ok_or_else(daily_limit_reached)
+}
+
+async fn record(
+    state: &AppState,
+    c: &Chat<'_>,
+    model: &str,
+    usage: (i32, i32),
+    error: Option<&str>,
+    reserved: Option<i64>,
+) {
+    let Some(pool) = &state.pool else { return };
+    let saved = match reserved {
+        Some(id) => bf_db::ai::finish_usage(pool, id, usage.0, usage.1, error).await,
+        None => bf_db::ai::log_usage(pool, c.feature, model, c.user, usage.0, usage.1, error.is_none(), error).await,
+    };
+    if let Err(e) = saved {
         tracing::warn!(error = %e, "AI usage could not be logged");
     }
 }
@@ -219,8 +248,9 @@ pub async fn chat(state: &AppState, c: Chat<'_>) -> Result<Completion, AppError>
     check_quota(state, c.user).await?;
     let s = state.settings();
     if is_mock(state) {
+        let reserved = reserve(state, &c, "mock").await?;
         let text = mock_answer(&c);
-        record(state, &c, "mock", (0, 0), None).await;
+        record(state, &c, "mock", (0, 0), None, reserved).await;
         return Ok(Completion { text, model: "mock".into() });
     }
     let model = c.model.filter(|m| !m.trim().is_empty()).unwrap_or_else(|| s.str("ai_model")).trim().to_owned();
@@ -228,6 +258,8 @@ pub async fn chat(state: &AppState, c: Chat<'_>) -> Result<Completion, AppError>
     let client = client_for(state, &root).await?;
     let anthropic = s.str("ai_api_style") == "anthropic";
     let api_key = key(state, "BF_AI_API_KEY", "ai_api_key");
+    // Before the queue for the provider: a waiting request counts too.
+    let reserved = reserve(state, &c, &model).await?;
     let _permit = gate().acquire().await.map_err(AppError::internal)?;
     let messages: Vec<Value> = c.messages.iter().map(|(role, text)| json!({ "role": role, "content": text })).collect();
     let (url, body) = if anthropic {
@@ -259,7 +291,7 @@ pub async fn chat(state: &AppState, c: Chat<'_>) -> Result<Completion, AppError>
         Err(e) => {
             let why = e.without_url().to_string();
             tracing::warn!(feature = c.feature, error = %why, "AI provider could not be reached");
-            record(state, &c, &model, (0, 0), Some(&why)).await;
+            record(state, &c, &model, (0, 0), Some(&why), reserved).await;
             return Err(unavailable());
         }
     };
@@ -269,7 +301,7 @@ pub async fn chat(state: &AppState, c: Chat<'_>) -> Result<Completion, AppError>
         let why = value.pointer("/error/message").and_then(Value::as_str).unwrap_or("no reason given");
         let why = format!("{} {why}", status.as_u16());
         tracing::warn!(feature = c.feature, error = %why, "AI provider refused a request");
-        record(state, &c, &model, (0, 0), Some(&why)).await;
+        record(state, &c, &model, (0, 0), Some(&why), reserved).await;
         return Err(unavailable());
     }
     let (text, usage) = if anthropic {
@@ -295,10 +327,10 @@ pub async fn chat(state: &AppState, c: Chat<'_>) -> Result<Completion, AppError>
     };
     let usage = (usage.0 as i32, usage.1 as i32);
     if text.trim().is_empty() {
-        record(state, &c, &model, usage, Some("empty answer")).await;
+        record(state, &c, &model, usage, Some("empty answer"), reserved).await;
         return Err(unavailable());
     }
-    record(state, &c, &model, usage, None).await;
+    record(state, &c, &model, usage, None, reserved).await;
     Ok(Completion { text: text.trim().to_owned(), model })
 }
 
@@ -326,7 +358,8 @@ pub async fn embed(
                 v
             })
             .collect();
-        record(state, &c, "mock", (0, 0), None).await;
+        let reserved = reserve(state, &c, "mock").await?;
+        record(state, &c, "mock", (0, 0), None, reserved).await;
         return Ok(out);
     }
     let model = s.str("ai_embedding_model").trim().to_owned();
@@ -342,9 +375,12 @@ pub async fn embed(
         key(state, "BF_AI_EMBEDDING_API_KEY", "ai_embedding_api_key")
     };
     let dims = s.int("ai_embedding_dims");
+    // Taken for the first batch; each further batch is logged on its own, as before.
+    let mut reserved = reserve(state, &c, &model).await?;
     let _permit = gate().acquire().await.map_err(AppError::internal)?;
     let mut out = Vec::with_capacity(inputs.len());
     for batch in inputs.chunks(16) {
+        let reserved = reserved.take();
         let mut body = json!({ "model": model, "input": batch });
         if dims > 0 {
             body["dimensions"] = json!(dims);
@@ -358,7 +394,7 @@ pub async fn embed(
             Err(e) => {
                 let why = e.without_url().to_string();
                 tracing::warn!(error = %why, "AI embeddings could not be reached");
-                record(state, &c, &model, (0, 0), Some(&why)).await;
+                record(state, &c, &model, (0, 0), Some(&why), reserved).await;
                 return Err(unavailable());
             }
         };
@@ -369,7 +405,7 @@ pub async fn embed(
             let why = value.pointer("/error/message").and_then(Value::as_str).unwrap_or("no vectors came back");
             let why = format!("{} {why}", status.as_u16());
             tracing::warn!(error = %why, "AI embeddings failed");
-            record(state, &c, &model, (0, 0), Some(&why)).await;
+            record(state, &c, &model, (0, 0), Some(&why), reserved).await;
             return Err(unavailable());
         };
         for item in data {
@@ -379,14 +415,14 @@ pub async fn embed(
                 .unwrap_or_default();
             let norm = v.iter().map(|x| x * x).sum::<f32>().sqrt();
             if v.is_empty() || norm == 0.0 {
-                record(state, &c, &model, (0, 0), Some("empty vector")).await;
+                record(state, &c, &model, (0, 0), Some("empty vector"), reserved).await;
                 return Err(unavailable());
             }
             v.iter_mut().for_each(|x| *x /= norm);
             out.push(v);
         }
         let tokens = value["usage"]["total_tokens"].as_i64().or(value["usage"]["prompt_tokens"].as_i64()).unwrap_or(0);
-        record(state, &c, &model, (tokens as i32, 0), None).await;
+        record(state, &c, &model, (tokens as i32, 0), None, reserved).await;
     }
     Ok(out)
 }

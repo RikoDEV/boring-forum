@@ -80,7 +80,7 @@ pub(super) async fn save_profile(
     let about = match opt(&f.about, 5000) {
         Some(a) => {
             let (a, cooked) = crate::moderation::gate::check(&state, &v, &a).await?;
-            about_links = cooked.links.len();
+            about_links = cooked.link_count();
             keep("about", a, current.about_md.clone())
         }
         None => None,
@@ -100,7 +100,37 @@ pub(super) async fn save_profile(
         }
         None => None,
     };
-    crate::moderation::gate::links(&state, &v, user, about_links + usize::from(website.is_some()))?;
+    // The admin's own profile fields are the same kind of place: their public text and links pass
+    // the watched words too, and their links count with the others.
+    let stored = bf_db::accounts::fields::values(pool, user.id).await.db()?;
+    let (mut answers, mut held_answers, mut answer_links) = (Vec::new(), Vec::new(), 0_usize);
+    for field in bf_db::accounts::fields::fields(pool).await.db()? {
+        // A plugin sets the answers of the fields it keeps to itself.
+        if !field.editable {
+            continue;
+        }
+        let raw = f.extra.get(&format!("field_{}", field.id)).map_or("", String::as_str);
+        let Some(value) = field.check_in(&v.t(), raw).map_err(AppError::Validation)? else {
+            answers.push((field.id, None));
+            continue;
+        };
+        // What is stored already passed the words, or a moderator approved it.
+        let checked = if stored.iter().any(|(id, old)| *id == field.id && *old == value) {
+            crate::moderation::gate::Checked { text: value, held: false }
+        } else {
+            crate::moderation::gate::field_answer(&state, &v, &field, value).await?
+        };
+        answer_links += crate::moderation::gate::field_links(&field, &checked.text);
+        if checked.held {
+            held_answers.push(serde_json::json!({ "id": field.id, "label": field.label, "value": checked.text }));
+        } else {
+            answers.push((field.id, Some(checked.text).filter(|t| !t.is_empty())));
+        }
+    }
+    if answer_links > 0 {
+        crate::moderation::gate::account_ready(&state, user).map_err(AppError::Validation)?;
+    }
+    crate::moderation::gate::links(&state, &v, user, about_links + usize::from(website.is_some()) + answer_links)?;
     // The provider owns the name: whatever the form says, the saved one stays.
     let name_managed = crate::auth::external::managed(&state, user.id, crate::auth::external::Managed::Name).await?;
     let display_name = match opt(&f.display_name, 40).filter(|_| !name_managed) {
@@ -133,14 +163,8 @@ pub(super) async fn save_profile(
         website,
         timezone,
     };
-    let mut answers = Vec::new();
-    for field in bf_db::accounts::fields::fields(pool).await.db()? {
-        // A plugin sets the answers of the fields it keeps to itself.
-        if !field.editable {
-            continue;
-        }
-        let raw = f.extra.get(&format!("field_{}", field.id)).map_or("", String::as_str);
-        answers.push((field.id, field.check_in(&v.t(), raw).map_err(AppError::Validation)?));
+    if !held_answers.is_empty() {
+        held.insert("fields".to_owned(), serde_json::Value::Array(held_answers));
     }
     preferences::save_profile(pool, user.id, &fields, html.as_deref()).await.db()?;
     bf_db::accounts::fields::save_values(pool, user.id, &answers).await.db()?;

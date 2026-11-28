@@ -138,16 +138,26 @@ pub(super) fn actions_of(method: &str, path: &str) -> Vec<&'static str> {
             ("c", _, "new") => out.push("create"),
             ("t", _, "reply") | ("status", _, "reply") | ("status-reply", ..) => out.push("reply"),
             ("messages", ..) => out.push("pm"),
-            ("post" | "t", _, "edit" | "title") => out.push("edit"),
+            ("post" | "t", _, "edit" | "title" | "revert") => out.push("edit"),
             ("api", Some("v1"), _) if path.starts_with("/api/v1/chat/dm") => out.push("pm"),
             ("api", Some("v1"), _) if path.starts_with("/api/v1/chat/") => out.push("chat"),
             _ => {}
         }
+        // The API names an edit by its method alone.
+        if matches!(method, "PUT" | "PATCH")
+            && matches!(seg.as_slice(), ["api", "v1", "posts", _] | ["api", "v1", "chat", "messages", _])
+        {
+            out.push("edit");
+        }
         if last == "delete" || method == "DELETE" {
             out.push("delete");
         }
-        if matches!(last, "like" | "react" | "vote") || path.contains("/react") {
+        if matches!(last, "like" | "react") || path.contains("/react") {
             out.push("react");
+        }
+        // Polls, answers and topics.
+        if matches!(last, "vote" | "vote-topic") {
+            out.push("vote");
         }
         if matches!(last, "report" | "flag") {
             out.push("flag");
@@ -159,10 +169,11 @@ pub(super) fn actions_of(method: &str, path: &str) -> Vec<&'static str> {
         if matches!(last, "follow" | "unfollow") {
             out.push("follow");
         }
-        if last == "comment" {
+        // A comment is what members write under a status update on a profile.
+        if first == "status" && last == "reply" {
             out.push("comment");
         }
-        if path.starts_with("/api/v1/uploads") || matches!(last, "upload" | "cover") {
+        if path.starts_with("/api/v1/uploads") || path == "/settings/avatar" || matches!(last, "upload" | "cover") {
             out.push("upload");
         }
         match first {
@@ -300,6 +311,22 @@ mod tests {
                 "exempt entry {e} matches no route"
             );
         }
+    }
+
+    #[test]
+    fn every_documented_denial_has_a_route() {
+        assert_eq!(actions_of("PUT", "/api/v1/posts/5"), ["edit"]);
+        assert_eq!(actions_of("PUT", "/api/v1/chat/messages/4"), ["chat", "edit"]);
+        assert_eq!(actions_of("POST", "/post/5/revisions/2/revert"), ["edit"]);
+        assert_eq!(actions_of("DELETE", "/api/v1/posts/5"), ["delete"]);
+        for vote in ["/t/5/vote", "/post/5/vote", "/t/5/vote-topic"] {
+            assert_eq!(actions_of("POST", vote), ["vote"], "{vote}");
+        }
+        assert_eq!(actions_of("POST", "/api/v1/posts/5/react"), ["react"]);
+        assert_eq!(actions_of("POST", "/status/5/reply"), ["reply", "comment"]);
+        assert_eq!(actions_of("POST", "/settings/avatar"), ["upload"]);
+        assert_eq!(actions_of("POST", "/settings/cover"), ["upload"]);
+        assert_eq!(actions_of("POST", "/settings/avatar/remove"), ["write"]);
     }
 
     #[test]

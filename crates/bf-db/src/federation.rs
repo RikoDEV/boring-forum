@@ -375,6 +375,79 @@ pub async fn local_user(pool: &PgPool, id: i64) -> Result<Option<LocalUser>, Err
     .await
 }
 
+/// Whether posts of this account can have gone out under its own name: a local member with a
+/// public profile, whatever has happened to the account since (a suspension, say). Used to take
+/// copies back; [`local_user`] says who may send new ones.
+pub async fn may_have_federated(pool: &PgPool, id: i64) -> Result<bool, Error> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM users WHERE id = $1 AND NOT remote AND approved
+           AND profile_visibility = 'everyone' AND username_lower NOT LIKE 'deleted-%'
+           AND username_lower NOT LIKE 'plugin-%' AND email_lower NOT LIKE '%.invalid')",
+    )
+    .bind(id)
+    .fetch_one(pool)
+    .await
+}
+
+/// The posts of a topic whose copies may be elsewhere, as (post, author): those not removed on
+/// their own, and the first post, whose removal is the topic's.
+pub async fn topic_posts_out(pool: &PgPool, item: i64) -> Result<Vec<(i64, Option<i64>)>, Error> {
+    sqlx::query_as(
+        "SELECT id, author_id FROM posts WHERE item_id = $1 AND action IS NULL
+           AND (state IN ('visible', 'hidden') OR post_number = 1) ORDER BY post_number",
+    )
+    .bind(item)
+    .fetch_all(pool)
+    .await
+}
+
+/// What goes out of sight when everything a member wrote is removed, as (post, author): their
+/// posts, and everyone's in the topics they started.
+pub async fn posts_out_with_member(pool: &PgPool, user: i64) -> Result<Vec<(i64, Option<i64>)>, Error> {
+    sqlx::query_as(
+        "SELECT p.id, p.author_id FROM posts p JOIN items i ON i.id = p.item_id
+         WHERE p.action IS NULL AND p.state IN ('visible', 'hidden') AND i.state <> 'deleted'
+           AND (p.author_id = $1 OR i.author_id = $1) ORDER BY p.id",
+    )
+    .bind(user)
+    .fetch_all(pool)
+    .await
+}
+
+/// Takes the words out of a post that was deleted where it came from, leaving the post, and so
+/// the topic and the replies under it, in place. Earlier versions are hidden from members, and
+/// the post is locked so that a later `Update` cannot bring the text back.
+pub async fn withdraw_post_text(
+    pool: &PgPool,
+    post: i64,
+    raw: &str,
+    cooked: &str,
+    cooked_version: i32,
+) -> Result<(), Error> {
+    let mut tx = pool.begin().await?;
+    sqlx::query(
+        "UPDATE posts SET raw = $2, cooked = $3, cooked_version = $4, edit_locked = true, updated_at = now()
+         WHERE id = $1",
+    )
+    .bind(post)
+    .bind(raw)
+    .bind(cooked)
+    .bind(cooked_version)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query("UPDATE post_revisions SET hidden = true WHERE post_id = $1").bind(post).execute(&mut *tx).await?;
+    tx.commit().await
+}
+
+/// Another forum that already mirrors this remote group, if one does.
+pub async fn mirrored_elsewhere(pool: &PgPool, actor: i64, node: i64) -> Result<Option<i64>, Error> {
+    sqlx::query_scalar("SELECT node_id FROM ap_mirrors WHERE actor_id = $1 AND node_id <> $2 ORDER BY node_id LIMIT 1")
+        .bind(actor)
+        .bind(node)
+        .fetch_optional(pool)
+        .await
+}
+
 pub async fn local_user_by_name(pool: &PgPool, name: &str) -> Result<Option<LocalUser>, Error> {
     let id: Option<i64> = sqlx::query_scalar("SELECT id FROM users WHERE username_lower = lower($1)")
         .bind(name)
@@ -495,7 +568,7 @@ pub async fn mirror_answer(pool: &PgPool, follow_id: &str, actor: i64, accepted:
 
 /// The local forums mirroring a remote group, once it accepted.
 pub async fn mirror_nodes(pool: &PgPool, actor: i64) -> Result<Vec<i64>, Error> {
-    sqlx::query_scalar("SELECT node_id FROM ap_mirrors WHERE actor_id = $1 AND accepted")
+    sqlx::query_scalar("SELECT node_id FROM ap_mirrors WHERE actor_id = $1 AND accepted ORDER BY node_id")
         .bind(actor)
         .fetch_all(pool)
         .await

@@ -72,6 +72,19 @@ pub(super) struct ReactBody {
     pub(super) emoji: String,
 }
 
+/// Short, and without letters or digits, except in one keycap exactly: `0`-`9`, `#` or `*`, an
+/// optional U+FE0F, then U+20E3.
+fn is_reaction(emoji: &str) -> bool {
+    if emoji.is_empty() || emoji.chars().count() > 8 {
+        return false;
+    }
+    if !emoji.chars().any(char::is_alphanumeric) {
+        return true;
+    }
+    let mut rest = emoji.chars();
+    matches!(rest.next(), Some('0'..='9' | '#' | '*')) && matches!(rest.as_str(), "\u{20e3}" | "\u{fe0f}\u{20e3}")
+}
+
 pub(super) async fn react(
     State(state): State<AppState>,
     v: Viewer,
@@ -87,11 +100,7 @@ pub(super) async fn react(
     crate::http::ratelimit::REACTIONS_BY_USER.enforce(&format!("chat-react:{}", v.require_user()?.id))?;
     let emoji = b.emoji.trim();
     // One emoji: short, and no text a member could use to write messages in reactions.
-    if m.deleted
-        || emoji.is_empty()
-        || emoji.chars().count() > 8
-        || (emoji.chars().any(char::is_alphanumeric) && !emoji.contains('\u{20e3}'))
-    {
+    if m.deleted || !is_reaction(emoji) {
         return Err(AppError::Validation("Choose an emoji.".into()));
     }
     chat::toggle_reaction(state.db()?, id, (v.require_user()?.id).get(), emoji).await.db()?;
@@ -184,10 +193,26 @@ pub(super) async fn staff_decide(
     if !is_staff(&v) {
         return Err(AppError::Forbidden);
     }
-    if !chat::decide_flags(state.db()?, id, f.decision == "keep", (v.require_user()?.id).get()).await.db()? {
+    if !chat::decide_flags(state.db()?, id, f.decision == "keep", Some(v.require_user()?.id.get())).await.db()? {
         return Err(AppError::NotFound);
     }
     changed(&state, id).await?;
     let done = if f.decision == "keep" { "chat_keep" } else { "chat_remove" };
     Ok(axum::response::Redirect::to(&format!("/review?done={done}")).into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_reaction;
+
+    #[test]
+    fn a_keycap_mark_does_not_let_words_through_as_reactions() {
+        for ok in ["👍", "❤️", "🇵🇱", "👨‍👩‍👧", "1\u{fe0f}\u{20e3}", "#\u{20e3}", "*\u{fe0f}\u{20e3}"]
+        {
+            assert!(is_reaction(ok), "{ok}");
+        }
+        for bad in ["", "kill u\u{20e3}", "a\u{20e3}", "1", "12\u{20e3}", "1\u{20e3}x", "hi", "!!!!!!!!!"] {
+            assert!(!is_reaction(bad), "{bad}");
+        }
+    }
 }

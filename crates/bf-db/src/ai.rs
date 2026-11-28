@@ -44,6 +44,57 @@ pub async fn tokens_this_month(pool: &PgPool) -> Result<i64, Error> {
     .await
 }
 
+/// Takes one of a member's daily requests before the provider is asked, so that requests sent
+/// at once cannot all pass the count. The count and the new row are one step under a per-member
+/// lock. Returns the row, which [`finish_usage`] fills in, or `None` when `daily` are used up.
+pub async fn reserve_usage(
+    pool: &PgPool,
+    feature: &str,
+    model: &str,
+    user: i64,
+    daily: i64,
+) -> Result<Option<i64>, Error> {
+    let mut tx = pool.begin().await?;
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended('bf.ai_quota:' || $1::text, 0))")
+        .bind(user)
+        .execute(&mut *tx)
+        .await?;
+    // Two statements: the count must start after the lock is held.
+    let id: Option<i64> = sqlx::query_scalar(
+        "INSERT INTO ai_usage (feature, model, user_id)
+         SELECT $1, $2, $3
+         WHERE (SELECT count(*) FROM ai_usage WHERE user_id = $3 AND created_at > now() - interval '1 day') < $4
+         RETURNING id",
+    )
+    .bind(feature)
+    .bind(model)
+    .bind(user)
+    .bind(daily)
+    .fetch_optional(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(id)
+}
+
+/// How a reserved request came out.
+pub async fn finish_usage(
+    pool: &PgPool,
+    id: i64,
+    prompt: i32,
+    completion: i32,
+    error: Option<&str>,
+) -> Result<(), Error> {
+    sqlx::query("UPDATE ai_usage SET prompt_tokens = $2, completion_tokens = $3, ok = $4, error = $5 WHERE id = $1")
+        .bind(id)
+        .bind(prompt)
+        .bind(completion)
+        .bind(error.is_none())
+        .bind(error.map(|e| e.chars().take(300).collect::<String>()))
+        .execute(pool)
+        .await
+        .map(|_| ())
+}
+
 /// Requests a member made in the last 24 hours.
 pub async fn requests_today(pool: &PgPool, user: i64) -> Result<i64, Error> {
     sqlx::query_scalar("SELECT count(*) FROM ai_usage WHERE user_id = $1 AND created_at > now() - interval '1 day'")
@@ -153,6 +204,38 @@ pub async fn topic_posts(
     .bind(item)
     .bind(after)
     .bind(limit)
+    .fetch_all(pool)
+    .await
+}
+
+/// Both ends of a stretch of a topic: of its visible posts after `after`, up to `upto`, the first
+/// `opening` and the newest `newest`, each once, oldest first. In a long topic it is the middle
+/// that is left out, never the latest replies.
+pub async fn topic_posts_ends(
+    pool: &PgPool,
+    item: i64,
+    after: i32,
+    upto: i32,
+    opening: i64,
+    newest: i64,
+) -> Result<Vec<(i32, String, String)>, Error> {
+    sqlx::query_as(
+        "SELECT t.post_number, COALESCE(u.username, 'deleted'), bf_strip_hidden(t.raw) FROM (
+           (SELECT post_number, author_id, raw FROM posts
+            WHERE item_id = $1 AND state = 'visible' AND post_number > $2 AND post_number <= $3
+            ORDER BY post_number LIMIT $4)
+           UNION
+           (SELECT post_number, author_id, raw FROM posts
+            WHERE item_id = $1 AND state = 'visible' AND post_number > $2 AND post_number <= $3
+            ORDER BY post_number DESC LIMIT $5)
+         ) t LEFT JOIN users u ON u.id = t.author_id
+         ORDER BY t.post_number",
+    )
+    .bind(item)
+    .bind(after)
+    .bind(upto)
+    .bind(opening)
+    .bind(newest)
     .fetch_all(pool)
     .await
 }
@@ -281,6 +364,7 @@ pub struct StoredVector {
     pub vec: Vec<u8>,
 }
 
+#[allow(clippy::too_many_arguments)]
 pub async fn upsert_embedding(
     pool: &PgPool,
     item: i64,
@@ -289,10 +373,12 @@ pub async fn upsert_embedding(
     vec: &[u8],
     dims: i32,
     hash: &str,
+    read_at: DateTime<Utc>,
 ) -> Result<(), Error> {
     sqlx::query(
-        "INSERT INTO ai_embeddings (item_id, node_id, model, dims, vec, text_hash) VALUES ($1, $2, $3, $4, $5, $6)
-         ON CONFLICT (item_id) DO UPDATE SET node_id = $2, model = $3, dims = $4, vec = $5, text_hash = $6, updated_at = now()",
+        "INSERT INTO ai_embeddings (item_id, node_id, model, dims, vec, text_hash, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         ON CONFLICT (item_id) DO UPDATE SET node_id = $2, model = $3, dims = $4, vec = $5, text_hash = $6, updated_at = $7",
     )
     .bind(item)
     .bind(node)
@@ -300,9 +386,21 @@ pub async fn upsert_embedding(
     .bind(dims)
     .bind(vec)
     .bind(hash)
+    .bind(read_at)
     .execute(pool)
     .await
     .map(|_| ())
+}
+
+/// Marks a vector as up to date with the text read at `read_at`, which turned out not to differ.
+pub async fn keep_embedding(pool: &PgPool, item: i64, node: i64, read_at: DateTime<Utc>) -> Result<(), Error> {
+    sqlx::query("UPDATE ai_embeddings SET node_id = $2, updated_at = $3 WHERE item_id = $1")
+        .bind(item)
+        .bind(node)
+        .bind(read_at)
+        .execute(pool)
+        .await
+        .map(|_| ())
 }
 
 /// Every stored vector of this model, for the in-memory index. The forum is the topic's current
@@ -318,20 +416,36 @@ pub async fn all_embeddings(pool: &PgPool, model: &str, limit: i64) -> Result<Ve
     .await
 }
 
-/// Topics whose embedding is missing, was made by another model, or is older than the topic's
-/// text: (item, node, title, opening post, hash now).
+#[derive(Debug, Clone, FromRow)]
+pub struct EmbeddingWork {
+    pub item_id: i64,
+    pub node_id: i64,
+    pub title: String,
+    /// The first post, without its hidden blocks.
+    pub opening: String,
+    /// The hash of the text the stored vector of this model was made from.
+    pub embedded_hash: Option<String>,
+    pub read_at: DateTime<Utc>,
+}
+
+/// Topics whose embedding is missing, was made by another model, or may be older than the topic's
+/// text: the topic or its first post changed since, or many replies went by. `embedded_hash`
+/// tells whether the text really differs.
 pub async fn embedding_work(
     pool: &PgPool,
     model: &str,
     nodes: Option<&[i64]>,
     limit: i64,
-) -> Result<Vec<(i64, i64, String, String)>, Error> {
+) -> Result<Vec<EmbeddingWork>, Error> {
     sqlx::query_as(
-        "SELECT i.id, i.node_id, i.title, COALESCE(bf_strip_hidden(p.raw), '') FROM items i
+        "SELECT i.id AS item_id, i.node_id, i.title, COALESCE(bf_strip_hidden(p.raw), '') AS opening,
+                CASE WHEN e.model = $1 THEN e.text_hash END AS embedded_hash, now() AS read_at
+         FROM items i
          LEFT JOIN posts p ON p.item_id = i.id AND p.post_number = 1
          LEFT JOIN ai_embeddings e ON e.item_id = i.id
          WHERE i.kind = 'topic' AND i.state = 'visible' AND ($3::bigint[] IS NULL OR i.node_id = ANY($3))
-           AND (e.item_id IS NULL OR e.model <> $1 OR e.updated_at < i.last_posted_at - interval '7 days')
+           AND (e.item_id IS NULL OR e.model <> $1 OR e.updated_at < i.last_posted_at - interval '7 days'
+                OR e.updated_at < i.updated_at OR e.updated_at < p.updated_at)
          ORDER BY i.last_posted_at DESC LIMIT $2",
     )
     .bind(model)

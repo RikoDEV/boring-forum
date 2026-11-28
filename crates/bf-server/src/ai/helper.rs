@@ -35,6 +35,9 @@ struct Ask {
     /// The topic it replies to, when it is a reply.
     #[serde(default)]
     topic: Option<i64>,
+    /// The post it rewrites, when it is an edit.
+    #[serde(default)]
+    post: Option<i64>,
 }
 
 const REWRITES: [&str; 6] = ["proofread", "friendly", "formal", "shorten", "explain", "translate"];
@@ -82,19 +85,31 @@ async fn helper(
         return Err(AppError::Validation(en("Write something first, up to 8000 characters.").into()));
     }
     // A draft for a private forum stays off the provider unless the administrator allowed it.
-    let mut node = ask.forum;
-    if let Some(t) = ask.topic {
-        node = sqlx::query_scalar("SELECT node_id FROM items WHERE id = $1")
-            .bind(t)
+    // With "public content only" on, the request has to say where the draft goes: one that names
+    // no forum (a private message, a profile) or none that exists is refused too. The post being
+    // edited comes first, then the topic replied to, then the forum.
+    let public_only = s.bool("ai_public_only");
+    let node: Option<i64> = if let Some(p) = ask.post {
+        sqlx::query_scalar("SELECT i.node_id FROM posts p JOIN items i ON i.id = p.item_id WHERE p.id = $1")
+            .bind(p)
             .fetch_optional(state.db()?)
             .await
-            .db()?;
+            .db()?
+    } else if let Some(t) = ask.topic {
+        sqlx::query_scalar("SELECT node_id FROM items WHERE id = $1").bind(t).fetch_optional(state.db()?).await.db()?
+    } else {
+        ask.forum
+    };
+    if public_only {
+        let allowed = match node {
+            Some(f) => may_send(&state, f).await,
+            None => false,
+        };
+        if !allowed {
+            return Err(super::private_forum());
+        }
     }
-    if let Some(f) = node
-        && !may_send(&state, f).await
-    {
-        return Err(super::private_forum());
-    }
+    let guest = bf_core::perms::Actor { groups: vec![1.into()], ..Default::default() };
     let uid = user.id.get();
     let lang = language_name(v.locale);
     let pool = state.db()?;
@@ -125,8 +140,14 @@ async fn helper(
             Ok(Json(json!({ "titles": titles })).into_response())
         }
         "tags" => {
-            // Only tags used in forums this member can read: a private forum's tags must not reach the model.
-            let readable = state.forum.get(pool).await?.readable(&v.actor);
+            // Only tags used in forums this member can read, and with "public content only" on,
+            // guests too: a private forum's tags must not reach the model.
+            let tree = state.forum.get(pool).await?;
+            let mut readable = tree.readable(&v.actor);
+            if public_only {
+                let open = tree.readable(&guest);
+                readable.retain(|n| open.contains(n));
+            }
             let mut known = bf_db::forum::tags::all_tags_in(pool, &readable).await.db()?;
             known.sort_by_key(|t| std::cmp::Reverse(t.topics));
             let names: Vec<String> = known.iter().take(80).map(|t| t.name.clone()).collect();
@@ -153,6 +174,8 @@ async fn helper(
                 .nodes
                 .iter()
                 .filter(|n| n.kind == "forum" && tree.perms(&v.actor, n.id).has(Perms::CREATE))
+                // Their names go into the prompt too.
+                .filter(|n| !public_only || tree.perms(&guest, n.id).has(Perms::READ))
                 .map(|n| (n.id, n.title.clone()))
                 .collect();
             if choices.is_empty() {

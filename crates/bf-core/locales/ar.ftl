@@ -1499,6 +1499,26 @@ mail-digest-body =
     — { $site }
 
 ## Messages from the code (scripts/i18n.py): named after their English text
+# Password must be at least 10 characters
+msg-password_must_be_at_least_10_characters = يجب ألا تقل كلمة المرور عن 10 أحرف
+# Password is too long
+msg-password_is_too_long = كلمة المرور طويلة جدًا
+# Password must not be your username
+msg-password_must_not_be_your_username = يجب ألا تكون كلمة المرور هي اسم المستخدم
+# That password is one of the most common ones and is easy to guess. Choose another.
+msg-that_password_is_one_of_the_most_common_ones_and_is = كلمة المرور هذه من أكثر الكلمات شيوعًا ويسهل تخمينها. اختر غيرها.
+# Username must be 3–20 characters
+msg-username_must_be_3_20_characters = يجب أن يتكوّن اسم المستخدم من 3 إلى 20 حرفًا
+# Username may only contain letters, digits, _ - and .
+msg-username_may_only_contain_letters_digits_and = لا يمكن أن يحتوي اسم المستخدم إلا على حروف وأرقام و _ - .
+# Username must start and end with a letter or digit
+msg-username_must_start_and_end_with_a_letter_or_digit = يجب أن يبدأ اسم المستخدم وينتهي بحرف أو رقم
+# Username must use letters from one writing system
+msg-username_must_use_letters_from_one_writing_system = يجب أن تكون حروف اسم المستخدم من نظام كتابة واحد
+# Unknown browser
+msg-unknown_browser = متصفح غير معروف
+# unknown system
+msg-unknown_system = نظام غير معروف
 # At most {max} images.
 msg-at_most_max_images = { $max } صور على الأكثر.
 # Not found
@@ -1515,8 +1535,14 @@ msg-too_many_requests = طلبات كثيرة جدًا
 msg-validation_failed = فشل التحقق
 # Internal server error
 msg-internal_server_error = خطأ داخلي في الخادم
+# Each header link needs a page of this site, or a label of up to 60 characters and an address that starts with / or https://.
+msg-each_header_link_needs_a_page_of_this_site_or_a_label = يحتاج كل رابط في الترويسة إلى صفحة من هذا الموقع، أو إلى تسمية لا تزيد على 60 حرفًا وعنوان يبدأ بـ / أو https://.
+# chat
+msg-chat_2 = الدردشة
 # Welcome to {name}! A few quick steps will get you started.
 msg-welcome_to_name_a_few_quick_steps_will_get_you_started = مرحبًا بك في { $name }! بضع خطوات سريعة ستساعدك على البدء.
+# Your trust level went down to {name}: your previous level needs recent activity
+msg-your_trust_level_went_down_to_name_your_previous_level = انخفض مستوى الثقة لديك إلى { $name }: يتطلب مستواك السابق نشاطًا حديثًا
 # The event “{title}” was changed
 msg-the_event_title_was_changed = تم تغيير الفعالية «{ $title }»
 # The event “{title}” was cancelled
@@ -1525,6 +1551,104 @@ msg-the_event_title_was_cancelled = تم إلغاء الفعالية «{ $title 
 msg-n_people_answered_your_event_title = أجاب { $n } أشخاص على فعاليتك «{ $title }»
 # {by} answered your event “{title}”
 msg-by_answered_your_event_title = أجاب { $by } على فعاليتك «{ $title }»
+# Someone mentions you
+msg-someone_mentions_you = يذكرك أحدهم
+# Someone replies to your post
+msg-someone_replies_to_your_post = يردّ أحدهم على منشورك
+# Someone quotes your post
+msg-someone_quotes_your_post = يقتبس أحدهم من منشورك
+# New posts in topics you watch
+msg-new_posts_in_topics_you_watch = منشورات جديدة في المواضيع التي تراقبها
+# Someone invites you to a topic
+msg-someone_invites_you_to_a_topic = يدعوك أحدهم إلى موضوع
+# Someone links to your topic
+msg-someone_links_to_your_topic = يضع أحدهم رابطًا إلى موضوعك
+# Someone likes your post
+msg-someone_likes_your_post = يعجب أحدهم بمنشورك
+# Private messages
+msg-private_messages = الرسائل الخاصة
+# Direct chat messages
+msg-direct_chat_messages = رسائل الدردشة المباشرة
+# Someone mentions you in chat
+msg-someone_mentions_you_in_chat = يذكرك أحدهم في الدردشة
+# Someone adds you to a chat channel
+msg-someone_adds_you_to_a_chat_channel = يضيفك أحدهم إلى قناة دردشة
+# Someone follows you
+msg-someone_follows_you = يتابعك أحدهم
+# Someone you follow posts
+msg-someone_you_follow_posts = ينشر شخص تتابعه
+# Replies to your status
+msg-replies_to_your_status = الردود على حالتك
+# You earn a badge
+msg-you_earn_a_badge = تحصل على وسام
+# Your trust level goes up
+msg-your_trust_level_goes_up = يرتفع مستوى الثقة لديك
+# You are close to the next trust level
+msg-you_are_close_to_the_next_trust_level = تقترب من مستوى الثقة التالي
+# Your trust level goes down
+msg-your_trust_level_goes_down = ينخفض مستوى الثقة لديك
+# You join a group
+msg-you_join_a_group = تنضم إلى مجموعة
+# Someone accepts your invitation
+msg-someone_accepts_your_invitation = يقبل أحدهم دعوتك
+# Club invitations
+msg-club_invitations = دعوات النوادي
+# Requests to join your club
+msg-requests_to_join_your_club = طلبات الانضمام إلى ناديك
+# Your request to join a group is declined
+msg-your_request_to_join_a_group_is_declined = يُرفض طلب انضمامك إلى مجموعة
+# Votes on your poll
+msg-votes_on_your_poll = الأصوات في استطلاعك
+# A poll you voted in closes
+msg-a_poll_you_voted_in_closes = يُغلق استطلاع صوّتَّ فيه
+# Calendar events tomorrow
+msg-calendar_events_tomorrow = فعاليات الغد في التقويم
+# An event you answered is changed
+msg-an_event_you_answered_is_changed = تُعدَّل فعالية رددتَ على دعوتها
+# Someone answers your event
+msg-someone_answers_your_event = يردّ أحدهم على فعاليتك
+# An event you answered is cancelled
+msg-an_event_you_answered_is_cancelled = تُلغى فعالية رددتَ على دعوتها
+# Bookmark reminders
+msg-bookmark_reminders = تذكيرات الإشارات المرجعية
+# Your post is marked as the answer
+msg-your_post_is_marked_as_the_answer = يُعلَّم منشورك على أنه الإجابة
+# A host answers your live question
+msg-a_host_answers_your_live_question = يجيب المضيف عن سؤالك المباشر
+# Someone joins through your referral link
+msg-someone_joins_through_your_referral_link = ينضم أحدهم عبر رابط الإحالة الخاص بك
+# News and announcements from the site
+msg-news_and_announcements_from_the_site = أخبار الموقع وإعلاناته
+# A topic is assigned to you
+msg-a_topic_is_assigned_to_you = يُسنَد إليك موضوع
+# Staff edit your post
+msg-staff_edit_your_post = يعدّل الطاقم منشورك
+# Staff move your topic
+msg-staff_move_your_topic = ينقل الطاقم موضوعك
+# Your queued post is approved
+msg-your_queued_post_is_approved = تتم الموافقة على منشورك المنتظر
+# Your report is handled
+msg-your_report_is_handled = تتم معالجة بلاغك
+# New items to review (staff)
+msg-new_items_to_review_staff = عناصر جديدة للمراجعة (الطاقم)
+# Site problems (administrators)
+msg-site_problems_administrators = مشكلات الموقع (للمديرين)
+# Everything
+msg-everything = كل شيء
+# Mentions
+msg-mentions = الإشارات
+# Replies
+msg-replies = الردود
+# Likes
+msg-likes = الإعجابات
+# Messages
+msg-messages = الرسائل
+# Bookmarks
+msg-bookmarks = الإشارات المرجعية
+# Community
+msg-community = المجتمع
+# From staff
+msg-from_staff = من الطاقم
 # Turn on Cloudflare's real visitor address
 msg-turn_on_cloudflare_s_real_visitor_address = فعّل عنوان الزائر الحقيقي من Cloudflare
 # {n} of {total} recent sign-ins came from Cloudflare's own addresses, so the site sees the same few visitors: rate limits, IP bans and the staff log use the wrong address. The setting trusts the visitor address Cloudflare passes on, only from Cloudflare.
@@ -1567,6 +1691,18 @@ msg-regular = عضو منتظم
 msg-trusted = موثوق
 # Leader
 msg-leader = قائد
+# Trust levels must be a list.
+msg-trust_levels_must_be_a_list = يجب أن تكون مستويات الثقة قائمة.
+# There must be between 1 and 21 trust levels.
+msg-there_must_be_between_1_and_21_trust_levels = يجب أن يتراوح عدد مستويات الثقة بين 1 و21.
+# A trust level name is too long or has characters it cannot have.
+msg-a_trust_level_name_is_too_long_or_has_characters_it = اسم أحد مستويات الثقة طويل جدًا أو يحتوي على محارف غير مسموحة.
+# A trust level requirement is out of range.
+msg-a_trust_level_requirement_is_out_of_range = أحد متطلبات مستوى الثقة خارج النطاق.
+# Level 0 is where everyone starts and has no requirements.
+msg-level_0_is_where_everyone_starts_and_has_no_requirements = المستوى 0 هو نقطة بداية الجميع ولا متطلبات له.
+# A level can only be earned when the level below it is earned too.
+msg-a_level_can_only_be_earned_when_the_level_below_it_is = لا يمكن اكتساب المستوى إلا إذا كان المستوى الأدنى منه مكتسبًا أيضًا.
 # First Chat
 msg-first_chat = أول دردشة
 # Sent a chat message
@@ -1589,8 +1725,6 @@ msg-sent_10000_chat_messages = أرسل 10000 رسالة دردشة
 msg-welcome = مرحبًا
 # Received a first like
 msg-received_a_first_like = حصل على أول إعجاب
-# Community
-msg-community = المجتمع
 # Nice Reply
 msg-nice_reply = رد جميل
 # Received 10 likes on a reply
@@ -1983,6 +2117,20 @@ msg-reached_trust_level_2 = وصل إلى مستوى الثقة 2
 msg-reached_trust_level_3 = وصل إلى مستوى الثقة 3
 # Reached trust level 4
 msg-reached_trust_level_4 = وصل إلى مستوى الثقة 4
+# Guests
+msg-guests = الزوار
+# Members
+msg-members = الأعضاء
+# Moderators
+msg-moderators = المشرفون
+# Administrators
+msg-administrators = المسؤولون
+# Off topic
+msg-off_topic = خارج الموضوع
+# Inappropriate
+msg-inappropriate = غير لائق
+# Illegal
+msg-illegal = غير قانوني
 # AI: turn on the features below (needs a provider)
 msg-ai_turn_on_the_features_below_needs_a_provider = الذكاء الاصطناعي: فعّل الميزات أدناه (يتطلب مزوّدًا)
 # AI provider: openai (OpenAI, Ollama, vLLM, OpenRouter, Gemini and others that speak its API), anthropic or mock (canned answers, no network; for development and tests)
@@ -2111,6 +2259,8 @@ msg-trust_level_needed_to_change_your_username = مستوى الثقة اللا�
 msg-hide_a_post_from_members_once_this_many_members_report = إخفاء المنشور عن الأعضاء عندما يبلغ عنه هذا العدد
 # Offline mode: only administrators can use the site
 msg-offline_mode_only_administrators_can_use_the_site = وضع عدم الاتصال: يمكن للمسؤولين فقط استخدام الموقع
+# We are doing some maintenance and will be back soon.
+msg-we_are_doing_some_maintenance_and_will_be_back_soon = نجري بعض أعمال الصيانة وسنعود قريبًا.
 # Message shown while the site is offline
 msg-message_shown_while_the_site_is_offline = الرسالة المعروضة أثناء عدم الاتصال
 # Authors can edit for this long after posting; 0 is unlimited
@@ -2657,10 +2807,30 @@ msg-label_add_your_name_after_p = { $label }: أضف اسمك بعد { $p }
 msg-label_must_start_with_p = يجب أن يبدأ الحقل { $label } بـ { $p }
 # or
 msg-or = أو
+# Give the field a label of up to 80 characters.
+msg-give_the_field_a_label_of_up_to_80_characters = أعطِ الحقل تسمية لا تتجاوز 80 حرفًا.
+# Choose a type: short text, long text, link or choice.
+msg-choose_a_type_short_text_long_text_link_or_choice = اختر نوعًا: نص قصير أو نص طويل أو رابط أو اختيار.
+# Up to 10 allowed link starts.
+msg-up_to_10_allowed_link_starts = يُسمح بعشرة بدايات روابط على الأكثر.
+# Short entries need an allowed link start to add them to.
+msg-short_entries_need_an_allowed_link_start_to_add_them_to = تحتاج الإدخالات القصيرة إلى بداية رابط مسموحة تُضاف إليها.
+# This group belongs to a plugin; uninstall the plugin to remove it.
+msg-this_group_belongs_to_a_plugin_uninstall_the_plugin_to = هذه المجموعة تابعة لإضافة؛ أزل تثبيت الإضافة لحذفها.
+# This group belongs to a club; delete the club instead.
+msg-this_group_belongs_to_a_club_delete_the_club_instead = هذه المجموعة تابعة لنادٍ؛ احذف النادي بدلًا منها.
+# A poll is limited to this group; change the poll before deleting the group.
+msg-a_poll_is_limited_to_this_group_change_the_poll_before = يقتصر أحد الاستطلاعات على هذه المجموعة؛ عدّل الاستطلاع قبل حذفها.
 # To stop these emails, open:
 msg-to_stop_these_emails_open = لإيقاف هذه الرسائل، افتح:
 # To mute this topic, open:
 msg-to_mute_this_topic_open = لكتم هذا الموضوع، افتح:
+# The tag {name} cannot be used in this forum.
+msg-the_tag_name_cannot_be_used_in_this_forum = لا يمكن استخدام الوسم { $name } في هذا المنتدى.
+# Choose only one tag from {name}.
+msg-choose_only_one_tag_from_name = اختر وسمًا واحدًا فقط من { $name }.
+# Rejected at sign-up
+msg-rejected_at_sign_up = رُفض عند التسجيل
 # That page does not exist.
 msg-that_page_does_not_exist = هذه الصفحة غير موجودة.
 # An administrator must give up that role first.
@@ -2688,6 +2858,8 @@ msg-your_account_will_be_deleted_site = سيُحذف حسابك - { $site }
 msg-bad_secret = سر غير صالح
 # Turn on two-factor authentication first.
 msg-turn_on_two_factor_authentication_first = فعّل المصادقة الثنائية أولًا.
+# Your account is waiting for approval by the staff.
+msg-your_account_is_waiting_for_approval_by_the_staff = حسابك بانتظار موافقة الطاقم.
 # Your current password is not correct.
 msg-your_current_password_is_not_correct = كلمة المرور الحالية غير صحيحة.
 # Your password was changed
@@ -2773,6 +2945,8 @@ msg-pick_a_listed_language_a_text_size_from_90_to_125_and_a = اختر لغة م
 msg-hours_run_from_0_to_23 = الساعات من 0 إلى 23.
 # Choose up to a year.
 msg-choose_up_to_a_year = اختر سنة واحدة على الأكثر.
+# {browser} on {system}
+msg-browser_on_system = { $browser } على { $system }
 # no expiry
 msg-no_expiry = بلا انتهاء
 # expired
@@ -2793,8 +2967,6 @@ msg-that_is_your_only_way_to_sign_in_set_a_password_or_add = هذه هي طري�
 msg-your_privacy_settings_were_saved = تم حفظ إعدادات الخصوصية.
 # All remembered devices were forgotten.
 msg-all_remembered_devices_were_forgotten = تم نسيان جميع الأجهزة المتذكَّرة.
-# Your account is waiting for approval by the staff.
-msg-your_account_is_waiting_for_approval_by_the_staff = حسابك بانتظار موافقة الطاقم.
 # Website must start with https:// or http://
 msg-website_must_start_with_https_or_http = يجب أن يبدأ الموقع بـ https:// أو http://
 # Time zone must look like Europe/Warsaw
@@ -2835,6 +3007,10 @@ msg-no_mail_transport_is_configured_so_email_is_not = لم يُضبط أي نا�
 msg-version_version_is_available_and_contains_a_security = الإصدار { $version } متاح ويتضمن إصلاحًا أمنيًا؛ هذا الإصدار هو { $current }
 # Version {version} is available; this is {current}
 msg-version_version_is_available_this_is_current = الإصدار { $version } متاح؛ هذا الإصدار هو { $current }
+# Test email from {site}
+msg-test_email_from_site = رسالة تجريبية من { $site }
+# If you can read this, outgoing mail works.
+msg-if_you_can_read_this_outgoing_mail_works = إذا استطعت قراءة هذا فالبريد الصادر يعمل.
 # Use a short name of letters and digits, and an uploaded image.
 msg-use_a_short_name_of_letters_and_digits_and_an_uploaded = استخدم اسمًا قصيرًا من أحرف وأرقام، وصورة مرفوعة.
 # The Data Explorer is not configured. Set BF_EXPLORER_DATABASE_URL to a connection that logs in as the restricted bf_explorer role (see deploy/postgres/roles.sql).
@@ -3001,6 +3177,8 @@ msg-unknown_forum_or_group = منتدى أو مجموعة غير معروفة.
 msg-some_usernames_do_not_exist = بعض أسماء المستخدمين غير موجودة.
 # Up to 30 prefixes of at most 24 characters.
 msg-up_to_30_prefixes_of_at_most_24_characters = حتى 30 بادئة، كل منها 24 حرفًا على الأكثر.
+# The tag group {name} is limited to this forum only. Change the group's forums first.
+msg-the_tag_group_name_is_limited_to_this_forum_only_change = مجموعة الوسوم { $name } مقصورة على هذا المنتدى فقط. غيّر منتديات المجموعة أولًا.
 # Set up two-factor for yourself before requiring it for your own group.
 msg-set_up_two_factor_for_yourself_before_requiring_it_for = أعدّ المصادقة الثنائية لنفسك قبل فرضها على مجموعتك.
 # Not a valid tag name.
@@ -3045,8 +3223,6 @@ msg-top_topics = أفضل المواضيع
 msg-search = البحث
 # Tag pages
 msg-tag_pages = صفحات الوسوم
-# Members
-msg-members = الأعضاء
 # Groups
 msg-groups = المجموعات
 # Badges
@@ -3103,6 +3279,12 @@ msg-unknown_action_2 = إجراء غير معروف
 msg-write_something_first_up_to_8000_characters = اكتب شيئًا أولًا، بحد أقصى 8000 حرف.
 # AI features are not used in private forums.
 msg-ai_features_are_not_used_in_private_forums = لا تُستخدم ميزات الذكاء الاصطناعي في المنتديات الخاصة.
+# An automated check judged the post to be spam and hid it until a moderator reviews it.
+msg-an_automated_check_judged_the_post_to_be_spam_and_hid = عدّ فحص آلي المنشور مزعجًا وأخفاه حتى يراجعه مشرف.
+# An automated check judged the post to be abusive and hid it until a moderator reviews it.
+msg-an_automated_check_judged_the_post_to_be_abusive_and = عدّ فحص آلي المنشور مسيئًا وأخفاه حتى يراجعه مشرف.
+# The AI judged a post of theirs to be spam.
+msg-the_ai_judged_a_post_of_theirs_to_be_spam = عدّ الذكاء الاصطناعي أحد منشوراته مزعجًا.
 # You have read everything in this topic.
 msg-you_have_read_everything_in_this_topic = لقد قرأت كل ما في هذا الموضوع.
 # This topic is too short to summarize.
@@ -3145,8 +3327,12 @@ msg-api_key_created = تم إنشاء مفتاح API
 msg-copy_this_key_now_it_is_not_shown_again_token = انسخ هذا المفتاح الآن؛ لن يظهر مرة أخرى: { $token }
 # Log in
 msg-log_in = تسجيل الدخول
+# Single sign-on
+msg-single_sign_on = الدخول الموحّد
 # Administrators cannot be impersonated.
 msg-administrators_cannot_be_impersonated = لا يمكن انتحال صفة المديرين.
+# This account is suspended, so it cannot be viewed as. Lift the suspension first.
+msg-this_account_is_suspended_so_it_cannot_be_viewed_as = هذا الحساب موقوف، لذا لا يمكن التصفح بصفته. ارفع الإيقاف أولًا.
 # Register
 msg-register = التسجيل
 # Hi {name},\n\nYour account was just logged in to from a new address ({ip}).\n\nIf this was not you, change your password and log out other sessions under Account settings.\n\n— {site}\n
@@ -3260,6 +3446,8 @@ msg-the_passkey_request_expired_try_again = انتهت صلاحية طلب مف�
 msg-that_passkey_is_already_registered = مفتاح المرور هذا مسجّل بالفعل.
 # That passkey was not accepted.
 msg-that_passkey_was_not_accepted = لم يُقبل مفتاح المرور هذا.
+# That is your only way to sign in. Set a password or connect an outside login first.
+msg-that_is_your_only_way_to_sign_in_set_a_password_or = هذه هي طريقتك الوحيدة لتسجيل الدخول. عيّن كلمة مرور أو اربط تسجيل دخول خارجيًا أولًا.
 # That passkey is not registered here.
 msg-that_passkey_is_not_registered_here = مفتاح المرور هذا غير مسجّل هنا.
 # The passkey could not be added: {e}.
@@ -3300,6 +3488,8 @@ msg-go_to_the_forums = اذهب إلى المنتديات
 msg-that_username_looks_too_much_like_an_existing_member_s = يشبه اسم المستخدم هذا اسم عضو موجود أكثر مما ينبغي.
 # That invite code is no longer valid.
 msg-that_invite_code_is_no_longer_valid = رمز الدعوة هذا لم يعد صالحًا.
+# New members can include at most {n} links here.
+msg-new_members_can_include_at_most_n_links_here = يمكن للأعضاء الجدد تضمين { $n } روابط على الأكثر هنا.
 # Hi {name},\n\nSomeone just tried to register on {site} with this email address, but it already belongs to your account.\n\nIf it was you, log in, or reset your password if you have forgotten it: {link}\n\nIf not, you can ignore this email.\n\n— {site}\n
 msg-hi_name_someone_just_tried_to_register_on_site_with =
     مرحبًا { $name }،
@@ -3355,6 +3545,8 @@ msg-choose_a_medal_shape_colour_and_icon_from_the_lists = اختر شكل الو
 msg-give_the_badge_a_group_of_up_to_40_characters = أعطِ الشارة مجموعة من 40 حرفًا على الأكثر.
 # A plugin's badges belong to the plugin: remove the plugin to remove them.
 msg-a_plugin_s_badges_belong_to_the_plugin_remove_the = شارات الإضافة تابعة لها: أزل الإضافة لإزالتها.
+# Other bot
+msg-other_bot = روبوت آخر
 # This channel is archived.
 msg-this_channel_is_archived = هذه القناة مؤرشفة.
 # You have started as many clubs as a member can.
@@ -3377,10 +3569,20 @@ msg-there_is_no_member_by_that_name = لا يوجد عضو بهذا الاسم.
 msg-the_owner_cannot_be_removed_from_their_own_club = لا يمكن إزالة المالك من ناديه.
 # Only a member of the club can take it over.
 msg-only_a_member_of_the_club_can_take_it_over = لا يمكن لأحد تولّي النادي إلا عضو فيه.
+# Some tags are limited to this club's forum only. Ask an administrator to change that first.
+msg-some_tags_are_limited_to_this_club_s_forum_only_ask_an = بعض الوسوم مقصورة على منتدى هذا النادي فقط. اطلب من مسؤول تغيير ذلك أولًا.
 # A club with topics cannot be deleted. Archive it instead.
 msg-a_club_with_topics_cannot_be_deleted_archive_it_instead = لا يمكن حذف نادٍ فيه مواضيع. أرشفه بدلًا من ذلك.
 # The owner cannot leave their own club.
 msg-the_owner_cannot_leave_their_own_club = لا يمكن للمالك مغادرة ناديه.
+# Club group: {name}
+msg-club_group_name = نادي: { $name }
+# Pages
+msg-pages = الصفحات
+# Previous
+msg-previous = السابق
+# Next
+msg-next = التالي
 # Sign in to join
 msg-sign_in_to_join = سجّل الدخول للانضمام
 # Sign in to ask
@@ -3571,12 +3773,8 @@ msg-add_to_your_calendar_ics = أضف إلى تقويمك (.ics)
 msg-remove_event = إزالة الحدث
 # Month
 msg-month = الشهر
-# Previous
-msg-previous = السابق
 # Today
 msg-today = اليوم
-# Next
-msg-next = التالي
 # Subscribe (.ics)
 msg-subscribe_ics = اشترك (.ics)
 # Mon
@@ -3625,20 +3823,18 @@ msg-privacy_policy = سياسة الخصوصية
 msg-community_guidelines = إرشادات المجتمع
 # One of those members cannot be messaged.
 msg-one_of_those_members_cannot_be_messaged = لا يمكن مراسلة أحد هؤلاء الأعضاء.
+# That is too many people for one conversation.
+msg-that_is_too_many_people_for_one_conversation = هذا عدد كبير جدًا من الأشخاص لمحادثة واحدة.
 # You have started too many conversations. Try again later.
 msg-you_have_started_too_many_conversations_try_again_later = بدأت محادثات كثيرة جدًا. حاول لاحقًا.
 # Name at least one other member.
 msg-name_at_least_one_other_member = اذكر عضوًا آخر واحدًا على الأقل.
-# That is too many people for one conversation.
-msg-that_is_too_many_people_for_one_conversation = هذا عدد كبير جدًا من الأشخاص لمحادثة واحدة.
 # You have added too many people to conversations. Try again later.
 msg-you_have_added_too_many_people_to_conversations_try = لقد أضفت عددًا كبيرًا جدًا من الأشخاص إلى المحادثات. حاول مرة أخرى لاحقًا.
 # Choose a folder name of up to 40 characters.
 msg-choose_a_folder_name_of_up_to_40_characters = اختر اسم مجلد من 40 حرفًا على الأكثر.
 # Say what is wrong, in up to 1000 characters.
 msg-say_what_is_wrong_in_up_to_1000_characters = قل ما المشكلة، في 1000 حرف على الأكثر.
-# Messages
-msg-messages = الرسائل
 # Reported messages
 msg-reported_messages = الرسائل المُبلغ عنها
 # Reported conversation
@@ -3716,6 +3912,8 @@ msg-edit_profile = تعديل الملف الشخصي
 msg-write_your_first_post = اكتب مشاركتك الأولى
 # Reply to a topic or start your own. Everyone starts somewhere.
 msg-reply_to_a_topic_or_start_your_own_everyone_starts = ردّ على موضوع أو ابدأ موضوعك. الجميع بدأ من مكان ما.
+# That text needs a moderator; please choose other words.
+msg-that_text_needs_a_moderator_please_choose_other_words = يحتاج هذا النص إلى مشرف؛ اختر كلمات أخرى.
 # A poll needs a question of up to 200 characters.
 msg-a_poll_needs_a_question_of_up_to_200_characters = يحتاج الاستطلاع إلى سؤال لا يزيد عن 200 حرف.
 # The closing time must be in the future.
@@ -3726,6 +3924,8 @@ msg-name_up_to_10_groups = اذكر 10 مجموعات على الأكثر.
 msg-that_is_not_a_reply_number = هذا ليس رقم رد.
 # There is no such reply.
 msg-there_is_no_such_reply = لا يوجد رد بهذا الرقم.
+# Members voted while this poll was secret, so who voted cannot be shown now.
+msg-members_voted_while_this_poll_was_secret_so_who_voted = صوّت الأعضاء حين كان هذا الاستطلاع سريًا، لذا لا يمكن الآن إظهار من صوّت.
 # That closing time is not a date and time.
 msg-that_closing_time_is_not_a_date_and_time = وقت الإغلاق هذا ليس تاريخًا ووقتًا.
 # This poll is closed.
@@ -3806,6 +4006,8 @@ msg-leading = في المقدمة
 msg-first_choices_n = الخيارات الأولى: { $n }
 # (your vote)
 msg-your_vote = (صوتك)
+# and {n} more
+msg-and_n_more = و{ $n } آخرين
 # Average: {avg}
 msg-average_avg = المتوسط: { $avg }
 # Instant-runoff count, round {round}: {votes} of {counted} ballots for the first place
@@ -3838,6 +4040,12 @@ msg-removing_those_options_deletes_n_votes_tick_the_box_to = إزالة هذه �
 msg-choose_at_most_n_options = اختر { $n } خيارات على الأكثر.
 # A topic with this title already exists.
 msg-a_topic_with_this_title_already_exists = يوجد موضوع بهذا العنوان بالفعل.
+# post #{n}
+msg-post_n = المنشور #{ $n }
+# New topic
+msg-new_topic = موضوع جديد
+# Reply
+msg-reply = رد
 # A group rule needs a name, at least one condition and a group (not a staff group). Trust levels are set in Settings.
 msg-a_group_rule_needs_a_name_at_least_one_condition_and_a = تحتاج قاعدة المجموعة إلى اسم وشرط واحد على الأقل ومجموعة (ليست مجموعة الإشراف). تُضبط مستويات الثقة في الإعدادات.
 # Referrals
@@ -3980,12 +4188,16 @@ msg-new_members_can_put_at_most_n_links_in_a_message = يمكن للأعضاء �
 msg-choose_a_forum_guests_can_read_what_arrives_there_is = اختر منتدى يمكن للزوار قراءته: ما يصل إليه يكون علنيًا.
 # That is a person, not a group or community.
 msg-that_is_a_person_not_a_group_or_community = هذا شخص، لا مجموعة ولا مجتمع.
+# Another forum already mirrors that group.
+msg-another_forum_already_mirrors_that_group = هناك منتدى آخر يعكس تلك المجموعة بالفعل.
 # Could not find that group: {e}
 msg-could_not_find_that_group_e = تعذّر العثور على هذه المجموعة: { $e }
 # Could not read the new account: {e}
 msg-could_not_read_the_new_account_e = تعذّرت قراءة الحساب الجديد: { $e }
 # First add {me} as an alias ("also known as") on the new account.
 msg-first_add_me_as_an_alias_also_known_as_on_the_new = أضف { $me } أولًا اسمًا مستعارًا («معروف أيضًا باسم») في الحساب الجديد.
+# This post was deleted on the server it came from.
+msg-this_post_was_deleted_on_the_server_it_came_from = حُذف هذا المنشور على الخادم الذي جاء منه.
 # Turn federation on first.
 msg-turn_federation_on_first = فعّل الاتحاد أولًا.
 # Fediverse
@@ -4142,12 +4354,16 @@ msg-oldest = الأقدم
 msg-most_liked = الأكثر إعجابًا
 # Most replies
 msg-most_replies = الأكثر ردودًا
+# Top replies: {title}
+msg-top_replies_title = أفضل الردود: { $title }
 # A tag group needs a name of up to 60 characters.
 msg-a_tag_group_needs_a_name_of_up_to_60_characters = تحتاج مجموعة الوسوم إلى اسم من 60 حرفًا على الأكثر.
 # Topics in this forum need at least one tag.
 msg-topics_in_this_forum_need_at_least_one_tag = تحتاج المواضيع في هذا المنتدى إلى وسم واحد على الأقل.
 # Choose an action and a time of 1 minute to 10 years.
 msg-choose_an_action_and_a_time_of_1_minute_to_10_years = اختر إجراءً ومدة من دقيقة واحدة إلى 10 سنوات.
+# This topic is waiting to be published. It can have another timer once it is public.
+msg-this_topic_is_waiting_to_be_published_it_can_have = هذا الموضوع بانتظار النشر. يمكن تعيين مؤقت آخر له بعد أن يصبح عامًا.
 # Slow mode is 0 seconds to one day.
 msg-slow_mode_is_0_seconds_to_one_day = الوضع البطيء من 0 ثانية إلى يوم واحد.
 # A staff note needs some text, up to 2000 characters.
@@ -4191,14 +4407,10 @@ msg-files_can_be_at_most_max_kb_kb = يمكن أن تكون الملفات { $ma
 msg-only_these_kinds_of_file_can_be_added_here_types = لا يمكن إضافة هنا إلا هذه الأنواع من الملفات: { $types }.
 # That text contains a blocked word: {word}
 msg-that_text_contains_a_blocked_word_word = يحتوي هذا النص على كلمة محظورة: { $word }
-# New members can include at most {n} links here.
-msg-new_members_can_include_at_most_n_links_here = يمكن للأعضاء الجدد تضمين { $n } روابط على الأكثر هنا.
 # Choose a language.
 msg-choose_a_language = اختر لغة.
 # That text is too long.
 msg-that_text_is_too_long = هذا النص طويل جدًا.
-# That text needs a moderator; please choose other words.
-msg-that_text_needs_a_moderator_please_choose_other_words = يحتاج هذا النص إلى مشرف؛ اختر كلمات أخرى.
 # Write the translation first.
 msg-write_the_translation_first = اكتب الترجمة أولًا.
 # Translations
@@ -4211,6 +4423,8 @@ msg-translated_by_name_show_the_original = ترجمة { $name }. إظهار ال
 msg-translated_show_the_original = مترجم. إظهار الأصل
 # Automatic
 msg-automatic = تلقائي
+# Delete this version?
+msg-delete_this_version = هل تريد حذف هذه النسخة؟
 # Delete
 msg-delete = حذف
 # No translations yet.
@@ -4243,6 +4457,8 @@ msg-that_image_could_not_be_read = تعذّرت قراءة هذه الصورة.
 msg-you_have_reached_today_s_upload_limit = بلغت حد الرفع لهذا اليوم.
 # The field is too long.
 msg-the_field_is_too_long = هذا الحقل طويل جدًا.
+# You cannot add files to posts in this forum.
+msg-you_cannot_add_files_to_posts_in_this_forum = لا يمكنك إضافة ملفات إلى المنشورات في هذا المنتدى.
 # Avatars can be at most 2048×2048 pixels.
 msg-avatars_can_be_at_most_2048_2048_pixels = يمكن أن تكون الصورة الرمزية 2048×2048 بكسل على الأكثر.
 # bad context
@@ -4281,10 +4497,10 @@ msg-please_give_a_reason_for_this_edit = اذكر سبب هذا التعديل.
 msg-the_first_post_cannot_be_deleted_on_its_own = لا يمكن حذف المشاركة الأولى وحدها.
 # No member has that username.
 msg-no_member_has_that_username = لا يوجد عضو بهذا الاسم.
+# A moderator removed the post as against the site's terms and guidelines.
+msg-a_moderator_removed_the_post_as_against_the_site_s = أزال مشرف المنشور لمخالفته شروط الموقع وإرشاداته.
 # Someone edited this post while you were editing. Compare the changes below, merge them into your text and save again.
 msg-someone_edited_this_post_while_you_were_editing_compare = عدّل شخص ما هذا المنشور أثناء تعديلك له. قارن التغييرات أدناه، وادمجها في نصك، ثم احفظ مجددًا.
-# New members can include at most {n} links in a post.
-msg-new_members_can_include_at_most_n_links_in_a_post = يمكن للأعضاء الجدد تضمين { $n } روابط على الأكثر في المشاركة.
 # Other forums
 msg-other_forums = منتديات أخرى
 # A topic can have at most {n} tags.
@@ -4305,6 +4521,8 @@ msg-read_it_on_the_site_link_reply_to_this_email_to_answer =
 msg-you_already_posted_exactly_this_a_moment_ago = لقد نشرت هذا النص نفسه قبل لحظات.
 # Posting in this forum needs trust level {need} ({name}). You are at level {have}. Follow your progress at /trust.
 msg-posting_in_this_forum_needs_trust_level_need_name_you = النشر في هذا المنتدى يتطلب مستوى الثقة { $need } ({ $name }). أنت في المستوى { $have }. تابع تقدمك على /trust.
+# A watched word that silences its author was used.
+msg-a_watched_word_that_silences_its_author_was_used = استُخدمت كلمة مراقَبة تؤدي إلى إسكات كاتبها.
 # Posts must be at least {n} characters.
 msg-posts_must_be_at_least_n_characters = يجب ألا تقل المنشورات عن { $n } حرفًا.
 # Posts can be at most {n} characters.
@@ -4339,6 +4557,8 @@ msg-you_have_already_replied_n_times_in_a_row_here_wait_for = لقد رددت { 
 msg-you_can_edit_posts_n_times_a_day_please_come_back = يمكنك تعديل المنشورات { $n } مرات يوميًا. يُرجى العودة غدًا.
 # A post can have at most {n} links.
 msg-a_post_can_have_at_most_n_links = يمكن أن يحتوي المنشور على { $n } روابط كحد أقصى.
+# New members can include at most {n} links in a post.
+msg-new_members_can_include_at_most_n_links_in_a_post = يمكن للأعضاء الجدد تضمين { $n } روابط على الأكثر في المشاركة.
 # A post can have at most {max} images.
 msg-a_post_can_have_at_most_max_images = يمكن أن تحتوي المشاركة على { $max } صور على الأكثر.
 # Please wait {n} more seconds before posting again.
@@ -4349,8 +4569,8 @@ msg-your_group_can_post_max_times_a_day_please_come_back = يمكن لمجموع
 msg-bad_click = نقرة غير صالحة
 # Idempotency-Key must be 1 to 255 visible ASCII characters.
 msg-idempotency_key_must_be_1_to_255_visible_ascii = يجب أن يكون Idempotency-Key من 1 إلى 255 حرف ASCII مرئيًا.
-# Request body too large for an idempotent request.
-msg-request_body_too_large_for_an_idempotent_request = جسم الطلب كبير جدًا لطلب متساوي القوة.
+# The request body could not be read.
+msg-the_request_body_could_not_be_read = تعذّرت قراءة محتوى الطلب.
 # English
 msg-english = الإنجليزية
 # That page does not exist, or you cannot see it.
@@ -4395,6 +4615,8 @@ msg-only_an_administrator_can_act_on_a_moderator = المدير وحده يست�
 msg-choose_1_to_365_days = اختر من 1 إلى 365 يومًا.
 # Give a reason of up to 500 characters.
 msg-give_a_reason_of_up_to_500_characters = اكتب سببًا لا يزيد على 500 حرف.
+# Only an administrator can shorten this restriction.
+msg-only_an_administrator_can_shorten_this_restriction = لا يمكن تقصير هذا التقييد إلا لمسؤول.
 # Only an administrator can lift this restriction.
 msg-only_an_administrator_can_lift_this_restriction = يمكن للمسؤول فقط رفع هذا القيد.
 # Confirm that this member is a spammer.
@@ -4405,6 +4627,12 @@ msg-clean_up_is_for_new_members_trust_level_0_or_1_ask_an = التنظيف لل�
 msg-that_address_is_on_the_allow_list_and_cannot_be_banned = هذا العنوان مدرج في قائمة السماح ولا يمكن حظره.
 # Only an administrator can lift this ban.
 msg-only_an_administrator_can_lift_this_ban = لا يمكن رفع هذا الحظر إلا من قِبل مدير.
+# The account was suspended as a spammer's, and what it posted was removed.
+msg-the_account_was_suspended_as_a_spammer_s_and_what_it = أُوقف الحساب بوصفه حساب مُرسِل رسائل مزعجة، وأُزيل ما نشره.
+# Only an administrator can ban a whole domain.
+msg-only_an_administrator_can_ban_a_whole_domain = لا يستطيع حظر نطاق كامل إلا المدير.
+# Choose what to ban.
+msg-choose_what_to_ban = اختر ما تريد حظره.
 # Say why the decision should change.
 msg-say_why_the_decision_should_change = قل لماذا يجب أن يتغير القرار.
 # Give the reasons for the decision.
@@ -4499,6 +4727,10 @@ msg-animal_welfare = رفاهية الحيوان
 msg-outside_the_scope_of_this_site_terms_of_service = خارج نطاق هذا الموقع (شروط الخدمة)
 # Something else
 msg-something_else = شيء آخر
+# No further details were given.
+msg-no_further_details_were_given = لم تُذكر تفاصيل إضافية.
+# Hidden after a legal notice
+msg-hidden_after_a_legal_notice = أُخفي بعد إشعار قانوني
 # You have sent several notices recently. Please try again later.
 msg-you_have_sent_several_notices_recently_please_try_again = أرسلتَ عدة بلاغات مؤخرًا. يُرجى المحاولة لاحقًا.
 # Give the full address of the content on this site, starting with {base}/.
@@ -4551,6 +4783,12 @@ msg-a_post = منشور
 msg-january_june = يناير–يونيو
 # July–December
 msg-july_december = يوليو–ديسمبر
+# Your group requires two-factor authentication. Set it up under Account settings first.
+msg-your_group_requires_two_factor_authentication_set_it_up = تشترط مجموعتك المصادقة الثنائية. أعدّها أولًا من إعدادات الحساب.
+# Please review and accept the updated terms first: /legal/accept
+msg-please_review_and_accept_the_updated_terms_first_legal = يرجى أولًا مراجعة الشروط المحدّثة وقبولها: /legal/accept
+# Please verify your email address before posting (see Account settings).
+msg-please_verify_your_email_address_before_posting_see = يرجى تأكيد بريدك الإلكتروني قبل النشر (انظر إعدادات الحساب).
 # unknown decision
 msg-unknown_decision_2 = قرار غير معروف
 # The author of this item no longer exists.
@@ -4585,6 +4823,8 @@ msg-club = نادٍ
 msg-chat_channel = قناة دردشة
 # post
 msg-post = منشور
+# A moderator rejected this text as against the site's terms and guidelines.
+msg-a_moderator_rejected_this_text_as_against_the_site_s = رفض مشرف هذا النص لمخالفته شروط الموقع وإرشاداته.
 # This {what} can no longer be published: {e}
 msg-this_what_can_no_longer_be_published_e = لم يعد بالإمكان نشر هذا { $what }: { $e }
 # Enter an IP address or network.
@@ -4689,8 +4929,6 @@ msg-rejected_the_account_of = رفض حساب
 msg-closed_a_report_on_a_member = أغلق بلاغًا عن عضو:
 # did {action} on
 msg-did_action_on = نفّذ { $action } على
-# post #{n}
-msg-post_n = المنشور #{ $n }
 # member #{n}
 msg-member_n = العضو رقم { $n }
 # topic #{n}
@@ -4733,16 +4971,30 @@ msg-only_a_visible_or_hidden_post_can_be_changed_here = لا يمكن تغيير
 msg-the_note_is_empty = الملاحظة فارغة.
 # You cannot delete yourself as a spammer.
 msg-you_cannot_delete_yourself_as_a_spammer = لا يمكنك حذف نفسك بوصفك مرسل رسائل مزعجة.
+# About your post in “{title}”
+msg-about_your_post_in_title = بخصوص منشورك في «{ $title }»
 # Edit history
 msg-edit_history = سجل التعديلات
+# Reverted to the text before edit {n}
+msg-reverted_to_the_text_before_edit_n = استُعيد النص السابق للتعديل { $n }
 # Deletion log
 msg-deletion_log = سجل الحذف
+# Hidden after reports from the community
+msg-hidden_after_reports_from_the_community = أُخفي بعد بلاغات من المجتمع
+# Reports from the community hid a post of theirs as spam.
+msg-reports_from_the_community_hid_a_post_of_theirs_as_spam = أخفت بلاغات المجتمع أحد منشوراته بوصفه مزعجًا.
+# Several members reported the post, which hides it automatically until a moderator reviews it.
+msg-several_members_reported_the_post_which_hides_it = أبلغ عدة أعضاء عن المنشور، فأُخفي تلقائيًا حتى يراجعه مشرف.
+# A moderator hid the post as against the site's terms and guidelines.
+msg-a_moderator_hid_the_post_as_against_the_site_s_terms = أخفى مشرف المنشور لمخالفته شروط الموقع وإرشاداته.
 # A reason needs a key (a-z, 0-9, _), a label of up to 60 characters and a weight from 0 to 10.
 msg-a_reason_needs_a_key_a_z_0_9_a_label_of_up_to_60 = يحتاج السبب إلى مفتاح (a-z و0-9 و_) وتسمية من 60 حرفًا على الأكثر ووزن من 0 إلى 10.
 # "other" is the fallback reason and files a normal report.
 msg-other_is_the_fallback_reason_and_files_a_normal_report = «other» هو السبب الاحتياطي وينشئ بلاغًا عاديًا.
 # "other" is the fallback reason and stays on.
 msg-other_is_the_fallback_reason_and_stays_on = «other» هو السبب الاحتياطي ويظل مُفعّلًا.
+# This report reason belongs to a plugin and is managed there.
+msg-this_report_reason_belongs_to_a_plugin_and_is_managed = سبب البلاغ هذا تابع لإضافة وتجري إدارته هناك.
 # Someone has already decided this item.
 msg-someone_has_already_decided_this_item = سبق أن بتّ شخص ما في هذا العنصر.
 # Thanks! Your post will appear once a moderator approves it.
@@ -4765,8 +5017,16 @@ msg-the_held_text_is_rejected = تم رفض النص المعلّق.
 msg-the_report_is_closed = تم إغلاق البلاغ.
 # The message is removed from the chat.
 msg-the_message_is_removed_from_the_chat = تمت إزالة الرسالة من الدردشة.
+# Edited by a moderator before approval
+msg-edited_by_a_moderator_before_approval = عدّله مشرف قبل الموافقة
+# A post of theirs was reported as spam.
+msg-a_post_of_theirs_was_reported_as_spam = أُبلغ عن أحد منشوراته بوصفه مزعجًا.
+# A moderator rejected the post, which was waiting for approval, as against the site's terms and guidelines.
+msg-a_moderator_rejected_the_post_which_was_waiting_for = رفض مشرف المنشور الذي كان ينتظر الموافقة لمخالفته شروط الموقع وإرشاداته.
 # That file could not be uploaded.
 msg-that_file_could_not_be_uploaded = تعذّر رفع هذا الملف.
+# An upload by user {user_id} matched the known-image list. The account is suspended pending review; see the audit log.
+msg-an_upload_by_user_user_id_matched_the_known_image_list = طابق ملف رفعه المستخدم { $user_id } قائمة الصور المعروفة. عُلّق الحساب حتى المراجعة؛ انظر سجل التدقيق.
 # Only an administrator can make an administrator or a moderator the author.
 msg-only_an_administrator_can_make_an_administrator_or_a = لا يمكن إلا للمدير جعل مدير أو مشرف هو الكاتب.
 # A topic cannot be merged into itself.
@@ -4787,6 +5047,8 @@ msg-there_is_no_member_with_that_username = لا يوجد عضو بهذا اسم
 msg-the_copy_needs_a_title = تحتاج النسخة إلى عنوان.
 # Use a date like 2026-01-31.
 msg-use_a_date_like_2026_01_31 = استخدم تاريخًا مثل 2026-01-31.
+# A moderator removed the topic as against the site's terms and guidelines.
+msg-a_moderator_removed_the_topic_as_against_the_site_s = أزال مشرف الموضوع لمخالفته شروط الموقع وإرشاداته.
 # {n} of the selected topics could not be changed; the others were.
 msg-n_of_the_selected_topics_could_not_be_changed_the = تعذّر تغيير { $n } من المواضيع المحددة؛ أما الباقي فقد تغيّر.
 # You cannot warn yourself or an administrator.
@@ -4795,14 +5057,18 @@ msg-you_cannot_warn_yourself_or_an_administrator = لا يمكنك تحذير ن
 msg-only_an_administrator_can_warn_a_moderator = لا يحذّر المشرفَ إلا مدير.
 # A warning needs 1 to 100 points and a reason.
 msg-a_warning_needs_1_to_100_points_and_a_reason = يحتاج التحذير إلى 1 إلى 100 نقطة وسبب.
+# active
+msg-active = نشط
+# by {name}
+msg-by_name = بواسطة { $name }
 # Warnings
 msg-warnings = التحذيرات
+# Active warning points reached the limit the site sets for this action.
+msg-active_warning_points_reached_the_limit_the_site_sets = بلغت نقاط التحذير السارية الحد الذي يضعه الموقع لهذا الإجراء.
 # No warnings.
 msg-no_warnings = لا تحذيرات.
 # action must be block, censor, require_approval, replace, link, tag, flag or silence; pattern is one word
 msg-action_must_be_block_censor_require_approval_replace = يجب أن يكون الإجراء أحد: block أو censor أو require_approval أو replace أو link أو tag أو flag أو silence؛ والنمط كلمة واحدة
-# replace needs a replacement
-msg-replace_needs_a_replacement = يحتاج replace إلى بديل
 # Pick an action for the words.
 msg-pick_an_action_for_the_words = اختر إجراءً لهذه الكلمات.
 # The file has no words in it.
@@ -4891,6 +5157,8 @@ msg-too_many_devices_have_notifications_on_turn_some_off = أجهزة كثيرة
 msg-use_an_https_address = استخدم عنوان https.
 # Choose forums that exist.
 msg-choose_forums_that_exist = اختر منتديات موجودة.
+# A webhook to {url} keeps failing
+msg-a_webhook_to_url_keeps_failing = يتكرر فشل خطاف الويب إلى { $url }
 # Events must be * or from: {n}.
 msg-events_must_be_or_from_n = يجب أن تكون الأحداث * أو من: { $n }.
 # This site only accepts signed plugins.
@@ -4911,6 +5179,8 @@ msg-version_new_is_older_than_the_installed_version_old_use = الإصدار { $
 msg-this_plugin_needs_requirement_which_is_not_installed = تحتاج هذه الإضافة إلى { $requirement }، وهي غير مثبتة أو غير مفعّلة.
 # The plugin {other} needs this one. Disable it first.
 msg-the_plugin_other_needs_this_one_disable_it_first = الإضافة { $other } تحتاج إلى هذه الإضافة. عطّلها أولاً.
+# A column of this plugin must hold different values in every row, but its table already holds repeated ones ({index}).
+msg-a_column_of_this_plugin_must_hold_different_values_in = يجب أن يحمل أحد أعمدة هذه الإضافة قيمة مختلفة في كل صف، لكن جدوله يحتوي بالفعل على قيم مكررة ({ $index }).
 # That form is too large.
 msg-that_form_is_too_large = هذا النموذج كبير جداً.
 # Send the form as application/x-www-form-urlencoded.
@@ -5150,6 +5420,8 @@ msg-this_email_was_sent_by_site = أرسل { $site } هذه الرسالة.
 msg-you_get_this_because_of_your_email_settings_on_site = وصلتك هذه الرسالة بسبب إعدادات البريد الخاصة بك في { $site }.
 # Button not working? Copy this address:
 msg-button_not_working_copy_this_address = الزر لا يعمل؟ انسخ هذا العنوان:
+# A palette must be an object of colours.
+msg-a_palette_must_be_an_object_of_colours = يجب أن تكون لوحة الألوان كائنًا يضم ألوانًا.
 # January {day}
 msg-january_day = { $day } يناير
 # February {day}
@@ -5188,10 +5460,6 @@ msg-since_your_last_summary = منذ ملخصك الأخير
 msg-popular_topics = المواضيع الرائجة
 # Read more
 msg-read_more = اقرأ المزيد
-# Likes
-msg-likes = الإعجابات
-# Replies
-msg-replies = الردود
 # Advertisement
 msg-advertisement = إعلان
 # Under maintenance
@@ -5416,6 +5684,8 @@ msg-given = تاريخ الإصدار
 msg-you_have_no_notifications = ليس لديك إشعارات.
 # Trust level {n}
 msg-trust_level_n = مستوى الثقة { $n }
+# staff
+msg-staff = فريق الإدارة
 # Text to publish (used with the approve button; the author is told it was edited)
 msg-text_to_publish_used_with_the_approve_button_the_author = النص المراد نشره (يُستخدم مع زر الموافقة؛ يُبلَّغ الكاتب بأنه عُدّل)
 # Edit the text, then approve
@@ -6830,6 +7100,8 @@ admin-new_accounts_per_address = الحسابات الجديدة لكل عنوا
 admin-window_for_accounts_per_address_hours = مدة حساب الحسابات لكل عنوان (ساعات)
 # Blocked browser identifiers
 admin-blocked_browser_identifiers = معرّفات المتصفحات المحظورة
+# AI provider on a private network
+admin-ai_provider_on_a_private_network = مزوّد الذكاء الاصطناعي على شبكة خاصة
 # AI features
 admin-ai_features = ميزات الذكاء الاصطناعي
 # Provider API

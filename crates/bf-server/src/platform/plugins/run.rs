@@ -6,9 +6,10 @@ use serde_json::{Value, json};
 use std::sync::Arc;
 use wasmtime::{Caller, Store, StoreLimitsBuilder};
 
+use super::admin::reload_everywhere;
 use super::{
     ACTIVE, CALL_DEADLINE, Code, ENGINE, FUEL_PER_CALL, HTTP_PREFIX, HostState, Loaded, MAX_FAILURES, MEMORY_LIMIT,
-    TABLE_ELEMENTS, linker, reload, stats,
+    TABLE_ELEMENTS, linker, stats,
 };
 
 /// Hooks that a visitor's request drives, with input of their choosing. A failure there says
@@ -120,6 +121,12 @@ pub(super) async fn call(state: &AppState, p: Arc<Loaded>, hook: &str, data: &Va
     match result {
         Ok(Ok(v)) => {
             stats::record_call(&p.id, None);
+            // What does not count against the plugin does not clear its count either.
+            if !visitor_driven(hook)
+                && let Err(e) = plugins::clear_failures(&pool, &p.id).await
+            {
+                tracing::warn!(plugin = %p.id, error = %e, "plugin failure count not cleared");
+            }
             Some(v)
         }
         Ok(Err(e)) => {
@@ -132,7 +139,7 @@ pub(super) async fn call(state: &AppState, p: Arc<Loaded>, hook: &str, data: &Va
                 let _ = plugins::disable(&pool, &p.id).await;
                 let text = format!("Plugin {} kept failing and was disabled", p.id);
                 let _ = bf_db::admin::notices::add_notice(&pool, "plugin", &text).await;
-                let _ = reload(state).await;
+                let _ = reload_everywhere(state).await;
             }
             None
         }

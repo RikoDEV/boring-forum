@@ -111,7 +111,7 @@ pub(super) fn docs() -> Vec<Value> {
         }),
         json!({
             "method": "post", "path": "/api/v1/ai/helper", "auth": "member",
-            "description": "The composer writing helper; works on the member's own draft and changes nothing. Returns 404 when AI or the helper is off, 403 below the helper's minimum trust level (admins excepted), 422 when the text is empty or over 8000 characters or the forum is private with `ai_public_only`, and 400 for an unknown action. The response shape depends on `action`.",
+            "description": "The composer writing helper; works on the member's own draft and changes nothing. Returns 404 when AI or the helper is off, 403 below the helper's minimum trust level (admins excepted), 422 when the text is empty or over 8000 characters or, with `ai_public_only`, the draft is for a private forum or names none, and 400 for an unknown action. The response shape depends on `action`.",
             "request": {
                 "type": "object",
                 "required": ["action", "text"],
@@ -120,7 +120,8 @@ pub(super) fn docs() -> Vec<Value> {
                     "text": { "type": "string", "maxLength": 8000, "description": "The draft; trimmed, must not be empty." },
                     "to": { "type": "string", "description": "Language code for `translate`; the member's language when unsupported or empty." },
                     "forum": { "type": ["integer", "null"], "format": "int64", "description": "The forum the draft is for, when known." },
-                    "topic": { "type": ["integer", "null"], "format": "int64", "description": "The topic it replies to; takes precedence over `forum` for the privacy check." }
+                    "topic": { "type": ["integer", "null"], "format": "int64", "description": "The topic it replies to; takes precedence over `forum` for the privacy check." },
+                    "post": { "type": ["integer", "null"], "format": "int64", "description": "The post being edited; takes precedence over `topic` and `forum`. With `ai_public_only` on, one of `post`, `topic` or `forum` must name content guests can read." }
                 }
             },
             "response": {

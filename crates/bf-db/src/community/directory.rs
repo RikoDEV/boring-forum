@@ -90,7 +90,7 @@ pub async fn badges(pool: &PgPool) -> Result<Vec<BadgeRow>, Error> {
         "SELECT b.id, b.name, b.description, b.points,
                 (SELECT count(*) FROM user_badges ub WHERE ub.badge_id = b.id) AS holders, b.tier, b.icon, b.category, b.color, b.level
          FROM badges b WHERE b.enabled
-         ORDER BY array_position(ARRAY['Getting started', 'Posting', 'Reactions', 'Community', 'Chat', 'Help', 'Trust', 'Time', 'Invitations'], b.category) NULLS LAST, b.points, b.name",
+         ORDER BY array_position(ARRAY['Getting started', 'Posting', 'Reactions', 'Community', 'Chat', 'Help', 'Trust', 'Time', 'Invitations'], b.category) NULLS LAST, b.category, b.points, b.name",
     )
     .fetch_all(pool)
     .await

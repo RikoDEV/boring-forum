@@ -37,7 +37,9 @@ pub async fn counts(pool: &PgPool, networks: &[&str]) -> Result<Counts, Error> {
         sqlx::query_as(
             "SELECT (SELECT count(*) FROM users),
                     (SELECT count(*) FROM items WHERE state = 'visible'),
-                    (SELECT count(*) FROM users WHERE primary_group_id = 4 AND totp_secret IS NULL
+                    (SELECT count(*) FROM users WHERE (primary_group_id = 4 OR EXISTS
+                         (SELECT 1 FROM user_secondary_groups s WHERE s.user_id = users.id AND s.group_id = 4))
+                       AND totp_secret IS NULL
                        AND NOT EXISTS (SELECT 1 FROM passkeys p WHERE p.user_id = users.id)),
                     (SELECT count(*) FROM sessions WHERE ip IS NOT NULL AND created_at > now() - interval '30 days'),
                     (SELECT count(*) FROM sessions WHERE ip <<= ANY($1::inet[]) AND created_at > now() - interval '30 days')",

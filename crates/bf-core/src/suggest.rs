@@ -81,8 +81,13 @@ fn turn_on(setting: &'static str) -> Option<Change> {
 
 /// A host that only the developer's own machine can reach.
 fn is_local(url: &str) -> bool {
-    let host = url.split("://").nth(1).unwrap_or(url).split(['/', ':']).next().unwrap_or("");
-    host == "localhost" || host.starts_with("127.") || host == "[::1]" || host.ends_with(".local")
+    let authority = url.split("://").nth(1).unwrap_or(url).split('/').next().unwrap_or("");
+    // An IPv6 address sits in brackets and has colons of its own: the port comes after them.
+    let host = match authority.strip_prefix('[') {
+        Some(rest) => rest.split(']').next().unwrap_or(""),
+        None => authority.split(':').next().unwrap_or(""),
+    };
+    host == "localhost" || host.starts_with("127.") || host == "::1" || host.ends_with(".local")
 }
 
 /// Every suggestion that applies now, most urgent first. `dismissed` ones are left to the caller.
@@ -258,6 +263,9 @@ mod tests {
             ("https://forum.example", false),
             ("http://localhost:8080", false),
             ("http://127.0.0.1:8080", false),
+            ("http://[::1]:8080", false),
+            ("http://[::1]/forum", false),
+            ("http://[2001:db8::1]:8080", true),
             ("", false),
         ] {
             let f = Facts { base_url: url.into(), ..Facts::default() };

@@ -52,7 +52,7 @@
     {% if let Some((n, who)) = p.reply_to %}
     <p class="small muted reply-to">{{ layout.icon("corner-down-right")|safe }} {{ layout.t.t("post.in_reply_to") }} <a href="/t/x/{{ id }}/{{ n }}" data-context="{{ n }}" data-topic="{{ id }}">{{ who }} #{{ n }}</a></p>
     {% endif %}
-    {% if let Some(reason) = p.hidden_reason %}<p class="small error">{{ layout.t.t("post.hidden") }}{% if !reason.is_empty() %}: {{ reason }}{% endif %}</p>{% endif %}
+    {% if let Some(reason) = p.hidden_reason %}<p class="small error">{{ layout.t.t("post.hidden") }}{% if !reason.is_empty() %}: {{ layout.t.stored(reason) }}{% endif %}</p>{% endif %}
     <div class="cooked">{{ p.cooked|safe }}</div>
     {#- Staff only, and only sent to staff: the post's author cannot see or remove them. #}
     {% if !p.staff_notes.is_empty() %}

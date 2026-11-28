@@ -18,7 +18,7 @@
         <li><a class="bf-browsing-chip" href="{{ url }}"><img class="avatar bf-browsing-avatar" src="/avatar/{{ name }}.svg" width="32" height="32" alt="" loading="lazy"><span class="bf-browsing-name">{{ name }}</span></a></li>
         {% endfor %}
         {% for name in b.bots %}
-        <li><span class="bf-browsing-chip is-bot" data-tip="{{ layout.t.msg("A crawler, not a person") }}"><span class="bf-browsing-avatar bf-browsing-bot">{{ layout.icon("cpu")|safe }}</span><span class="bf-browsing-name">{{ name }}</span></span></li>
+        <li><span class="bf-browsing-chip is-bot" data-tip="{{ layout.t.msg("A crawler, not a person") }}"><span class="bf-browsing-avatar bf-browsing-bot">{{ layout.icon("cpu")|safe }}</span><span class="bf-browsing-name">{{ layout.t.stored(name) }}</span></span></li>
         {% endfor %}
       </ul>
       {% endif %}

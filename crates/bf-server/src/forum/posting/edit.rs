@@ -23,7 +23,10 @@ use chrono::Utc;
 use serde::Deserialize;
 use serde_json::json;
 
-use super::{Activity, BodyForm, check_activity_limits, check_content_rules, check_image_limit, screen, validate_body};
+use super::{
+    Activity, BodyForm, check_activity_limits, check_content_rules, check_image_limit, check_new_member_links, screen,
+    validate_body,
+};
 
 /// Loads a post the viewer may edit or delete: its author (topic not locked) or a moderator.
 pub(crate) async fn editable_post(
@@ -72,6 +75,8 @@ async fn post_access(
         let wiki = trusted
             && !t.locked
             && !t.archived
+            && !archive_forum
+            && perms.has(Perms::REPLY)
             && !v.actor.silenced
             && !p.edit_locked
             && !p.raw.contains("[hide]")
@@ -112,22 +117,16 @@ pub(crate) async fn edit(
     let user = v.require_user()?;
     // An edit is held to the same rules as a new post: blocked words, plugin filters and limits.
     let tree = state.forum.get(state.db()?).await?;
+    crate::forum::uploads::check_attach(tree.perms(&v.actor, t.node_id), &f.body, &[&p.raw])?;
     let screened =
         screen(&state, &tree, user, &v.actor, t.node_id, &[&f.body], Some(&p.raw), 0).map_err(AppError::Validation)?;
     let filtered = crate::platform::plugins::before_post(&state, user.id.get(), &screened.texts[0]).await?;
     // Replace rules and plugin filters can lengthen the text: the limit applies to what is stored.
     validate_body(&state, &filtered).map_err(AppError::Validation)?;
     let cooked = crate::platform::plugins::cook(&state, &filtered).await;
-    let s = state.settings();
-    if !user.is_admin
-        && !tree.perms(&v.actor, t.node_id).has(Perms::MODERATE)
-        && i64::from(user.post_count) < s.int("new_user_posts")
-        && cooked.links.len() as i64 > s.int("new_user_max_links")
-    {
-        return Err(AppError::invalid(
-            "New members can include at most {n} links in a post.",
-            &[("n", &s.int("new_user_max_links"))],
-        ));
+    // The link limits of a new post; the forum's moderators may edit past them.
+    if !tree.perms(&v.actor, t.node_id).has(Perms::MODERATE) {
+        check_new_member_links(&state, user, cooked.link_count())?;
     }
     check_image_limit(&state, user, &cooked.html).await?;
     check_content_rules(&state, user, &filtered, &cooked.html)?;
@@ -235,6 +234,8 @@ pub(crate) async fn delete(
     let user = v.require_user()?;
     let pool = state.db()?;
     posts::soft_delete_post(pool, id, user.id.get()).await.db()?;
+    // The forum's counts and last activity live in the cached tree.
+    state.forum.invalidate();
     bf_db::admin::audit::record(
         pool,
         bf_db::admin::audit::Entry::new("post.delete").by(user.id.get()).on(format!("post:{id}")),
@@ -256,7 +257,7 @@ pub(crate) async fn delete(
                 action: "deleted",
                 ground: "terms",
                 category: "scope_of_platform_service",
-                facts: "A moderator removed the post as against the site's terms and guidelines.",
+                facts: bf_core::i18n::en("A moderator removed the post as against the site's terms and guidelines."),
                 automated_detection: false,
                 automated_decision: false,
                 notice_id: None,

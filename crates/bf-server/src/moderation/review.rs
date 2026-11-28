@@ -280,7 +280,13 @@ async fn resolve(
     // The member the extra action is for, checked before anything is decided.
     let target = if also {
         let (author_id, ..) = author.as_ref().ok_or(AppError::NotFound)?;
-        Some(crate::moderation::discipline::member(&state, &v, *author_id).await?)
+        let target = crate::moderation::discipline::member(&state, &v, *author_id).await?;
+        // The clean-up's own rule too: refused later, the post would be gone already with no
+        // statement and no notice.
+        if f.decision == "spammer" {
+            crate::moderation::discipline::may_clean_up(&v, &target)?;
+        }
+        Some(target)
     } else {
         None
     };
@@ -349,7 +355,7 @@ async fn resolve(
                 &raw,
                 &cooked.html,
                 bf_cook::COOK_VERSION,
-                Some("Edited by a moderator before approval"),
+                Some(bf_core::i18n::en("Edited by a moderator before approval")),
             )
             .await
             .db()?;
@@ -374,7 +380,7 @@ async fn resolve(
                 me,
                 target.id.get(),
                 hours,
-                "A post of theirs was reported as spam.",
+                bf_core::i18n::en("A post of theirs was reported as spam."),
                 false,
             )
             .await;
@@ -387,6 +393,11 @@ async fn resolve(
         sqlx::query_scalar("SELECT target_id FROM reviewables WHERE id = $1").bind(id).fetch_one(pool).await.db()?;
     if queued && decision == review::Decision::Remove {
         bf_db::moderation::topics::set_deleted_reason(pool, post_target, "rejected").await.db()?;
+    }
+    // A post that was public once may have copies elsewhere; one that never got past the queue
+    // has none.
+    if decision == review::Decision::Remove && (!queued || edited) {
+        crate::federation::post_removed(&state, post_target).await;
     }
     if let Some((author_id, title, slug, n, item)) = author {
         let url = format!("{}#post-{n}", topic_path(item, &slug));
@@ -433,9 +444,11 @@ async fn removal_statement(
 ) -> String {
     let facts = if message.is_empty() {
         if never_published {
-            "A moderator rejected the post, which was waiting for approval, as against the site's terms and guidelines."
+            bf_core::i18n::en(
+                "A moderator rejected the post, which was waiting for approval, as against the site's terms and guidelines.",
+            )
         } else {
-            "A moderator removed the post as against the site's terms and guidelines."
+            bf_core::i18n::en("A moderator removed the post as against the site's terms and guidelines.")
         }
     } else {
         message

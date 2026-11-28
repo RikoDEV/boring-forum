@@ -442,7 +442,19 @@ async fn bulk(
             Ok(()) => {
                 let me = user.id.get();
                 match (action, to) {
-                    ("delete", _) => topic_deleted(&state, me, &user.username, *t, title, *author).await,
+                    ("delete", _) => {
+                        // The same line in the moderator log as for one topic. The topic is
+                        // deleted either way, so a failed line is only logged.
+                        if let Err(e) = bf_db::admin::audit::record(
+                            pool,
+                            bf_db::admin::audit::Entry::new("topic.delete").by(me).on(format!("topic:{t}")),
+                        )
+                        .await
+                        {
+                            tracing::error!(topic = *t, error = %e, "bulk delete not logged");
+                        }
+                        topic_deleted(&state, me, &user.username, *t, title, *author).await;
+                    }
                     ("move", Some(dest)) => {
                         crate::platform::webhooks::emit(
                             &state,
@@ -514,7 +526,9 @@ pub(crate) async fn topic_deleted(
                     action: "deleted",
                     ground: "terms",
                     category: "scope_of_platform_service",
-                    facts: "A moderator removed the topic as against the site's terms and guidelines.",
+                    facts: bf_core::i18n::en(
+                        "A moderator removed the topic as against the site's terms and guidelines.",
+                    ),
                     automated_detection: false,
                     automated_decision: false,
                     notice_id: None,

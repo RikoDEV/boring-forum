@@ -361,6 +361,8 @@ pub struct UserEvent {
 pub struct ReactionChanged {
     pub user_id: i64,
     pub post_id: i64,
+    /// `like`, `<plugin>:<key>` for a reaction a plugin declared, otherwise its name. When
+    /// `on` is false, the reaction taken away.
     pub reaction: String,
     pub on: bool,
 }

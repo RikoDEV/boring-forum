@@ -33,7 +33,11 @@ pub(crate) fn escape(out: &mut dyn Write, s: &str) -> fmt::Result {
 
 impl SyntaxHighlighterAdapter for Highlighter {
     fn write_highlighted(&self, out: &mut dyn Write, lang: Option<&str>, code: &str) -> fmt::Result {
-        let syntax = lang.filter(|_| code.len() <= MAX_LEN).and_then(|l| SYNTAXES.find_syntax_by_token(l.trim()));
+        // A hidden block's marker must stay in one piece, or the block could never be shown;
+        // highlighting would put tags between its words.
+        let syntax = lang
+            .filter(|_| code.len() <= MAX_LEN && !code.contains(crate::HIDDEN_MARKER))
+            .and_then(|l| SYNTAXES.find_syntax_by_token(l.trim()));
         let Some(syntax) = syntax else { return escape(out, code) };
         let mut r#gen =
             ClassedHTMLGenerator::new_with_class_style(syntax, &SYNTAXES, ClassStyle::SpacedPrefixed { prefix: "hl-" });

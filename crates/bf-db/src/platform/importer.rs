@@ -61,8 +61,8 @@ pub async fn import_user(
     Ok(id.get())
 }
 
-/// A topic that was pinned (sticky, or a site-wide announcement) or closed on the old site. Only ever set, so
-/// what moderators did here since is kept.
+/// A topic that was pinned (sticky, or a site-wide announcement) or closed on the old site. Called
+/// once, when the import makes the topic: running it again must not undo what moderators did here.
 pub async fn set_topic_flags(pool: &PgPool, item: i64, pinned: bool, global: bool, locked: bool) -> Result<(), Error> {
     sqlx::query(
         "UPDATE items SET pinned = pinned OR $2 OR $3, pinned_global = pinned_global OR $3, locked = locked OR $4 WHERE id = $1",

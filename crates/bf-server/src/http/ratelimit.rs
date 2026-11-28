@@ -331,10 +331,17 @@ fn forwarded_client(peer: IpAddr, header: Option<&str>, trusted: &[Net]) -> IpAd
     last
 }
 
+/// Marks a request the server sends to its own router for a client whose request was counted on
+/// the way in (`/mcp`). Only the server can set it: an extension does not come from the network.
+#[derive(Clone, Copy)]
+pub(crate) struct Counted;
+
 pub async fn layer(State(rl): State<RateLimiter>, req: Request, next: Next) -> Response {
     // Probes and the scraper come from a load balancer or orchestrator on one address; limiting
     // them would take the instance out of rotation under load. `/metrics` has its own token.
-    if matches!(req.uri().path(), "/healthz" | "/livez" | "/readyz" | "/metrics") {
+    if matches!(req.uri().path(), "/healthz" | "/livez" | "/readyz" | "/metrics")
+        || req.extensions().get::<Counted>().is_some()
+    {
         return next.run(req).await;
     }
     // Without ConnectInfo (unit tests) every request shares one bucket.

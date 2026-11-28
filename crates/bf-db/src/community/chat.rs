@@ -33,14 +33,20 @@ pub async fn group_allowed(pool: &PgPool, channel: i64, groups: &[i64]) -> Resul
         .await
 }
 
-/// Those among `ids` who can see this channel, for mentions.
+/// Those among `ids` who can see this channel, for mentions. The same rule as opening it: a
+/// membership row counts only in a direct message or an invite-only channel; a groups channel
+/// asks for a current allowed group (or an administrator), however the member once got in.
 pub async fn can_see(pool: &PgPool, channel: i64, ids: &[i64]) -> Result<Vec<i64>, Error> {
     sqlx::query_scalar(
-        "SELECT u.id FROM users u JOIN chat_channels c ON c.id = $1 WHERE u.id = ANY($2) AND (
-           c.access = 'open'
-           OR EXISTS (SELECT 1 FROM chat_members m WHERE m.channel_id = c.id AND m.user_id = u.id)
-           OR (c.access = 'groups' AND EXISTS (SELECT 1 FROM chat_channel_groups g WHERE g.channel_id = c.id
-                 AND (g.group_id = u.primary_group_id OR g.group_id IN (SELECT group_id FROM user_secondary_groups s WHERE s.user_id = u.id)))))",
+        "SELECT u.id FROM users u JOIN chat_channels c ON c.id = $1 WHERE u.id = ANY($2) AND CASE
+           WHEN c.kind = 'dm' OR c.access = 'invite'
+             THEN EXISTS (SELECT 1 FROM chat_members m WHERE m.channel_id = c.id AND m.user_id = u.id)
+           WHEN c.access = 'groups'
+             THEN EXISTS (SELECT 1 FROM groups a WHERE (a.id = u.primary_group_id
+                      OR a.id IN (SELECT group_id FROM user_secondary_groups s WHERE s.user_id = u.id))
+                    AND (a.is_admin OR EXISTS (SELECT 1 FROM chat_channel_groups g
+                           WHERE g.channel_id = c.id AND g.group_id = a.id)))
+           ELSE true END",
     )
     .bind(channel)
     .bind(ids)
@@ -190,14 +196,15 @@ pub async fn ignoring(pool: &PgPool, people: &[i64], user: i64) -> Result<bool, 
         .await
 }
 
-/// A new channel. An invite-only one starts with its creator as the first member.
+/// A new channel. An invite-only one starts with its creator as the first member. `by` is None
+/// when no account made it (the admin bootstrap token).
 pub async fn create_channel(
     pool: &PgPool,
     name: &str,
     description: &str,
     access: &str,
     groups: &[i64],
-    by: i64,
+    by: Option<i64>,
 ) -> Result<i64, Error> {
     let mut tx = pool.begin().await?;
     let id: i64 = sqlx::query_scalar(
@@ -210,7 +217,7 @@ pub async fn create_channel(
     .fetch_one(&mut *tx)
     .await?;
     set_groups(&mut tx, id, groups).await?;
-    if access == "invite" {
+    if let (true, Some(by)) = (access == "invite", by) {
         sqlx::query("INSERT INTO chat_members (channel_id, user_id) VALUES ($1, $2)")
             .bind(id)
             .bind(by)
@@ -243,8 +250,12 @@ pub async fn update_channel(
     archived: bool,
 ) -> Result<bool, Error> {
     let mut tx = pool.begin().await?;
+    // "Everyone joins" goes with the open access it needs, in the same statement: the database
+    // checks the two together at once.
     let found = sqlx::query(
-        "UPDATE chat_channels SET name = $2, description = $3, access = $4, archived = $5 WHERE id = $1 AND kind = 'public'",
+        "UPDATE chat_channels SET name = $2, description = $3, access = $4, archived = $5,
+                auto_join = auto_join AND $4 = 'open'
+         WHERE id = $1 AND kind = 'public'",
     )
     .bind(id)
     .bind(name)
@@ -540,8 +551,8 @@ pub async fn auto_silence(pool: &PgPool, user: i64, hours: i32) -> Result<(), Er
 
 /// Staff's answer to flags: keep brings a hidden message back, otherwise it stays gone. False,
 /// and nothing changed, when nobody flagged the message: staff decide on reports, they do not
-/// reach into channels they cannot see.
-pub async fn decide_flags(pool: &PgPool, id: i64, keep: bool, by: i64) -> Result<bool, Error> {
+/// reach into channels they cannot see. `by` is None for the admin bootstrap token.
+pub async fn decide_flags(pool: &PgPool, id: i64, keep: bool, by: Option<i64>) -> Result<bool, Error> {
     let mut tx = pool.begin().await?;
     let flagged: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM chat_flags WHERE message_id = $1)")
         .bind(id)

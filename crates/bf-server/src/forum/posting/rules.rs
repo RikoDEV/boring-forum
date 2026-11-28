@@ -148,8 +148,9 @@ pub(super) async fn check_activity_limits(
             let row = s.int("max_consecutive_replies");
             if row > 0 {
                 let authors: Vec<Option<i64>> = sqlx::query_scalar(
+                    // The opening post is not a reply.
                     "SELECT coalesce(real_author_id, author_id) FROM posts WHERE item_id = $1 AND action IS NULL AND state <> 'deleted'
-                     ORDER BY post_number DESC LIMIT $2",
+                       AND post_number > 1 ORDER BY post_number DESC LIMIT $2",
                 )
                 .bind(item)
                 .bind(row)
@@ -318,7 +319,7 @@ pub(super) fn screen(
                     crate::moderation::spam::silence_in_background(
                         state,
                         user.id.get(),
-                        "A watched word that silences its author was used.",
+                        bf_core::i18n::en("A watched word that silences its author was used."),
                     );
                 }
                 watched_tags.extend(tags);
@@ -336,18 +337,8 @@ pub(crate) struct Federated {
     pub(crate) pending: bool,
 }
 
-/// The posting rules for text from a remote account, before it is cooked: the forum's REPLY or
-/// CREATE permission for the shadow user's groups, no archive forums, body length, slow mode,
-/// group and activity limits, trust level, first-post approval (counted from the shadow
-/// account's own visible posts), listed domains, watched words and duplicate text. Any failure
-/// is an `Err` the caller drops quietly: the sender learns nothing.
-pub(crate) async fn screen_federated(
-    state: &AppState,
-    shadow: i64,
-    node_id: i64,
-    topic: Option<i64>,
-    raw: &str,
-) -> Result<Federated, String> {
+/// A remote (ActivityPub) account as the posting rules see it.
+async fn shadow_writer(state: &AppState, shadow: i64) -> Result<(users::User, Actor), String> {
     let pool = state.db().map_err(|_| "no database".to_owned())?;
     let mut user =
         users::user_by_id(pool, shadow.into()).await.map_err(|e| e.to_string())?.ok_or("no shadow account")?;
@@ -363,6 +354,53 @@ pub(crate) async fn screen_federated(
         moderated_nodes: Vec::new(),
         ..Default::default()
     };
+    Ok((user, actor))
+}
+
+/// What a local edit is held to, for an edit a remote account makes to its own post that said
+/// `old`: the forum's REPLY permission, no archive forums, body length, the daily edit limit,
+/// trust level, listed domains and watched words (held again only for what the edit adds). Run
+/// [`check_federated_cooked`] on the cooked result too. Any failure is dropped quietly.
+pub(crate) async fn screen_federated_edit(
+    state: &AppState,
+    shadow: i64,
+    node_id: i64,
+    old: &str,
+    raw: &str,
+) -> Result<Federated, String> {
+    let pool = state.db().map_err(|_| "no database".to_owned())?;
+    let (user, actor) = shadow_writer(state, shadow).await?;
+    let tree = state.forum.get(pool).await.map_err(|e| e.to_string())?;
+    if tree.node(node_id).is_none_or(|n| n.kind == "archive") {
+        return Err("archive forum".into());
+    }
+    if !tree.perms(&actor, node_id).has(Perms::REPLY) || actor.silenced {
+        return Err("remote account may not post here".into());
+    }
+    let max = state.settings().int("max_post_length");
+    if raw.trim().chars().count() as i64 > max {
+        return Err("too long".into());
+    }
+    check_activity_limits(state, &user, Activity::Edit).await.map_err(|_| "activity limit")?;
+    let screened = screen(state, &tree, &user, &actor, node_id, &[raw], Some(old), 0)?;
+    let text = screened.texts.into_iter().next().unwrap_or_default();
+    Ok(Federated { user, text, pending: screened.pending })
+}
+
+/// The posting rules for text from a remote account, before it is cooked: the forum's REPLY or
+/// CREATE permission for the shadow user's groups, no archive forums, body length, slow mode,
+/// group and activity limits, trust level, first-post approval (counted from the shadow
+/// account's own visible posts), listed domains, watched words and duplicate text. Any failure
+/// is an `Err` the caller drops quietly: the sender learns nothing.
+pub(crate) async fn screen_federated(
+    state: &AppState,
+    shadow: i64,
+    node_id: i64,
+    topic: Option<i64>,
+    raw: &str,
+) -> Result<Federated, String> {
+    let pool = state.db().map_err(|_| "no database".to_owned())?;
+    let (user, actor) = shadow_writer(state, shadow).await?;
     let tree = state.forum.get(pool).await.map_err(|e| e.to_string())?;
     let node = tree.node(node_id).ok_or("no such forum")?;
     if node.kind == "archive" {
@@ -400,7 +438,7 @@ pub(crate) async fn check_federated_cooked(
     raw: &str,
     cooked: &bf_cook::Cooked,
 ) -> Result<(), String> {
-    check_new_member_links(state, user, cooked.links.len()).map_err(|_| "too many links")?;
+    check_new_member_links(state, user, cooked.link_count()).map_err(|_| "too many links")?;
     check_image_limit(state, user, &cooked.html).await.map_err(|_| "too many images")?;
     check_content_rules(state, user, raw, &cooked.html).map_err(|_| "content rules")?;
     Ok(())

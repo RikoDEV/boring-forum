@@ -7,6 +7,7 @@
 //! script formats with the same plural rules, selects and references as Rust.
 
 pub mod badges;
+pub mod builtin;
 mod compile;
 
 use compile::{Ast, Chain, Part};
@@ -202,6 +203,8 @@ fn build_with(overrides: &[Row], site: &[String]) -> Result<Bundles, String> {
         let langid = code.parse().map_err(|e| format!("locale {code}: {e}"))?;
         let mut bundle = FluentBundle::new_concurrent(vec![langid]);
         bundle.set_use_isolating(false);
+        // `NUMBER()`, which translators may use: Fluent registers no function by itself.
+        bundle.add_builtins().map_err(|e| format!("locales/{code}.ftl: {e:?}"))?;
         let fluent = FluentResource::try_new(src.to_owned()).map_err(|(_, e)| format!("locales/{code}.ftl: {e:?}"))?;
         bundle.add_resource(fluent).map_err(|e| format!("locales/{code}.ftl: {e:?}"))?;
         locales.insert(code, Loc { bundle, ast, compiled: HashMap::new() });
@@ -641,6 +644,19 @@ mod tests {
 
     fn rows(r: &[(&str, &str, &str)]) -> Vec<Row> {
         r.iter().map(|(a, b, c)| (a.to_string(), b.to_string(), c.to_string())).collect()
+    }
+
+    #[test]
+    fn number_in_an_override_formats_and_selects_on_the_server() {
+        let built = build(&rows(&[(
+            "en",
+            "count.topics",
+            "{ NUMBER($n) ->\n    [one] one topic\n   *[other] { NUMBER($n) } topics\n}",
+        )]))
+        .unwrap();
+        let render = |n| built.render("en", "count.topics", &[], Some(n)).unwrap();
+        assert_eq!(render(1), "one topic");
+        assert_eq!(render(5), "5 topics");
     }
 
     #[test]

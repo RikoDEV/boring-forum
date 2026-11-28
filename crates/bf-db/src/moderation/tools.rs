@@ -73,16 +73,15 @@ pub async fn reset_two_factor(pool: &PgPool, user: i64, actor: i64) -> Result<bo
 
 /// Deletes an account. Content stays, shown as "deleted", unless `with_content`, which
 /// soft-deletes it first. Refuses the last administrator.
-pub async fn delete_user(pool: &PgPool, user: i64, with_content: bool, actor: i64) -> Result<Option<bool>, Error> {
-    let admin_left: bool = sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM users u JOIN groups g ON g.id = u.primary_group_id OR g.id IN
-             (SELECT group_id FROM user_secondary_groups WHERE user_id = u.id)
-           WHERE g.is_admin AND u.id <> $1)",
-    )
-    .bind(user)
-    .fetch_one(pool)
-    .await?;
-    if !admin_left {
+/// `actor` is `None` for the operator's API token.
+pub async fn delete_user(
+    pool: &PgPool,
+    user: i64,
+    with_content: bool,
+    actor: impl Into<Option<i64>>,
+) -> Result<Option<bool>, Error> {
+    let actor: Option<i64> = actor.into();
+    if !another_admin(pool, user).await? {
         return Ok(None);
     }
     let mut tx = pool.begin().await?;
@@ -99,6 +98,16 @@ pub async fn delete_user(pool: &PgPool, user: i64, with_content: bool, actor: i6
             .bind(actor)
             .execute(&mut *tx)
             .await?;
+        // A deleted post leaves nothing to review: "Keep" on its item would bring it back. Done
+        // while the posts still name their author.
+        sqlx::query(
+            "UPDATE reviewables r SET status = 'rejected', resolved_at = now(), resolved_by = $2
+             FROM posts p WHERE r.target_type = 'post' AND r.target_id = p.id AND r.status = 'pending' AND p.author_id = $1",
+        )
+        .bind(user)
+        .bind(actor)
+        .execute(&mut *tx)
+        .await?;
         sqlx::query("UPDATE items SET state = 'deleted', deleted_at = now(), deleted_by = $2 WHERE author_id = $1 AND state <> 'deleted'")
             .bind(user)
             .bind(actor)
@@ -117,9 +126,27 @@ pub async fn delete_user(pool: &PgPool, user: i64, with_content: bool, actor: i6
     }
     let n = sqlx::query("DELETE FROM users WHERE id = $1").bind(user).execute(&mut *tx).await?.rows_affected();
     tx.commit().await?;
-    audit(pool, actor, "user.delete", format!("user:{user}"), serde_json::json!({ "with_content": with_content }))
-        .await?;
+    record(
+        pool,
+        Entry::new("user.delete")
+            .by(actor)
+            .on(format!("user:{user}"))
+            .details(serde_json::json!({ "with_content": with_content })),
+    )
+    .await?;
     Ok(Some(n > 0))
+}
+
+/// Whether an administrator other than `user` exists: the last one is never deleted.
+pub async fn another_admin(pool: &PgPool, user: i64) -> Result<bool, Error> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM users u JOIN groups g ON g.id = u.primary_group_id OR g.id IN
+             (SELECT group_id FROM user_secondary_groups WHERE user_id = u.id)
+           WHERE g.is_admin AND u.id <> $1)",
+    )
+    .bind(user)
+    .fetch_one(pool)
+    .await
 }
 
 #[derive(Debug, Serialize, FromRow)]
@@ -203,7 +230,9 @@ crate::sql::delete_by_id!(delete_mod_action, "mod_actions");
 /// `column` comes only from the fixed names in the handler, never from input.
 pub async fn set_topic_flag(pool: &PgPool, item: i64, column: &'static str, on: bool) -> Result<(), Error> {
     debug_assert!(matches!(column, "locked" | "pinned"));
-    sqlx::query(sqlx::AssertSqlSafe(format!("UPDATE items SET {column} = $2 WHERE id = $1")))
+    // A global pin and its expiry belong to the pin, as when a moderator changes it by hand.
+    let with = if column == "pinned" { ", pinned_global = false, pinned_until = NULL" } else { "" };
+    sqlx::query(sqlx::AssertSqlSafe(format!("UPDATE items SET {column} = $2{with} WHERE id = $1")))
         .bind(item)
         .bind(on)
         .execute(pool)

@@ -377,6 +377,11 @@ impl Sections {
         keys_ok_list(&self.notification_kinds.iter().map(|k| k.key.as_str()).collect::<Vec<_>>(), "notification kind")?;
         keys_ok_list(&self.reactions.iter().map(|k| k.key.as_str()).collect::<Vec<_>>(), "reaction")?;
         keys_ok_list(&self.flag_reasons.iter().map(|k| k.key.as_str()).collect::<Vec<_>>(), "flag reason")?;
+        // A flag reason is stored with `-` written as `_`: `a-b` and `a_b` would be one reason.
+        let mut stored = std::collections::HashSet::new();
+        if let Some(r) = self.flag_reasons.iter().find(|r| !stored.insert(r.key.replace('-', "_"))) {
+            return Err(format!("Bad or repeated flag reason key {}.", r.key));
+        }
         if let Some(k) = self.notification_kinds.iter().find(|k| {
             k.label.trim().is_empty()
                 || k.label.chars().count() > 80

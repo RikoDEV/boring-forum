@@ -160,6 +160,21 @@ pub enum NodeDelete {
     HasContent,
     /// A club's forum: the club goes, not the forum alone.
     InClub,
+    /// The only forum the named tag group is limited to. No forum in a group's list means
+    /// "everywhere", so deleting it would open the group's tags to every forum.
+    LimitsTags(String),
+}
+
+/// The name of a tag group that is limited to this forum and no other, if there is one.
+pub async fn tag_group_limited_to<'e>(db: impl sqlx::PgExecutor<'e>, node: i64) -> Result<Option<String>, Error> {
+    sqlx::query_scalar(
+        "SELECT g.name FROM tag_groups g JOIN tag_group_nodes t ON t.group_id = g.id AND t.node_id = $1
+         WHERE NOT EXISTS (SELECT 1 FROM tag_group_nodes o WHERE o.group_id = g.id AND o.node_id <> $1)
+         ORDER BY g.name LIMIT 1",
+    )
+    .bind(node)
+    .fetch_optional(db)
+    .await
 }
 
 /// Deletes an empty forum or category with its permissions, moderators and read markers. It is
@@ -182,6 +197,9 @@ pub async fn delete_node(pool: &PgPool, id: i64, actor: i64) -> Result<NodeDelet
     }
     if has("SELECT EXISTS (SELECT 1 FROM items WHERE node_id = $1 AND state <> 'deleted')").fetch_one(&mut *tx).await? {
         return Ok(NodeDelete::HasContent);
+    }
+    if let Some(group) = tag_group_limited_to(&mut *tx, id).await? {
+        return Ok(NodeDelete::LimitsTags(group));
     }
     let purged = sqlx::query("DELETE FROM items WHERE node_id = $1").bind(id).execute(&mut *tx).await?.rows_affected();
     sqlx::query("DELETE FROM nodes WHERE id = $1").bind(id).execute(&mut *tx).await?;
@@ -299,8 +317,13 @@ pub async fn set_forum_rules(pool: &PgPool, node: i64, md: &str, html: &str) -> 
         > 0)
 }
 
-/// Replaces a forum's permission grants with another forum's.
+/// Replaces a forum's permission grants with another forum's. `from` must be the forum whose own
+/// rows are in use ([`crate::forum::nodes::grants_node`]): the rows of one that inherits are empty
+/// or left over. Copying a forum onto itself changes nothing.
 pub async fn copy_permissions(pool: &PgPool, to: i64, from: i64, actor: i64) -> Result<(), Error> {
+    if to == from {
+        return Ok(());
+    }
     let mut tx = pool.begin().await?;
     sqlx::query("DELETE FROM node_permissions WHERE node_id = $1").bind(to).execute(&mut *tx).await?;
     sqlx::query("UPDATE nodes SET inherit_perms = false WHERE id = $1").bind(to).execute(&mut *tx).await?;

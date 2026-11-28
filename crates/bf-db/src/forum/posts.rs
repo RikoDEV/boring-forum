@@ -285,6 +285,19 @@ pub async fn create_topic(
     post: &NewPost<'_>,
 ) -> Result<i64, Error> {
     let mut tx = pool.begin().await?;
+    let item_id = topic_in_tx(&mut tx, node_id, title, slug, post).await?;
+    tx.commit().await?;
+    Ok(item_id)
+}
+
+/// [`create_topic`] inside a transaction the caller commits.
+pub(crate) async fn topic_in_tx(
+    tx: &mut Transaction<'_, Postgres>,
+    node_id: i64,
+    title: &str,
+    slug: &str,
+    post: &NewPost<'_>,
+) -> Result<i64, Error> {
     let item_id: i64 = sqlx::query_scalar(
         "INSERT INTO items (node_id, author_id, title, slug, last_poster_id, state)
          VALUES ($1, $2, $3, $4, $2, $5) RETURNING id",
@@ -294,13 +307,13 @@ pub async fn create_topic(
     .bind(title)
     .bind(slug)
     .bind(if post.pending { "pending" } else { "visible" })
-    .fetch_one(&mut *tx)
+    .fetch_one(&mut **tx)
     .await?;
-    let (post_id, _) = insert_post(&mut tx, item_id, post).await?;
+    let (post_id, _) = insert_post(tx, item_id, post).await?;
     sqlx::query("UPDATE items SET last_post_id = $2 WHERE id = $1")
         .bind(item_id)
         .bind(post_id)
-        .execute(&mut *tx)
+        .execute(&mut **tx)
         .await?;
     if !post.pending {
         sqlx::query(
@@ -309,10 +322,9 @@ pub async fn create_topic(
         )
         .bind(node_id)
         .bind(item_id)
-        .execute(&mut *tx)
+        .execute(&mut **tx)
         .await?;
     }
-    tx.commit().await?;
     Ok(item_id)
 }
 
@@ -475,6 +487,24 @@ pub async fn set_hidden(pool: &PgPool, post_id: i64, hidden: bool, reason: Optio
         .bind(if hidden { reason } else { None })
         .execute(&mut *tx)
         .await?;
+    // Showing a post again answers the reports on it, as "keep" in the review queue does: left
+    // open with their score, the next report would hide it again at once.
+    if !hidden {
+        sqlx::query(
+            "UPDATE reviewables SET status = 'approved', score = 0, resolved_by = $2, resolved_at = now()
+             WHERE target_type = 'post' AND target_id = $1 AND kind = 'report' AND status = 'pending'",
+        )
+        .bind(post_id)
+        .bind(by)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query(
+            "UPDATE reports SET status = 'dismissed' WHERE target_type = 'post' AND target_id = $1 AND status = 'open'",
+        )
+        .bind(post_id)
+        .execute(&mut *tx)
+        .await?;
+    }
     record(
         &mut *tx,
         Entry::new(if hidden { "post.hide" } else { "post.unhide" })
@@ -671,17 +701,28 @@ pub async fn stale_cooked(pool: &PgPool, version: i32, limit: i64) -> Result<Vec
         .await
 }
 
-pub async fn save_cooked(pool: &PgPool, ids: &[i64], html: &[String], version: i32) -> Result<(), Error> {
-    sqlx::query(
-        "UPDATE posts SET cooked = v.html, cooked_version = $3
-         FROM unnest($1::bigint[], $2::text[]) AS v(id, html) WHERE posts.id = v.id",
+/// Saves what the re-cook job made of `raws`: `html[i]` for post `ids[i]`. A post whose text has
+/// changed since it was read, or that has been cooked by this version meanwhile, is left alone: an
+/// edit made during the pass must not get the old text's HTML back. Returns the ids saved.
+pub async fn save_cooked(
+    pool: &PgPool,
+    ids: &[i64],
+    raws: &[String],
+    html: &[String],
+    version: i32,
+) -> Result<Vec<i64>, Error> {
+    sqlx::query_scalar(
+        "UPDATE posts SET cooked = v.html, cooked_version = $4
+         FROM unnest($1::bigint[], $2::text[], $3::text[]) AS v(id, raw, html)
+         WHERE posts.id = v.id AND posts.cooked_version < $4 AND posts.raw = v.raw
+         RETURNING posts.id",
     )
     .bind(ids)
+    .bind(raws)
     .bind(html)
     .bind(version)
-    .execute(pool)
+    .fetch_all(pool)
     .await
-    .map(|_| ())
 }
 
 /// Adds a moderator's reason to the action entry just written for a topic.

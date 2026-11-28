@@ -66,7 +66,14 @@ pub struct ReasonRow {
 /// table's `^[a-z0-9_]{1,40}$`.
 pub fn reason_key(plugin: &str, key: &str) -> String {
     let k = format!("p_{}_{}", plugin.replace('-', "_"), key.replace('-', "_"));
-    k.chars().take(40).collect()
+    if k.len() <= 40 {
+        return k;
+    }
+    // Cut keys may share their first 40 characters, so the end is a hash of plugin and key.
+    let hash = format!("{plugin}\u{1}{key}")
+        .bytes()
+        .fold(0x811c_9dc5_u32, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193));
+    format!("{}_{hash:08x}", k.chars().take(31).collect::<String>())
 }
 
 /// Seeds the plugins' report reasons; ones no longer declared (or of plugins that are off) are
@@ -74,6 +81,14 @@ pub fn reason_key(plugin: &str, key: &str) -> String {
 pub async fn sync_reasons(pool: &PgPool, declared: &[ReasonRow], active_plugins: &[String]) -> Result<(), Error> {
     let mut tx = pool.begin().await?;
     for r in declared {
+        // A row an earlier version stored under another key (a cut one) gives up the plugin's key,
+        // which is unique. It stays, switched off below, for the reports that name it.
+        sqlx::query("UPDATE report_reasons SET plugin_key = NULL WHERE plugin = $1 AND plugin_key = $2 AND key <> $3")
+            .bind(&r.plugin)
+            .bind(&r.key)
+            .bind(reason_key(&r.plugin, &r.key))
+            .execute(&mut *tx)
+            .await?;
         sqlx::query(
             "INSERT INTO report_reasons (key, label, hint, weight, needs_note, illegal, enabled, position, plugin, plugin_key)
              VALUES ($1, $2, $3, $4, $5, $6, true, (SELECT coalesce(max(position), 0) + 10 FROM report_reasons), $7, $8)
@@ -122,4 +137,21 @@ pub async fn purge_plugin(pool: &PgPool, plugin: &str) -> Result<(), Error> {
     }
     sqlx::query("DELETE FROM reactions WHERE plugin = $1").bind(plugin).execute(&mut *tx).await?;
     tx.commit().await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::reason_key;
+
+    #[test]
+    fn long_reason_keys_stay_apart_and_fit_the_column() {
+        let plugin = "a-plugin-with-a-really-rather-long-id";
+        let (spam, scam) = (reason_key(plugin, "spam"), reason_key(plugin, "scam"));
+        assert_ne!(spam, scam);
+        for k in [&spam, &scam] {
+            assert!(k.len() == 40, "{k}");
+            assert!(k.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_'), "{k}");
+        }
+        assert_eq!(reason_key("my-plugin", "off-topic"), "p_my_plugin_off_topic", "short keys are as before");
+    }
 }

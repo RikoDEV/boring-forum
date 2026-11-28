@@ -132,7 +132,7 @@ fn ips3(password: &str, rest: &str) -> bool {
 
 pub fn validate_password(password: &str, username: &str) -> Result<(), &'static str> {
     if password.chars().count() < 10 {
-        return Err("Password must be at least 10 characters");
+        return Err(crate::i18n::en("Password must be at least 10 characters"));
     }
     validate_password_rest(password, username)
 }
@@ -141,13 +141,15 @@ pub fn validate_password(password: &str, username: &str) -> Result<(), &'static 
 /// the length and how many different characters there must be.
 pub fn validate_password_rest(password: &str, username: &str) -> Result<(), &'static str> {
     if password.len() > 1024 {
-        return Err("Password is too long");
+        return Err(crate::i18n::en("Password is too long"));
     }
     if password.eq_ignore_ascii_case(username) {
-        return Err("Password must not be your username");
+        return Err(crate::i18n::en("Password must not be your username"));
     }
     if is_common_password(password) {
-        return Err("That password is one of the most common ones and is easy to guess. Choose another.");
+        return Err(crate::i18n::en(
+            "That password is one of the most common ones and is easy to guess. Choose another.",
+        ));
     }
     Ok(())
 }
@@ -217,13 +219,13 @@ const RESERVED: &[&str] = &[
 /// Allowed characters, length, reserved names. Returns the lowercased key.
 pub fn validate_username(name: &str) -> Result<String, &'static str> {
     if !(3..=20).contains(&name.len()) {
-        return Err("Username must be 3–20 characters");
+        return Err(crate::i18n::en("Username must be 3–20 characters"));
     }
     if !name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.')) {
-        return Err("Username may only contain letters, digits, _ - and .");
+        return Err(crate::i18n::en("Username may only contain letters, digits, _ - and ."));
     }
     if !name.starts_with(|c: char| c.is_ascii_alphanumeric()) || !name.ends_with(|c: char| c.is_ascii_alphanumeric()) {
-        return Err("Username must start and end with a letter or digit");
+        return Err(crate::i18n::en("Username must start and end with a letter or digit"));
     }
     let lower = name.to_ascii_lowercase();
     reserved_check(&lower)?;
@@ -331,18 +333,18 @@ pub fn validate_username_for(name: &str, unicode: bool) -> Result<String, &'stat
     }
     let count = name.chars().count();
     if !(3..=20).contains(&count) || name.len() > 60 {
-        return Err("Username must be 3–20 characters");
+        return Err(crate::i18n::en("Username must be 3–20 characters"));
     }
     let letter = |c: char| c.is_alphanumeric() && c.identifier_allowed();
     if !name.chars().all(|c| letter(c) || matches!(c, '_' | '-' | '.')) {
-        return Err("Username may only contain letters, digits, _ - and .");
+        return Err(crate::i18n::en("Username may only contain letters, digits, _ - and ."));
     }
     if !name.starts_with(letter) || !name.ends_with(letter) {
-        return Err("Username must start and end with a letter or digit");
+        return Err(crate::i18n::en("Username must start and end with a letter or digit"));
     }
     let word: String = name.chars().filter(|c| letter(*c)).collect();
     if !word.as_str().check_restriction_level(RestrictionLevel::HighlyRestrictive) {
-        return Err("Username must use letters from one writing system");
+        return Err(crate::i18n::en("Username must use letters from one writing system"));
     }
     let lower = name.to_lowercase();
     reserved_check(&lower)?;
@@ -368,7 +370,7 @@ pub fn device_parts(ua: &str) -> (&'static str, &'static str) {
         [("Edg/", "Edge"), ("OPR/", "Opera"), ("Firefox/", "Firefox"), ("Chrome/", "Chrome"), ("Safari/", "Safari")]
             .iter()
             .find(|(k, _)| ua.contains(k))
-            .map_or("Unknown browser", |(_, n)| n);
+            .map_or(crate::i18n::en("Unknown browser"), |(_, n)| n);
     let system = [
         ("Windows", "Windows"),
         ("Android", "Android"),
@@ -379,7 +381,7 @@ pub fn device_parts(ua: &str) -> (&'static str, &'static str) {
     ]
     .iter()
     .find(|(k, _)| ua.contains(k))
-    .map_or("unknown system", |(_, n)| n);
+    .map_or(crate::i18n::en("unknown system"), |(_, n)| n);
     (browser, system)
 }
 

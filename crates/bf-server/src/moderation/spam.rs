@@ -85,21 +85,19 @@ pub(crate) async fn silence_for(
 ) -> bool {
     let Some(pool) = &state.pool else { return false };
     let until = chrono::Utc::now() + chrono::Duration::hours(hours);
-    // An automatic silence never replaces a longer (or endless) one a moderator or an earlier flag set.
-    if automatic {
-        let longer: Option<bool> = sqlx::query_scalar(
-            "SELECT silenced_until > now() + make_interval(hours => $2::int) FROM users WHERE id = $1",
-        )
-        .bind(user_id)
-        .bind(i32::try_from(hours).unwrap_or(i32::MAX))
-        .fetch_optional(pool)
-        .await
-        .ok()
-        .flatten()
-        .flatten();
-        if longer == Some(true) {
-            return false;
-        }
+    // This adds a restriction, so it never replaces a longer (or endless) silence already set,
+    // whether a flag or the review queue's "Remove and silence" asks for it.
+    let longer: Option<bool> =
+        sqlx::query_scalar("SELECT silenced_until > now() + make_interval(hours => $2::int) FROM users WHERE id = $1")
+            .bind(user_id)
+            .bind(i32::try_from(hours).unwrap_or(i32::MAX))
+            .fetch_optional(pool)
+            .await
+            .ok()
+            .flatten()
+            .flatten();
+    if longer == Some(true) {
+        return false;
     }
     let change = UserChange { silenced_until: Some(Some(until)), ..Default::default() };
     match members::update_user(pool, user_id, &change, actor).await {
@@ -194,7 +192,8 @@ pub(crate) async fn after_post(state: &AppState, author: &User, topic_id: i64, n
     let own = url::Url::parse(&state.config.base_url).ok().and_then(|u| u.host_str().map(str::to_lowercase));
     for host in link_hosts(raw).into_iter().filter(|h| Some(h) != own.as_ref()).take(5) {
         let count: i64 = sqlx::query_scalar(
-            "SELECT count(DISTINCT p.author_id) FROM posts p JOIN users u ON u.id = p.author_id
+            // An anonymous reply counts for the member who wrote it, not for the shared account.
+            "SELECT count(DISTINCT u.id) FROM posts p JOIN users u ON u.id = coalesce(p.real_author_id, p.author_id)
              WHERE p.created_at > now() - interval '7 days' AND p.state <> 'deleted' AND u.trust_level <= $2
                AND position(lower($1) in lower(p.raw)) > 0",
         )

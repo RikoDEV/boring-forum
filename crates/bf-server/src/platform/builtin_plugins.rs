@@ -34,7 +34,9 @@ impl Plugin for ChatWebhook {
         let handle = tokio::runtime::Handle::current();
         let tree = state.pool.as_ref().map(|p| handle.block_on(state.forum.get(p)));
         let guest = bf_core::perms::Actor { groups: vec![1.into()], ..Default::default() };
-        let public = matches!(tree, Some(Ok(t)) if t.perms(&guest, forum).has(Perms::READ));
+        // With `login_required` on, no guest reads anything, whatever the forum grants.
+        let public = !state.settings().bool("login_required")
+            && matches!(tree, Some(Ok(t)) if t.perms(&guest, forum).has(Perms::READ));
         if !public {
             return Ok(json!({}));
         }

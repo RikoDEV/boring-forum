@@ -121,13 +121,14 @@ pub(super) async fn install_bytes(state: &AppState, bytes: &[u8], rollback: bool
             &[("new", &mf.version), ("old", &old.version)],
         ));
     }
-    let keeps_approval = existing
-        .as_ref()
-        .is_some_and(|old| old.approved && mf.capabilities.iter().all(|c| old.approved_capabilities.contains(c)));
+    // The same rule as `upsert`: a rollback also brings back an approval an upgrade suspended.
+    let keeps_approval = existing.as_ref().is_some_and(|old| {
+        (old.approved || (rollback && !old.approved_capabilities.is_empty()))
+            && mf.capabilities.iter().all(|c| old.approved_capabilities.contains(c))
+    });
     if keeps_approval {
         // Before the new code runs: if the tables cannot be migrated the old version stays.
-        let ddl = bf_db::ddl_pool(pool).await.db()?;
-        plugins::migrate_tables(&ddl, &mf.id, &mf.tables).await.db()?;
+        migrate(pool, &mf.id, &mf.tables).await?;
         if mf.capabilities.iter().any(|c| c == "content.write") {
             plugins::ensure_bot(pool, &mf.id).await.db()?;
         }
@@ -154,15 +155,13 @@ pub(super) async fn install_bytes(state: &AppState, bytes: &[u8], rollback: bool
     // A plugin whose requirements are no longer met is switched off rather than left half working.
     let all = plugins::summaries(pool).await.db()?;
     let missing = unmet(&all, pkg.schema.as_ref());
-    let restored = rollback && existing.as_ref().is_some_and(|o| !o.approved) && {
-        let now = plugins::summaries(pool).await.db()?;
-        now.iter().any(|p| p.id == mf.id && p.enabled)
-    };
-    let enabled = (keeps_approval && existing.as_ref().is_some_and(|o| o.enabled) && missing.is_empty()) || restored;
-    if (keeps_approval || restored) && !missing.is_empty() {
+    // What the row says now: an upgrade leaves a plugin as it was, a rollback may switch it on.
+    let runs = all.iter().any(|p| p.id == mf.id && p.enabled);
+    let enabled = runs && missing.is_empty();
+    if runs && !missing.is_empty() {
         plugins::disable(pool, &mf.id).await.db()?;
     }
-    reload(state).await?;
+    reload_everywhere(state).await?;
     let new_caps: Vec<&String> = existing.as_ref().map_or_else(
         || mf.capabilities.iter().collect(),
         |o| mf.capabilities.iter().filter(|c| !o.approved_capabilities.contains(c)).collect(),
@@ -257,13 +256,12 @@ pub(super) async fn enable(
     }
     // Migrations run only now, after the admin has approved.
     let tables: Vec<plugins::TableSpec> = schema_list(current.schema.as_ref(), "x-tables");
-    let ddl = bf_db::ddl_pool(pool).await.db()?;
-    plugins::migrate_tables(&ddl, &id, &tables).await.db()?;
+    migrate(pool, &id, &tables).await?;
     if asked.iter().any(|c| c == "content.write") {
         plugins::ensure_bot(pool, &id).await.db()?;
     }
     plugins::approve_and_enable(pool, &id, who).await.db()?;
-    reload(&state).await?;
+    reload_everywhere(&state).await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
@@ -281,7 +279,7 @@ pub(super) async fn disable(
     if !plugins::disable(state.db()?, &id).await.db()? {
         return Err(AppError::NotFound);
     }
-    reload(&state).await?;
+    reload_everywhere(&state).await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
@@ -300,7 +298,7 @@ pub(super) async fn set_settings(
     if !plugins::set_settings(state.db()?, &id, &b).await.db()? {
         return Err(AppError::NotFound);
     }
-    reload(&state).await?;
+    reload_everywhere(&state).await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
@@ -322,11 +320,37 @@ pub(super) async fn uninstall(
     if !plugins::delete(pool, &id).await.db()? {
         return Err(AppError::NotFound);
     }
-    reload(&state).await?;
+    reload_everywhere(&state).await?;
     let ddl = bf_db::ddl_pool(pool).await.db()?;
     plugins::drop_tables(&ddl, &id).await.db()?;
     bf_db::platform::registry_groups::purge_plugin(pool, &id).await.db()?;
     Ok(StatusCode::NO_CONTENT.into_response())
+}
+
+/// Loads the plugins again here, and tells the other nodes to do the same.
+pub(super) async fn reload_everywhere(state: &AppState) -> Result<(), AppError> {
+    let loaded = reload(state).await;
+    // Told even when loading failed here: the change is saved all the same.
+    crate::platform::cluster::notify("plugins");
+    loaded
+}
+
+/// `migrate_tables` on the connection that may change tables, with the one failure an
+/// administrator can act on said in words.
+async fn migrate(pool: &sqlx::PgPool, plugin: &str, tables: &[plugins::TableSpec]) -> Result<(), AppError> {
+    let ddl = bf_db::ddl_pool(pool).await.db()?;
+    let Err(e) = plugins::migrate_tables(&ddl, plugin, tables).await else { return Ok(()) };
+    let repeated = e
+        .as_database_error()
+        .filter(|d| d.code().is_some_and(|c| c == "23505"))
+        .and_then(|d| d.constraint().map(str::to_owned));
+    match repeated {
+        Some(index) => Err(AppError::invalid(
+            "A column of this plugin must hold different values in every row, but its table already holds repeated ones ({index}).",
+            &[("index", &index)],
+        )),
+        None => Err::<(), _>(e).db(),
+    }
 }
 
 /// `boring-forum plugin new <id>`: a starting point with a module that does nothing yet.

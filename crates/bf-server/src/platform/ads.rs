@@ -116,7 +116,7 @@ fn check(a: &mut Ad) -> Result<(), AppError> {
     if !PLACES.contains(&a.placement.as_str()) {
         return bad(en("Choose where the ad goes."));
     }
-    if a.html.trim().is_empty() || a.html.len() > 20_000 {
+    if a.html.trim().is_empty() || a.html.chars().count() > 20_000 {
         return bad(en("An ad needs some HTML, up to 20,000 characters."));
     }
     // The browser reads CRLF as LF before it checks an inline script against the policy.
@@ -192,4 +192,19 @@ async fn remove(
     }
     reload(&state).await?;
     Ok(StatusCode::NO_CONTENT.into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_html_limit_counts_characters_not_bytes() {
+        let ad = |html: String| -> Ad {
+            serde_json::from_value(json!({ "name": "a", "placement": PLACES[0], "html": html })).expect("an ad")
+        };
+        // 20,000 Arabic letters are 40,000 bytes.
+        assert!(check(&mut ad("ب".repeat(20_000))).is_ok());
+        assert!(check(&mut ad("ب".repeat(20_001))).is_err());
+    }
 }

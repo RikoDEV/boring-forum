@@ -162,6 +162,17 @@ pub(crate) fn on_post(state: &AppState, post: moderation::NewPost) {
     });
 }
 
+/// The checks of [`on_post`] alone, for a post that no persona answers: an anonymous reply.
+pub(crate) fn moderate_post(state: &AppState, post: moderation::NewPost) {
+    if !client::configured(state) || state.settings().bool("offline") {
+        return;
+    }
+    let state = state.clone();
+    tokio::spawn(async move {
+        moderation::check_post(&state, &post).await;
+    });
+}
+
 /// From the maintenance tick: the slow background jobs.
 pub(crate) async fn run_tick(state: &AppState) {
     if !client::configured(state) {

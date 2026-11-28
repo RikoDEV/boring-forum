@@ -44,7 +44,52 @@ fn md5_hex(s: &str) -> String {
     md5::digest(s.to_lowercase().as_bytes())
 }
 
-/// From the maintenance tick: up to 200 changed choices.
+/// Takes addresses the forum no longer holds off the audience. `false` stops the tick: Mailchimp
+/// is not answering as it should. PATCH changes only a member that is there, so an address it
+/// never had is not added to it.
+async fn send_removals(pool: &sqlx::PgPool, base: &str, audience: &str, auth: &str) -> bool {
+    let rows = match db::removals(pool, 200).await {
+        Ok(r) => r,
+        Err(e) => {
+            tracing::warn!(error = %e, "newsletter removal queue failed");
+            return false;
+        }
+    };
+    for (email, queued) in rows {
+        let url = format!("{base}/lists/{audience}/members/{}", md5_hex(&email));
+        let headers = vec![
+            ("Authorization".to_owned(), auth.to_owned()),
+            ("Content-Type".to_owned(), "application/json".to_owned()),
+        ];
+        let sent = crate::platform::outbound::request_public_truncated(
+            reqwest::Method::PATCH,
+            &url,
+            &headers,
+            Some(json!({ "status": "unsubscribed" }).to_string().into_bytes()),
+            1 << 16,
+        )
+        .await;
+        match sent {
+            // 404: not in the audience. 400: refused for good, as below.
+            Ok((200..=299 | 400 | 404, _)) => {
+                if let Err(e) = db::removed(pool, &email, queued).await {
+                    tracing::warn!(error = %e, "newsletter removal mark failed");
+                }
+            }
+            Ok((status, _)) => {
+                tracing::warn!(status, "Mailchimp removal failed; trying again next tick");
+                return false;
+            }
+            Err(e) => {
+                tracing::warn!(error = %e, "Mailchimp unreachable; trying again next tick");
+                return false;
+            }
+        }
+    }
+    true
+}
+
+/// From the maintenance tick: addresses to take off, then up to 200 changed choices.
 pub(crate) async fn run_tick(state: &AppState) {
     if !enabled(state) {
         return;
@@ -55,6 +100,10 @@ pub(crate) async fn run_tick(state: &AppState) {
     if !audience.bytes().all(|b| b.is_ascii_alphanumeric()) {
         return;
     }
+    let auth = format!("Basic {}", base64::engine::general_purpose::STANDARD.encode(format!("bf:{key}")));
+    if !send_removals(pool, &base, &audience, &auth).await {
+        return;
+    }
     let rows = match db::pending(pool, 200).await {
         Ok(r) => r,
         Err(e) => {
@@ -62,7 +111,6 @@ pub(crate) async fn run_tick(state: &AppState) {
             return;
         }
     };
-    let auth = format!("Basic {}", base64::engine::general_purpose::STANDARD.encode(format!("bf:{key}")));
     for (id, email, username, on, changed) in rows {
         let body = json!({
             "email_address": email,

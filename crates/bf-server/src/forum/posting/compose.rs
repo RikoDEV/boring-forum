@@ -127,6 +127,8 @@ pub(super) async fn invite_to_topic(
     if v.actor.silenced {
         return Err(AppError::Forbidden);
     }
+    // An invitation reaches another member, so the account must be ready to write.
+    crate::moderation::gate::account_ready(&state, user).map_err(AppError::Validation)?;
     let (t, _, _) = readable_topic(&state, &v, id).await?;
     let pool = state.db()?;
     let name = f.username.trim().trim_start_matches('@').to_lowercase();

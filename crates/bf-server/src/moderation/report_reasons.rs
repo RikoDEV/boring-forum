@@ -110,11 +110,19 @@ async fn save(
     let who = crate::admin::api::admin(&state, &v, &headers, true)?;
     check(&r)?;
     let before = all().iter().find(|x| x.key == r.key).cloned();
-    db::save(state.db()?, &r).await.db()?;
+    write(&state, &r).await?;
     audit_reason(&state, who, if before.is_some() { "update" } else { "create" }, &r.key, before.as_ref(), Some(&r))
         .await;
     load(&state).await?;
     Ok(StatusCode::CREATED.into_response())
+}
+
+/// Saves a reason; a plugin's own is refused rather than silently left as it is.
+async fn write(state: &AppState, r: &Reason) -> Result<(), AppError> {
+    if !db::save(state.db()?, r).await.db()? {
+        return Err(AppError::Validation("This report reason belongs to a plugin and is managed there.".into()));
+    }
+    Ok(())
 }
 
 async fn update(
@@ -128,7 +136,7 @@ async fn update(
     r.key = key;
     check(&r)?;
     let before = all().iter().find(|x| x.key == r.key).cloned();
-    db::save(state.db()?, &r).await.db()?;
+    write(&state, &r).await?;
     audit_reason(&state, who, if before.is_some() { "update" } else { "create" }, &r.key, before.as_ref(), Some(&r))
         .await;
     load(&state).await?;

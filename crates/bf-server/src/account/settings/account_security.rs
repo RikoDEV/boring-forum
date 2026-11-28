@@ -324,6 +324,11 @@ pub(super) async fn change_email(
         return settings_page(&state, &v, false, None, Some(v.t().msg("That email address cannot be used here.")))
             .await;
     }
+    // This mails an address of the member's choosing: limited per member, and per mailbox so
+    // that neither many accounts nor `+tags` can flood one.
+    let (local, domain) = auth::email_alias_key(&email);
+    crate::http::ratelimit::MAIL_BY_ACCOUNT.enforce(&format!("email-change:{}", user.id))?;
+    crate::http::ratelimit::MAIL_BY_ACCOUNT.enforce(&format!("email-change-to:{local}@{domain}"))?;
     let token = auth::random_token();
     security::create_email_token(pool, &auth::token_digest(&token), user.id, "email_change", Some(&email), 24 * 60)
         .await
@@ -419,7 +424,12 @@ pub(super) async fn confirm_email(
     let (heading, message, status) = match used {
         Some((user_id, Some(email))) => {
             let old = security::account(pool, user_id.into()).await.db()?;
-            if users::change_email(pool, user_id.into(), &email).await.db()? {
+            // Another spelling of another account's address is that address (as at sign-up). Said
+            // only here, where the mailbox is proven, so the form cannot be used to find accounts.
+            let (local, domain) = auth::email_alias_key(&email);
+            if !users::email_alias_taken(pool, &local, &domain, user_id.into()).await.db()?
+                && users::change_email(pool, user_id.into(), &email).await.db()?
+            {
                 crate::platform::webhooks::fire(
                     &state,
                     "user.email_changed",
@@ -472,6 +482,15 @@ pub(super) async fn change_username(
 ) -> Result<Response, AppError> {
     v.check_session_csrf(&f.csrf)?;
     let user = v.require_user()?;
+    // A name shows on everything the member ever wrote, so it is refused like the profile is.
+    if !is_staff(&v) {
+        if !user.approved {
+            return Err(AppError::Validation("Your account is waiting for approval by the staff.".into()));
+        }
+        if v.actor.silenced {
+            return Err(AppError::Forbidden);
+        }
+    }
     let pool = state.db()?;
     let days = state.settings().int("username_change_days");
     let normalized = auth::normalize_username(&f.username);

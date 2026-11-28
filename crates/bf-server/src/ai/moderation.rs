@@ -14,6 +14,9 @@ pub struct NewPost {
     pub number: i32,
     pub title: String,
     pub author_id: i64,
+    /// Who really wrote it: `author_id`, except for an anonymous reply, where `author_id` and
+    /// `author` are the shared account's. Never named in anything public.
+    pub member_id: i64,
     pub author: String,
     pub trust_level: i16,
     pub is_admin: bool,
@@ -134,16 +137,24 @@ pub(crate) async fn check_post(state: &AppState, p: &NewPost) {
     let (reason, score) = if spam { ("spam", labels.spam) } else { ("inappropriate", labels.toxicity) };
     let note = format!("AI: {reason} {score}/100");
     let action = if spam { s.str("ai_spam_action").to_owned() } else { "flag".to_owned() };
-    let done = match action.as_str() {
-        "hold" if post.state == "visible" => posts::requeue_post(pool, post_id).await.map(|_| ()),
-        "hide" => posts::set_hidden(pool, post_id, true, Some(&note), bot).await,
-        _ => bf_db::moderation::review::report(pool, bot, &post, reason, Some(&note), 1.0).await.map(|_| ()),
+    // Only a post that is public can be taken out of view; anything else is only reported.
+    let removes = matches!(action.as_str(), "hold" | "hide") && post.state == "visible";
+    let done = if removes && action == "hold" {
+        posts::requeue_post(pool, post_id).await.map(|_| ())
+    } else {
+        // A report, also for a post that is about to be hidden: it waits for a moderator, so it
+        // has to be in their queue. Filed first, so that a post is never out of view with
+        // nothing to decide it.
+        match bf_db::moderation::review::report(pool, bot, &post, reason, Some(&note), 1.0).await {
+            Ok(_) if removes => posts::set_hidden(pool, post_id, true, Some(&note), bot).await,
+            other => other.map(|_| ()),
+        }
     };
     match done {
         Ok(()) => {
             tracing::info!(post = post_id, reason, score, action = %action, "AI moderation acted");
             // The post was taken out of view by an automated decision; tell the author why.
-            if matches!(action.as_str(), "hold" | "hide") && (action == "hide" || post.state == "visible") {
+            if removes {
                 crate::moderation::dsa::record(
                     state,
                     crate::moderation::dsa::Restriction {
@@ -154,9 +165,9 @@ pub(crate) async fn check_post(state: &AppState, p: &NewPost) {
                         ground: "terms",
                         category: if spam { "scams_and_fraud" } else { "scope_of_platform_service" },
                         facts: if spam {
-                            "An automated check judged the post to be spam and hid it until a moderator reviews it."
+                            bf_core::i18n::en("An automated check judged the post to be spam and hid it until a moderator reviews it.")
                         } else {
-                            "An automated check judged the post to be abusive and hid it until a moderator reviews it."
+                            bf_core::i18n::en("An automated check judged the post to be abusive and hid it until a moderator reviews it.")
                         },
                         automated_detection: true,
                         automated_decision: true,
@@ -166,9 +177,16 @@ pub(crate) async fn check_post(state: &AppState, p: &NewPost) {
                 )
                 .await;
             }
-            if spam && matches!(action.as_str(), "hold" | "hide") {
-                crate::moderation::spam::spam_hidden(state, p.author_id, "The AI judged a post of theirs to be spam.")
-                    .await;
+            // Not for a held post: the silence would refuse the approval that is meant to
+            // correct a wrong verdict ("the author can no longer post"). A moderator who
+            // agrees removes the post and silences from the queue.
+            if spam && removes && action == "hide" {
+                crate::moderation::spam::spam_hidden(
+                    state,
+                    p.member_id,
+                    bf_core::i18n::en("The AI judged a post of theirs to be spam."),
+                )
+                .await;
             }
             state.forum.invalidate();
             state.microcache.clear();

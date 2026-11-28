@@ -49,12 +49,46 @@ mod invite_tests {
     }
 }
 
-pub async fn clubs(pool: &PgPool, viewer: Option<i64>) -> Result<Vec<Club>, Error> {
-    // Only the constant club query (`CLUB_COLS`) is interpolated; the viewer id is bound.
-    sqlx::query_as(sqlx::AssertSqlSafe(format!("{} ORDER BY c.name LIMIT 200", club_cols())))
-        .bind(viewer)
-        .fetch_all(pool)
-        .await
+/// Clubs shown on one page of the list.
+pub const CLUBS_PER_PAGE: i64 = 200;
+
+/// A page of the clubs list, by name, starting after `offset` clubs; one more than
+/// [`CLUBS_PER_PAGE`] comes back when another page follows. `mine` keeps the viewer's own clubs,
+/// `search` those whose name contains it (any case). An archived club is listed for its members
+/// and owner only. All of this is decided here, so a club late in the alphabet is still found.
+pub async fn clubs(
+    pool: &PgPool,
+    viewer: Option<i64>,
+    mine: bool,
+    search: &str,
+    offset: i64,
+) -> Result<Vec<Club>, Error> {
+    // Only the constant club query (`CLUB_COLS`) is interpolated; every value is bound.
+    sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT * FROM ({} WHERE ($3 = '' OR strpos(lower(c.name), lower($3)) > 0)) q
+         WHERE (NOT $2 OR q.joined OR q.owner_id = $1) AND (NOT q.archived OR q.joined OR q.owner_id = $1)
+         ORDER BY q.name, q.id LIMIT $4 OFFSET $5",
+        club_cols()
+    )))
+    .bind(viewer)
+    .bind(mine)
+    .bind(search)
+    .bind(CLUBS_PER_PAGE + 1)
+    .bind(offset)
+    .fetch_all(pool)
+    .await
+}
+
+/// The clubs a member has an open invitation to and has not joined, by name.
+pub async fn invitations(pool: &PgPool, user: i64) -> Result<Vec<Club>, Error> {
+    // Only the constant club query (`CLUB_COLS`) is interpolated; the user id is bound.
+    sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT * FROM ({}) q WHERE q.invited AND NOT q.joined ORDER BY q.name, q.id LIMIT 200",
+        club_cols()
+    )))
+    .bind(user)
+    .fetch_all(pool)
+    .await
 }
 
 pub async fn club(pool: &PgPool, id: i64, viewer: Option<i64>) -> Result<Option<Club>, Error> {
@@ -126,12 +160,16 @@ pub async fn club_membership(pool: &PgPool, group: i64, user: i64, join: bool) -
 }
 
 pub async fn invite_to_club(pool: &PgPool, club: i64, user: i64) -> Result<(), Error> {
-    sqlx::query("INSERT INTO club_invites (club_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING")
-        .bind(club)
-        .bind(user)
-        .execute(pool)
-        .await
-        .map(|_| ())
+    // Inviting again starts the lifetime again: a lapsed invitation would otherwise stay lapsed.
+    sqlx::query(
+        "INSERT INTO club_invites (club_id, user_id) VALUES ($1, $2)
+         ON CONFLICT (club_id, user_id) DO UPDATE SET created_at = now()",
+    )
+    .bind(club)
+    .bind(user)
+    .execute(pool)
+    .await
+    .map(|_| ())
 }
 
 /// Clubs a member has an open invitation to.
@@ -176,12 +214,17 @@ pub async fn set_description(pool: &PgPool, node: i64, md: &str, html: &str) -> 
 }
 
 pub async fn request_club(pool: &PgPool, group: i64, user: i64) -> Result<bool, Error> {
-    Ok(sqlx::query("INSERT INTO group_requests (group_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING")
-        .bind(group)
-        .bind(user)
-        .execute(pool)
-        .await?
-        .rows_affected()
+    // A member has nothing to ask for.
+    Ok(sqlx::query(
+        "INSERT INTO group_requests (group_id, user_id) SELECT $1, $2
+         WHERE NOT EXISTS (SELECT 1 FROM user_secondary_groups WHERE group_id = $1 AND user_id = $2)
+         ON CONFLICT DO NOTHING",
+    )
+    .bind(group)
+    .bind(user)
+    .execute(pool)
+    .await?
+    .rows_affected()
         > 0)
 }
 
@@ -196,20 +239,22 @@ pub async fn club_requests(pool: &PgPool, owner: i64) -> Result<Vec<(i64, i64, S
     .await
 }
 
-/// Members of a club, owner first, then by name: (id, username).
+/// Members of a club, owner first, then by name: (id, username), `limit` of them after `offset`.
 pub async fn club_members(
     pool: &PgPool,
     group: i64,
     owner: Option<i64>,
     limit: i64,
+    offset: i64,
 ) -> Result<Vec<(i64, String)>, Error> {
     sqlx::query_as(
         "SELECT u.id, u.username FROM user_secondary_groups m JOIN users u ON u.id = m.user_id
-         WHERE m.group_id = $1 ORDER BY (u.id = $2) DESC, u.username_lower LIMIT $3",
+         WHERE m.group_id = $1 ORDER BY (u.id = $2) DESC NULLS LAST, u.username_lower LIMIT $3 OFFSET $4",
     )
     .bind(group)
     .bind(owner)
     .bind(limit)
+    .bind(offset)
     .fetch_all(pool)
     .await
 }

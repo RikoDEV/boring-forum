@@ -8,7 +8,7 @@ use bf_core::slug::slugify;
 use bf_db::accounts::users;
 use bf_db::forum::{links, posts, topics};
 
-use super::new_topic::{apply_tags, check_tags};
+use super::new_topic::{apply_tags, check_tags, may_create_tags};
 use super::{
     Activity, after_post, check_activity_limits, check_content_rules, check_image_limit, check_new_member_links,
     daily_limit, screen, validate_body, validate_title,
@@ -41,6 +41,8 @@ pub(crate) async fn topic_by_email(
     if !found || !tree.perms(&actor, node).has(Perms::CREATE) || actor.silenced {
         return Err(AppError::Forbidden);
     }
+    // Attached files and written links alike.
+    crate::forum::uploads::check_attach(tree.perms(&actor, node), body, &[])?;
     let title = subject.trim();
     validate_title(state, title).map_err(AppError::Validation)?;
     validate_body(state, body).map_err(AppError::Validation)?;
@@ -67,11 +69,12 @@ pub(crate) async fn topic_by_email(
     // A forum that requires tags cannot take a topic by email unless a watched word supplies them.
     let node_row = tree.node(node).ok_or(AppError::NotFound)?;
     let csv = checked.tags.join(",");
-    check_tags(state, pool, node, node_row.require_tag, &csv).await?;
+    let new_tags = may_create_tags(state, &actor, tree.perms(&actor, node).has(Perms::MODERATE));
+    check_tags(state, pool, node, node_row.require_tag, &csv, new_tags).await?;
     super::rules::check_duplicate_title(state, pool, &title).await?;
     super::rules::check_duplicate_post(state, &user, &filtered).await?;
     let cooked = crate::platform::plugins::cook(state, &filtered).await;
-    check_new_member_links(state, &user, cooked.links.len())?;
+    check_new_member_links(state, &user, cooked.link_count())?;
     check_image_limit(state, &user, &cooked.html).await?;
     check_content_rules(state, &user, &filtered, &cooked.html)?;
     let post = posts::NewPost {
@@ -83,9 +86,15 @@ pub(crate) async fn topic_by_email(
         pending: checked.pending,
     };
     let id = posts::create_topic(pool, node, &title, &slug, &post).await.db()?;
+    // From here the topic exists, so nothing may fail the mail: an error from this function has
+    // the mail handled again, which would post it twice.
     // Watched-word tags, as the site's form applies them.
-    apply_tags(state, &actor, id, &csv, tree.perms(&actor, node).has(Perms::MODERATE)).await?;
-    links::record_links(pool, id, 1, &cooked.links).await.db()?;
+    if let Err(e) = apply_tags(state, &actor, id, &csv, tree.perms(&actor, node).has(Perms::MODERATE)).await {
+        tracing::warn!(topic = id, error = ?e, "tags of a topic sent by email not applied");
+    }
+    if let Err(e) = links::record_links(pool, id, 1, &cooked.links).await {
+        tracing::warn!(topic = id, error = %e, "links of a post sent by email not recorded");
+    }
     state.forum.invalidate();
     if checked.pending {
         crate::community::notifications::tell_reviewers(state, node, user.id.get()).await;
@@ -125,6 +134,7 @@ pub(crate) async fn reply_by_email(state: &AppState, user_id: i64, id: i64, body
     {
         return Err(AppError::Forbidden);
     }
+    crate::forum::uploads::check_attach(perms, body, &[])?;
     validate_body(state, body).map_err(AppError::Validation)?;
     crate::forum::topic_tools::check_slow_mode(state, id, user.id.get(), moderator).await?;
     daily_limit(state, &user).await?;
@@ -146,7 +156,7 @@ pub(crate) async fn reply_by_email(state: &AppState, user_id: i64, id: i64, body
     validate_body(state, &filtered).map_err(AppError::Validation)?;
     super::rules::check_duplicate_post(state, &user, &filtered).await?;
     let cooked = crate::platform::plugins::cook(state, &filtered).await;
-    check_new_member_links(state, &user, cooked.links.len())?;
+    check_new_member_links(state, &user, cooked.link_count())?;
     check_image_limit(state, &user, &cooked.html).await?;
     check_content_rules(state, &user, &filtered, &cooked.html)?;
     let post = posts::NewPost {
@@ -158,7 +168,10 @@ pub(crate) async fn reply_by_email(state: &AppState, user_id: i64, id: i64, body
         pending: checked.pending,
     };
     let number = posts::create_reply(pool, id, t.node_id, &post).await.db()?;
-    links::record_links(pool, id, number, &cooked.links).await.db()?;
+    // As for a topic: the reply exists now, so the mail must not fail any more.
+    if let Err(e) = links::record_links(pool, id, number, &cooked.links).await {
+        tracing::warn!(topic = id, error = %e, "links of a post sent by email not recorded");
+    }
     state.forum.invalidate();
     if checked.pending {
         crate::community::notifications::tell_reviewers(state, t.node_id, user.id.get()).await;

@@ -52,6 +52,11 @@ pub async fn set_tags(pool: &PgPool, item: i64, tags: &[(String, String)], creat
     tx.commit().await
 }
 
+/// Which of these slugs are tags already.
+pub async fn existing_slugs(pool: &PgPool, slugs: &[String]) -> Result<Vec<String>, Error> {
+    sqlx::query_scalar("SELECT slug FROM tags WHERE slug = ANY($1)").bind(slugs).fetch_all(pool).await
+}
+
 /// A tag without any topic yet. `None` when one with that address already exists.
 pub async fn create_tag(pool: &PgPool, name: &str, slug: &str) -> Result<Option<i64>, Error> {
     sqlx::query_scalar("INSERT INTO tags (name, slug) VALUES ($1, $2) ON CONFLICT (slug) DO NOTHING RETURNING id")
@@ -85,7 +90,7 @@ pub async fn tags_starting(
     sqlx::query_as(
         "SELECT t.name, t.slug FROM tags t WHERE t.name ILIKE $1 || '%'
            AND EXISTS (SELECT 1 FROM item_tags x JOIN items xi ON xi.id = x.item_id
-                       WHERE x.tag_id = t.id AND xi.node_id = ANY($3))
+                       WHERE x.tag_id = t.id AND xi.node_id = ANY($3) AND xi.state = 'visible' AND xi.listed)
          ORDER BY t.name LIMIT $2",
     )
     .bind(escaped)
@@ -100,7 +105,7 @@ pub async fn tag_by_slug(pool: &PgPool, slug: &str, nodes: &[i64]) -> Result<Opt
     sqlx::query_scalar(
         "SELECT t.name FROM tags t WHERE t.slug = $1
            AND EXISTS (SELECT 1 FROM item_tags x JOIN items xi ON xi.id = x.item_id
-                       WHERE x.tag_id = t.id AND xi.node_id = ANY($2))",
+                       WHERE x.tag_id = t.id AND xi.node_id = ANY($2) AND xi.state = 'visible' AND xi.listed)",
     )
     .bind(slug)
     .bind(nodes)
@@ -250,15 +255,18 @@ pub async fn save_tag_group(pool: &PgPool, id: i64, g: &TagGroup) -> Result<Opti
 
 crate::sql::delete_by_id!(delete_tag_group, "tag_groups");
 
+/// A rule the tags break: the sentence, in English with `{name}`, and what the name is.
+pub type TagProblem = (&'static str, String);
+
 /// The first reason these tags cannot go on this topic, if any: a tag restricted to other
 /// forums, or more than one tag from a one-per-topic group.
-pub async fn tag_rule_problem(pool: &PgPool, item: i64, slugs: &[String]) -> Result<Option<String>, Error> {
+pub async fn tag_rule_problem(pool: &PgPool, item: i64, slugs: &[String]) -> Result<Option<TagProblem>, Error> {
     let node: i64 = sqlx::query_scalar("SELECT node_id FROM items WHERE id = $1").bind(item).fetch_one(pool).await?;
     tag_rule_problem_in_node(pool, node, slugs).await
 }
 
 /// The same rules before a topic exists, given the forum it is going into.
-pub async fn tag_rule_problem_in_node(pool: &PgPool, node: i64, slugs: &[String]) -> Result<Option<String>, Error> {
+pub async fn tag_rule_problem_in_node(pool: &PgPool, node: i64, slugs: &[String]) -> Result<Option<TagProblem>, Error> {
     let restricted: Option<String> = sqlx::query_scalar(
         "SELECT t.name FROM tags t
          JOIN tag_group_members m ON m.tag_id = t.id
@@ -272,7 +280,7 @@ pub async fn tag_rule_problem_in_node(pool: &PgPool, node: i64, slugs: &[String]
     .fetch_optional(pool)
     .await?;
     if let Some(name) = restricted {
-        return Ok(Some(format!("The tag {name} cannot be used in this forum.")));
+        return Ok(Some((bf_core::i18n::en("The tag {name} cannot be used in this forum."), name)));
     }
     let crowded: Option<String> = sqlx::query_scalar(
         "SELECT g.name FROM tag_groups g JOIN tag_group_members m ON m.group_id = g.id JOIN tags t ON t.id = m.tag_id
@@ -281,5 +289,5 @@ pub async fn tag_rule_problem_in_node(pool: &PgPool, node: i64, slugs: &[String]
     .bind(slugs)
     .fetch_optional(pool)
     .await?;
-    Ok(crowded.map(|name| format!("Choose only one tag from {name}.")))
+    Ok(crowded.map(|name| (bf_core::i18n::en("Choose only one tag from {name}."), name)))
 }

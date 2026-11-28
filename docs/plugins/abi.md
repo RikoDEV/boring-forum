@@ -160,7 +160,8 @@ names are ignored.
 | Action | What it stops |
 | --- | --- |
 | `view`, `read`, `create`, `reply`, `attach`, `moderate` | The forum permissions, wherever the core checks them (lists, topic pages, posting). |
-| `edit`, `delete`, `react`, `flag`, `report`, `vote`, `bookmark`, `follow`, `comment` | The matching request, in forums, chat and accounts. |
+| `edit`, `delete`, `react`, `flag`, `report`, `vote`, `bookmark`, `follow` | The matching request, in forums, chat and accounts. `vote` covers polls, answers and topics; `react` does not. |
+| `comment` | Replying to a status update on a profile (`reply` stops that too). |
 | `chat`, `pm` | Writing in chat; private messages. |
 | `upload`, `download` | Uploading files and downloading them. |
 | `write` | Every state-changing request that is not exempt: a frozen account. |
@@ -216,7 +217,9 @@ each (`bf_plugin_api::hooks`): `post.created`, `topic.created`, `post.edited`, `
 `user.password_changed`, `user.email_changed`, `profile.updated`, `user.erased` (awaited, so purge
 what you hold for that member), `reaction.changed`, `vote.cast`, `poll.voted`, `flag.created`,
 `moderation.action`, `upload.created`, `follow.changed`, `badge.awarded`, `trust.changed`,
-`chat.message`, `message.created`.
+`chat.message`, `message.created`. In `reaction.changed`, `reaction` is always text: `like`,
+`<plugin>:<key>` for a reaction a plugin declared, otherwise the reaction's name; with `on: false`
+it names the reaction taken away.
 
 ## Manifest
 

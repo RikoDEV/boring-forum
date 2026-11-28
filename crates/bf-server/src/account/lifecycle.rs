@@ -87,6 +87,41 @@ fn zip_name(id: usize, name: &str) -> String {
     format!("uploads/{id:05}-{clean}")
 }
 
+/// A new file nobody else can reach: it loses its name as soon as it is open, so its bytes go
+/// when the last handle closes, however the export ends (an error, a dropped request, a killed
+/// process). Should the name outlive that, the guard removes it.
+struct Scratch {
+    path: std::path::PathBuf,
+}
+
+impl Scratch {
+    fn open(dir: &std::path::Path) -> std::io::Result<(Self, std::fs::File)> {
+        let path = dir.join(format!("bf-export-{}.zip", bf_core::auth::random_token()));
+        let mut options = std::fs::OpenOptions::new();
+        options.read(true).write(true).create_new(true);
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+        let file = options.open(&path)?;
+        let guard = Self { path };
+        let _ = std::fs::remove_file(&guard.path);
+        Ok((guard, file))
+    }
+
+    /// In the backups folder, a volume sized for whole-site archives: the container's `/tmp` is
+    /// far smaller than one export may be. The system's temporary folder when that one cannot
+    /// be written to.
+    fn for_export() -> std::io::Result<(Self, std::fs::File)> {
+        let dir = crate::platform::backup::dir();
+        std::fs::create_dir_all(&dir).and_then(|()| Self::open(&dir)).or_else(|_| Self::open(&std::env::temp_dir()))
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
 /// The JSON export plus the member's uploaded files, as one ZIP. It is written to a temporary
 /// file, never held in memory, and sent in chunks; the number and total size of files are capped.
 async fn export_zip(State(state): State<AppState>, v: Viewer) -> Result<Response, AppError> {
@@ -103,8 +138,7 @@ async fn export_zip(State(state): State<AppState>, v: Viewer) -> Result<Response
     let data = lifecycle::export(pool, user.id.get()).await.db()?;
     let json = serde_json::to_vec_pretty(&data).map_err(AppError::internal)?;
     let files = lifecycle::upload_files(pool, user.id.get(), ZIP_MAX_FILES as i64 + 1).await.db()?;
-    let path = std::env::temp_dir().join(format!("bf-export-{}.zip", bf_core::auth::random_token()));
-    let file = std::fs::File::create(&path).map_err(AppError::internal)?;
+    let (_scratch, file) = Scratch::for_export().map_err(AppError::internal)?;
     let mut z = zip_add(zip::ZipWriter::new(file), "data.json".into(), json, true).await?;
     let (mut total, mut left_out) = (0_i64, Vec::<String>::new());
     for (n, (key, name, size)) in files.into_iter().enumerate() {
@@ -129,14 +163,17 @@ async fn export_zip(State(state): State<AppState>, v: Viewer) -> Result<Response
         let text = format!("{head}\n\n{}\n", left_out.join("\n"));
         z = zip_add(z, "uploads-not-included.txt".into(), text.into_bytes(), true).await?;
     }
-    tokio::task::spawn_blocking(move || z.finish().map(drop).map_err(|e| e.to_string()))
-        .await
-        .map_err(AppError::internal)?
-        .map_err(AppError::internal)?;
-    let file = tokio::fs::File::open(&path).await.map_err(AppError::internal)?;
+    let file = tokio::task::spawn_blocking(move || -> Result<std::fs::File, String> {
+        use std::io::Seek;
+        let mut file = z.finish().map_err(|e| e.to_string())?;
+        file.rewind().map_err(|e| e.to_string())?;
+        Ok(file)
+    })
+    .await
+    .map_err(AppError::internal)?
+    .map_err(AppError::internal)?;
+    let file = tokio::fs::File::from_std(file);
     let len = file.metadata().await.map_err(AppError::internal)?.len();
-    // On Linux the name can go now; the open handle keeps the bytes until the download ends.
-    let _ = tokio::fs::remove_file(&path).await;
     let chunks = futures_util::stream::unfold(file, |mut file| async move {
         use tokio::io::AsyncReadExt;
         let mut buf = vec![0u8; 64 * 1024];
@@ -266,4 +303,27 @@ async fn merge(
     state.forum.invalidate();
     state.microcache.clear();
     Ok(StatusCode::NO_CONTENT.into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Scratch;
+    use std::io::{Read, Seek, Write};
+
+    #[test]
+    fn an_export_leaves_no_file_behind_however_it_ends() {
+        let dir = std::env::temp_dir().join(format!("bf-export-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (guard, mut file) = Scratch::open(&dir).unwrap();
+        file.write_all(b"zip").unwrap();
+        file.rewind().unwrap();
+        let mut back = String::new();
+        file.read_to_string(&mut back).unwrap();
+        assert_eq!(back, "zip", "still readable through the handle");
+        // What an early `?` does: both are dropped with nothing else run.
+        drop(file);
+        drop(guard);
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0);
+        std::fs::remove_dir(&dir).unwrap();
+    }
 }

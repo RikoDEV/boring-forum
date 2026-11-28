@@ -345,11 +345,19 @@ async fn anonymize_in(tx: &mut sqlx::Transaction<'_, sqlx::Postgres>, user: i64)
     .bind(user)
     .execute(&mut **tx)
     .await?;
-    // Topics they voted for lose the votes below; their counters are recounted afterwards.
+    // Topics, answers and live questions they voted for lose the votes below; their counters are
+    // recounted afterwards.
     let voted: Vec<i64> = sqlx::query_scalar("SELECT item_id FROM topic_votes WHERE user_id = $1")
         .bind(user)
         .fetch_all(&mut **tx)
         .await?;
+    let voted_answers: Vec<i64> =
+        sqlx::query_scalar("SELECT post_id FROM post_votes WHERE user_id = $1").bind(user).fetch_all(&mut **tx).await?;
+    let voted_questions: Vec<i64> =
+        sqlx::query_scalar("SELECT question_id FROM live_question_votes WHERE user_id = $1")
+            .bind(user)
+            .fetch_all(&mut **tx)
+            .await?;
     for entry in REGISTRY {
         // Table and column names come from the constant registry; the member id is bound.
         let sql = match entry.erase {
@@ -367,6 +375,20 @@ async fn anonymize_in(tx: &mut sqlx::Transaction<'_, sqlx::Postgres>, user: i64)
         "UPDATE items SET vote_count = (SELECT count(*) FROM topic_votes WHERE item_id = items.id) WHERE id = ANY($1)",
     )
     .bind(&voted)
+    .execute(&mut **tx)
+    .await?;
+    sqlx::query(
+        "UPDATE posts SET vote_score = (SELECT coalesce(sum(value), 0)::int FROM post_votes WHERE post_id = posts.id)
+         WHERE id = ANY($1)",
+    )
+    .bind(&voted_answers)
+    .execute(&mut **tx)
+    .await?;
+    sqlx::query(
+        "UPDATE live_questions SET votes = (SELECT count(*) FROM live_question_votes WHERE question_id = live_questions.id)
+         WHERE id = ANY($1)",
+    )
+    .bind(&voted_questions)
     .execute(&mut **tx)
     .await?;
     // The federated actor: remote servers stop hearing about it (the Delete activity is queued by
@@ -438,12 +460,12 @@ pub async fn due_deletions(pool: &PgPool) -> Result<Vec<i64>, Error> {
 }
 
 /// Deletes reactions and takes back what they added: the post's and topic's like counts and the
-/// reputation of the post's author. `$1` is the member whose reactions go, `$2` the one they merge into.
+/// reputation of the post's author. Which reactions go is the caller's condition (and its `$1`, `$2`).
 macro_rules! drop_likes {
     ($found:literal) => {
         concat!(
-            "WITH gone AS (DELETE FROM post_likes l ", $found, " RETURNING l.post_id, l.reaction_id),
-                  per AS (SELECT g.post_id, count(*)::int AS n, coalesce(sum(r.score), 0)::bigint AS score
+            "WITH gone AS (DELETE FROM post_likes l ", $found, " RETURNING l.post_id, l.reaction_id, l.score),
+                  per AS (SELECT g.post_id, count(*)::int AS n, coalesce(sum(coalesce(g.score, r.score)), 0)::bigint AS score
                           FROM gone g LEFT JOIN reactions r ON r.id = g.reaction_id GROUP BY g.post_id),
                   pu AS (UPDATE posts SET like_count = greatest(0, like_count - per.n) FROM per
                          WHERE posts.id = per.post_id RETURNING posts.item_id, posts.author_id, per.n, per.score),
@@ -454,15 +476,35 @@ macro_rules! drop_likes {
         )
     };
 }
-const DROP_LIKES_OWN: &str =
-    drop_likes!("USING posts p WHERE l.post_id = p.id AND l.user_id = $1 AND p.author_id = $2");
+/// What either of the two gave the other's posts, which the merge would turn into reactions to
+/// one's own post. Runs while the posts still have their old authors.
+const DROP_LIKES_OWN: &str = drop_likes!(
+    "USING posts p WHERE l.post_id = p.id AND ((l.user_id = $1 AND p.author_id IN ($1, $2))
+       OR (l.user_id = $2 AND p.author_id = $1))"
+);
 const DROP_LIKES_DUPLICATE: &str =
     drop_likes!("USING post_likes b WHERE l.post_id = b.post_id AND l.user_id = $1 AND b.user_id = $2");
+/// The same for votes on answers, taken off each answer's score.
+const DROP_ANSWER_VOTES_OWN: &str = "WITH gone AS (DELETE FROM post_votes v USING posts p
+         WHERE v.post_id = p.id AND ((v.user_id = $1 AND p.author_id IN ($1, $2))
+           OR (v.user_id = $2 AND p.author_id = $1))
+         RETURNING v.post_id, v.value)
+     UPDATE posts SET vote_score = vote_score - s.value
+     FROM (SELECT post_id, sum(value)::int AS value FROM gone GROUP BY post_id) s WHERE posts.id = s.post_id";
+/// Reactions to your own post (a topic's first post that staff hand to someone who had reacted
+/// to it): `$1` is the post, `$2` its new author.
+pub(crate) const DROP_LIKE_OF_NEW_AUTHOR: &str = drop_likes!("WHERE l.post_id = $1 AND l.user_id = $2");
 
-/// Moves content, reactions, follows and conversations to `into`, then anonymizes `from`.
+/// Moves content, reactions, votes, follows, watches and conversations to `into`, then
+/// anonymizes `from`.
 pub async fn merge(pool: &PgPool, from: i64, into: i64, actor: Option<i64>) -> Result<(), Error> {
     let mut tx = pool.begin().await?;
     for sql in [
+        // A reaction or vote on your own post would break the rule against it, so what the two
+        // gave each other is dropped, with the counts, scores and reputation it gave. First,
+        // while the authors still tell the two apart.
+        DROP_LIKES_OWN,
+        DROP_ANSWER_VOTES_OWN,
         "UPDATE items SET author_id = $2 WHERE author_id = $1",
         "UPDATE items SET last_poster_id = $2 WHERE last_poster_id = $1",
         "UPDATE posts SET author_id = $2 WHERE author_id = $1",
@@ -475,12 +517,19 @@ pub async fn merge(pool: &PgPool, from: i64, into: i64, actor: Option<i64>) -> R
            ON CONFLICT DO NOTHING",
         "INSERT INTO bookmarks (user_id, post_id, created_at, remind_at)
            SELECT $2, post_id, created_at, remind_at FROM bookmarks WHERE user_id = $1 ON CONFLICT DO NOTHING",
-        // A reaction to your own post would break the rule against it, so those are dropped, and
-        // with them the counts and the author's reputation they gave.
-        DROP_LIKES_OWN,
         DROP_LIKES_DUPLICATE,
         "INSERT INTO topic_votes (item_id, user_id, created_at)
            SELECT item_id, $2, created_at FROM topic_votes WHERE user_id = $1 ON CONFLICT DO NOTHING",
+        // Where both voted, the target's own vote stands. The scores are recounted once the
+        // source's votes are gone (`anonymize_in`).
+        "INSERT INTO post_votes (post_id, user_id, value, created_at)
+           SELECT post_id, $2, value, created_at FROM post_votes WHERE user_id = $1 ON CONFLICT DO NOTHING",
+        "INSERT INTO live_question_votes (question_id, user_id)
+           SELECT question_id, $2 FROM live_question_votes WHERE user_id = $1 ON CONFLICT DO NOTHING",
+        // Watched, tracked and muted topics and forums; the target's own choice stands.
+        "INSERT INTO follows (user_id, target_type, target_id, level, email_freq)
+           SELECT $2, target_type, target_id, level, email_freq FROM follows WHERE user_id = $1
+           ON CONFLICT DO NOTHING",
         "UPDATE post_likes SET user_id = $2 WHERE user_id = $1",
         "UPDATE users t SET post_count = t.post_count + s.post_count, reputation = t.reputation + s.reputation
            FROM users s WHERE t.id = $2 AND s.id = $1",
@@ -490,8 +539,11 @@ pub async fn merge(pool: &PgPool, from: i64, into: i64, actor: Option<i64>) -> R
         "UPDATE chat_messages SET user_id = $2 WHERE user_id = $1",
         "INSERT INTO user_badges (user_id, badge_id, earned_at)
            SELECT $2, badge_id, earned_at FROM user_badges WHERE user_id = $1 ON CONFLICT DO NOTHING",
+        // A poll the target voted in keeps that ballot alone: one member, one set of choices.
         "INSERT INTO poll_votes (item_id, poll_id, user_id, option_id, rank)
-           SELECT item_id, poll_id, $2, option_id, rank FROM poll_votes WHERE user_id = $1 ON CONFLICT DO NOTHING",
+           SELECT item_id, poll_id, $2, option_id, rank FROM poll_votes s WHERE s.user_id = $1
+             AND NOT EXISTS (SELECT 1 FROM poll_votes t WHERE t.poll_id = s.poll_id AND t.user_id = $2)
+           ON CONFLICT DO NOTHING",
         "INSERT INTO user_follows (user_id, target_id, created_at)
            SELECT $2, target_id, created_at FROM user_follows WHERE user_id = $1 AND target_id <> $2 ON CONFLICT DO NOTHING",
         "INSERT INTO user_follows (user_id, target_id, created_at)

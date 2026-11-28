@@ -16,7 +16,7 @@
 {% for r in revisions %}
 <section class="bf-box block">
   <h2>{{ layout.t.f("history.edit_n", [("n", r.n.to_string().as_str())]) }}</h2>
-  <p class="small muted">{{ layout.t.t("forum.last_by") }} {{ layout.user_link(r.editor)|safe }}, {{ r.when }}{% if let Some(reason) = r.reason %} — “{{ reason }}”{% endif %}</p>
+  <p class="small muted">{{ layout.t.t("forum.last_by") }} {{ layout.user_link(r.editor)|safe }}, {{ r.when }}{% if let Some(reason) = r.reason %} — “{{ layout.t.stored(reason) }}”{% endif %}</p>
   {% if r.hidden && !staff %}
   <p class="muted">{{ layout.t.t("history.hidden_by_staff") }}</p>
   {% else %}

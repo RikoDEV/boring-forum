@@ -33,7 +33,11 @@ pub(super) fn html_to_text(html: &str) -> String {
     let mut link: Option<(String, bool, usize)> = None;
     while let Some(lt) = rest.find('<') {
         out.push_str(&decode_entities(&rest[..lt]));
-        let Some(gt) = rest[lt..].find('>') else { break };
+        let Some(gt) = rest[lt..].find('>') else {
+            // A `<` that opens no tag: it and what follows are text, added once below.
+            rest = &rest[lt..];
+            break;
+        };
         let tag = &rest[lt + 1..lt + gt];
         let lower = tag.to_ascii_lowercase();
         let name =
@@ -122,5 +126,11 @@ mod tests {
         assert!(t.contains("@bob hi & welcome"), "{t}");
         assert!(t.contains("see https://x.example/a?b=1&c=2\nbye"), "{t}");
         assert!(!t.contains('<') && !t.contains("alert"), "script content dropped: {t}");
+    }
+
+    #[test]
+    fn an_unmatched_angle_bracket_does_not_repeat_the_text_before_it() {
+        assert_eq!(strip_html("I <3 Linux"), "I <3 Linux");
+        assert_eq!(strip_html("<b>a</b> < b"), "a < b");
     }
 }

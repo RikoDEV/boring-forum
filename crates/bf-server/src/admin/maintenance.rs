@@ -77,25 +77,44 @@ async fn export(State(state): State<AppState>, Admin(..): AdminRead) -> Result<R
     Ok(Json(exportable(&state)).into_response())
 }
 
-/// Imports settings from an export. All values are validated before any is saved.
+/// Imports settings from an export. All values are validated before any is saved, and what a save
+/// on the Settings or Trust levels page does besides storing them happens here too.
 async fn import(
     State(state): State<AppState>,
     Admin(who, ..): AdminWrite,
     Json(mut body): Json<serde_json::Map<String, Value>>,
 ) -> Result<Response, AppError> {
+    use crate::admin::settings::{check_builtin_theme, check_value, lower_trust_gates, rebuild_compiled};
     // An empty key or secret keeps the stored one, as on the Settings page.
     body.retain(|k, val| !(crate::admin::settings::is_secret(k) && val.as_str().is_some_and(str::is_empty)));
     let mut next = (*state.settings()).clone();
+    let was_top = next.trust_levels().max_level();
     for (k, val) in &body {
+        check_value(k, val)?;
         next.set(k, val.clone()).map_err(|e| AppError::Validation(e.to_string()))?;
     }
+    if body.contains_key("builtin_theme_enabled") || body.contains_key("default_theme_id") {
+        check_builtin_theme(&state, &next).await?;
+    }
+    let top = next.trust_levels().max_level();
+    let lowered = if top < was_top { lower_trust_gates(&mut next, top)? } else { Vec::new() };
     let pool = state.db()?;
     for (k, val) in &body {
         bf_db::settings::save(pool, k, val).await.db()?;
     }
+    // After the file's own values: it may itself ask for a level its trust levels do not have.
+    for (k, val) in &lowered {
+        bf_db::settings::save(pool, k, val).await.db()?;
+    }
+    if top < was_top {
+        bf_db::accounts::users::cap_trust_level(pool, top).await.db()?;
+    }
     let keys = json!({ "keys": body.keys().collect::<Vec<_>>() });
     crate::admin::api::audit_log(pool, Some(who.unwrap_or(0)), "settings.import", "site", keys).await?;
     state.replace_settings(next);
+    let saved: Vec<&str> = body.keys().map(String::as_str).collect();
+    rebuild_compiled(&state, &saved).await?;
+    state.microcache.clear();
     Ok(Json(json!({ "imported": body.len() })).into_response())
 }
 

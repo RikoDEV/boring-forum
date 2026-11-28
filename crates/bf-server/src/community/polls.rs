@@ -63,6 +63,16 @@ struct Parsed {
     groups: Vec<i64>,
 }
 
+/// Watched words for text that is published as soon as it is saved: it has no held queue, so a
+/// "require approval" word refuses it.
+pub(crate) async fn published_words(state: &AppState, v: &Viewer, text: &str) -> Result<String, AppError> {
+    let checked = crate::moderation::gate::words(state, v, text).await?;
+    if checked.held {
+        return Err(AppError::Validation("That text needs a moderator; please choose other words.".into()));
+    }
+    Ok(checked.text)
+}
+
 /// `kind` is fixed for an existing poll. `closes_at` is what to keep when the form leaves it empty
 /// (an edit); a new poll passes `None`.
 async fn parse(
@@ -78,12 +88,20 @@ async fn parse(
         "rating" => "rating",
         _ => "choice",
     };
-    let question = crate::moderation::gate::words(state, v, f.get("question").trim()).await?.text;
+    let question = published_words(state, v, f.get("question").trim()).await?;
     if question.is_empty() || question.chars().count() > 200 {
         return Err(AppError::Validation("A poll needs a question of up to 200 characters.".into()));
     }
     let mut options: Vec<String> =
         f.get("options").lines().map(str::trim).filter(|o| !o.is_empty()).map(str::to_owned).collect();
+    // The options go through the watched words like the question (not more of them than a poll
+    // takes: too many are refused below).
+    if kind != "rating" && options.len() <= polls::MAX_OPTIONS {
+        for option in &mut options {
+            *option = published_words(state, v, option).await?;
+        }
+        options.retain(|o| !o.trim().is_empty());
+    }
     if kind == "rating" {
         let num = |k: &str, d: i32| f.get(k).trim().parse::<i32>().unwrap_or(d);
         options = polls::rating_options(num("rating_min", 1), num("rating_max", 5), num("rating_step", 1)).ok_or_else(
@@ -228,6 +246,11 @@ async fn edit_poll(
     match polls::edit_poll(pool, id, poll, &edit).await.db()? {
         Edited::Saved => {}
         Edited::NotFound => return Err(AppError::NotFound),
+        Edited::WouldPublishVotes => {
+            return Err(AppError::Validation(
+                "Members voted while this poll was secret, so who voted cannot be shown now.".into(),
+            ));
+        }
         Edited::WouldRemoveVotes(n) => {
             return Err(AppError::invalid(
                 "Removing those options deletes {n} votes. Tick the box to confirm.",
@@ -360,7 +383,9 @@ async fn vote(
         );
         if let (false, Some(author)) = (changing, t.author_id) {
             let data = json!({ "by": user.username, "title": t.title, "url": topic_path(t.id, &t.slug), "group": format!("poll:{id}"), "count": 1 });
-            crate::community::notifications::send(&state, user.id.get(), &[author], "poll_vote", &data).await;
+            // The author may have lost access since writing the topic.
+            let to = crate::community::notifications::can_read(&state, pool, t.node_id, vec![author]).await;
+            crate::community::notifications::send(&state, user.id.get(), &to, "poll_vote", &data).await;
         }
     }
     state.microcache.clear();
@@ -489,6 +514,9 @@ pub(crate) fn poll_fields(t: bf_core::i18n::T, edit: Option<(&Poll, &[String])>)
     h
 }
 
+/// Most names listed under one option of a public poll.
+const VOTERS_SHOWN: i64 = 100;
+
 /// Every poll on a topic page, already escaped. Called only for topics that have one.
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn poll_html(
@@ -506,8 +534,11 @@ pub(crate) async fn poll_html(
     let pool = state.db()?;
     let all = polls::polls_of(pool, item).await.db()?;
     let options = polls::options_of(pool, item, viewer.map(|v| v.id)).await.db()?;
-    let voters =
-        if all.iter().any(|p| p.is_public) { polls::voters_of(pool, item, 300).await.db()? } else { Vec::new() };
+    let voters = if all.iter().any(|p| p.is_public) {
+        polls::voters_of(pool, item, VOTERS_SHOWN).await.db()?
+    } else {
+        Vec::new()
+    };
     let csrf = esc(csrf);
     let csrf_field = hidden_csrf(&csrf);
     let sprite = bf_web::assets::ICONS.url();
@@ -650,10 +681,16 @@ pub(crate) async fn poll_html(
             let you = if *chosen && !can_submit { format!(" {}", esc(&t.msg("(your vote)"))) } else { String::new() };
             let who: Vec<&str> = voters.iter().filter(|v| v.0 == p.id && v.1 == *id).map(|v| v.2.as_str()).collect();
             let who = if show && p.is_public && !who.is_empty() {
+                // The count is the option's own; the names are only the first of them.
+                let mut names = who.iter().map(|n| user_link(Some(n))).collect::<Vec<_>>().join(", ");
+                let more = votes - who.len() as i64;
+                if more > 0 {
+                    names.push_str(", ");
+                    names.push_str(&esc(&t.msgf("and {n} more", &[("n", &more.to_string())])));
+                }
                 format!(
-                    "<details class=\"small\"><summary>{}</summary>{}</details>",
-                    esc(&t.n("count.voters", who.len() as i64)),
-                    who.iter().map(|n| user_link(Some(n))).collect::<Vec<_>>().join(", ")
+                    "<details class=\"small\"><summary>{}</summary>{names}</details>",
+                    esc(&t.n("count.voters", *votes))
                 )
             } else {
                 String::new()

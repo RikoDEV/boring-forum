@@ -45,9 +45,10 @@ pub async fn reasons(pool: &PgPool) -> Result<Vec<Reason>, Error> {
     .await
 }
 
-/// Adds or replaces a reason by key.
-pub async fn save(pool: &PgPool, r: &Reason) -> Result<(), Error> {
-    sqlx::query(
+/// Adds or replaces a reason by key. False, and nothing written, for a plugin's reason: it is
+/// managed there.
+pub async fn save(pool: &PgPool, r: &Reason) -> Result<bool, Error> {
+    let done = sqlx::query(
         "INSERT INTO report_reasons (key, label, hint, weight, needs_note, illegal, enabled, position, message_user)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          ON CONFLICT (key) DO UPDATE SET label = EXCLUDED.label, hint = EXCLUDED.hint, weight = EXCLUDED.weight,
@@ -65,8 +66,8 @@ pub async fn save(pool: &PgPool, r: &Reason) -> Result<(), Error> {
     .bind(r.position)
     .bind(r.message_user)
     .execute(pool)
-    .await
-    .map(|_| ())
+    .await?;
+    Ok(done.rows_affected() > 0)
 }
 
 /// Removes a reason. `other` stays: it is the fallback for a reason that no longer exists.

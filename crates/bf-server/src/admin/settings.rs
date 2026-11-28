@@ -4,7 +4,7 @@ use crate::state::AppState;
 use axum::extract::{Path, State};
 use axum::routing::{get, put};
 use axum::{Json, Router};
-use bf_core::settings::SettingDef;
+use bf_core::settings::{SettingDef, Settings};
 use bf_core::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -81,38 +81,18 @@ pub async fn update_setting(
     Path(key): Path<String>,
     Json(body): Json<UpdateSetting>,
 ) -> AppResult<axum::http::StatusCode> {
-    if key == "site_name" && body.value.as_str().is_some_and(|s| s.trim().is_empty()) {
-        return Err(AppError::Validation("The site needs a name.".into()));
-    }
+    check_value(&key, &body.value)?;
     // The panel never has a stored key or secret to send back: an empty value keeps what is
     // stored, and only an explicit `clear` removes it.
     if is_secret(&key) && !body.clear && body.value.as_str().is_some_and(str::is_empty) {
         return Ok(axum::http::StatusCode::NO_CONTENT);
     }
-    // The built-in look can go once another theme is the site's default; and stays while none is.
-    if let Some(pool) = &state.pool
-        && matches!(key.as_str(), "builtin_theme_enabled" | "default_theme_id")
-    {
-        let now = state.settings();
-        let builtin_on = if key == "builtin_theme_enabled" {
-            body.value.as_bool() != Some(false)
-        } else {
-            now.bool("builtin_theme_enabled")
-        };
-        let default =
-            if key == "default_theme_id" { body.value.as_i64().unwrap_or(0) } else { now.int("default_theme_id") };
-        if !builtin_on {
-            let themes = bf_db::admin::themes::all(pool).await.map_err(AppError::internal)?;
-            if !themes.iter().any(|t| t.id == default && t.kind == "theme" && t.enabled) {
-                return Err(AppError::Validation(
-                    "Choose an enabled theme as the site's default before turning the built-in look off.".into(),
-                ));
-            }
-        }
-    }
     let was_on = state.settings().get(&key).and_then(Value::as_bool) == Some(true);
     let mut next = (*state.settings()).clone();
     next.set(&key, body.value.clone()).map_err(|e| AppError::Validation(e.to_string()))?;
+    if matches!(key.as_str(), "builtin_theme_enabled" | "default_theme_id") {
+        check_builtin_theme(&state, &next).await?;
+    }
     // Switching a module on puts its link in the header once; staff can move or drop it later.
     let nav = match bf_core::nav::module_for_setting(&key) {
         Some(module) if body.value.as_bool() == Some(true) && !was_on => {
@@ -133,17 +113,75 @@ pub async fn update_setting(
         }
     }
     state.replace_settings(next);
-    // Compiled into themes and plugin slots, so a new value needs them rebuilt.
-    if matches!(
-        key.as_str(),
-        "default_theme_id" | "site_name" | "default_light_scheme" | "default_dark_scheme" | "builtin_theme_enabled"
-    ) && state.pool.is_some()
-    {
-        crate::admin::themes::reload(&state).await?;
-        crate::platform::plugins::reload(&state).await?;
-    }
+    rebuild_compiled(&state, &[key.as_str()]).await?;
     state.microcache.clear();
     Ok(axum::http::StatusCode::NO_CONTENT)
+}
+
+/// What a saved value must satisfy beyond its type and range. A settings import runs this too.
+pub(crate) fn check_value(key: &str, value: &Value) -> AppResult<()> {
+    if key == "site_name" && value.as_str().is_some_and(|s| s.trim().is_empty()) {
+        return Err(AppError::Validation("The site needs a name.".into()));
+    }
+    if key == "nav_links"
+        && let Some(json) = value.as_str()
+    {
+        bf_core::nav::check(json).map_err(|e| AppError::Validation(e.into()))?;
+    }
+    Ok(())
+}
+
+/// The built-in look can go once another theme is the site's default; and stays while none is.
+/// `next` holds the settings as they would be saved.
+pub(crate) async fn check_builtin_theme(state: &AppState, next: &Settings) -> AppResult<()> {
+    let Some(pool) = &state.pool else { return Ok(()) };
+    if next.bool("builtin_theme_enabled") {
+        return Ok(());
+    }
+    let default = next.int("default_theme_id");
+    let themes = bf_db::admin::themes::all(pool).await.map_err(AppError::internal)?;
+    if themes.iter().any(|t| t.id == default && t.kind == "theme" && t.enabled) {
+        return Ok(());
+    }
+    Err(AppError::Validation(
+        "Choose an enabled theme as the site's default before turning the built-in look off.".into(),
+    ))
+}
+
+/// Some values are compiled into themes and plugin slots: when one of `saved` is among them, they
+/// are rebuilt. Call after the new settings are live.
+pub(crate) async fn rebuild_compiled(state: &AppState, saved: &[&str]) -> AppResult<()> {
+    let compiled = saved.iter().any(|key| {
+        matches!(
+            *key,
+            "default_theme_id" | "site_name" | "default_light_scheme" | "default_dark_scheme" | "builtin_theme_enabled"
+        )
+    });
+    if compiled && state.pool.is_some() {
+        crate::admin::themes::reload(state).await?;
+        crate::platform::plugins::reload(state).await?;
+    }
+    Ok(())
+}
+
+/// After the top trust level dropped to `top`: lowers every feature in `next` that asked for a
+/// level that is gone, and returns what changed so that it is saved too. The members (and forums)
+/// above the top are moved by `cap_trust_level`.
+pub(crate) fn lower_trust_gates(next: &mut Settings, top: i16) -> AppResult<Vec<(&'static str, Value)>> {
+    let gates: Vec<&'static str> = next
+        .defs()
+        .filter(|d| d.ty == bf_core::settings::SettingType::Int && d.key.ends_with("_trust_level"))
+        .map(|d| d.key)
+        .collect();
+    let mut changes = Vec::new();
+    for key in gates {
+        if next.int(key) > i64::from(top) {
+            let value = Value::from(top);
+            next.set(key, value.clone()).map_err(|e| AppError::Validation(e.to_string()))?;
+            changes.push((key, value));
+        }
+    }
+    Ok(changes)
 }
 
 pub(crate) async fn bf_db_audit(pool: &sqlx::PgPool, actor: Option<i64>, key: &str, value: &Value) -> AppResult<()> {

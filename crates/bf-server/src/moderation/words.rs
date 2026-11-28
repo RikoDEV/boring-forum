@@ -52,9 +52,7 @@ async fn add_word(
                 .into(),
         ));
     }
-    if w.action == "replace" && w.replacement.as_deref().is_none_or(str::is_empty) {
-        return Err(AppError::Validation("replace needs a replacement".into()));
-    }
+    check_replacement(&w.action, w.replacement.as_deref())?;
     let pool = state.db()?;
     let id = watched_words::add_watched_word(pool, &w.action, pattern, w.replacement.as_deref()).await.db()?;
     bf_db::admin::audit::record(
@@ -66,8 +64,27 @@ async fn add_word(
     )
     .await
     .db()?;
-    state.forum.invalidate();
+    reload_words(&state, pool).await?;
     Ok((StatusCode::CREATED, Json(json!({ "id": id }))).into_response())
+}
+
+/// What some actions need besides the word: the new text, the address to link to or the tag.
+/// Without it the rule would do nothing.
+fn check_replacement(action: &str, replacement: Option<&str>) -> Result<(), AppError> {
+    let value = replacement.unwrap_or_default();
+    let problem = match action {
+        "replace" if value.is_empty() => "replace needs a replacement",
+        "link" if !web_address(value) => "link needs an http or https address as its replacement",
+        "tag" if value.trim().is_empty() => "tag needs the name of a tag as its replacement",
+        _ => return Ok(()),
+    };
+    Err(AppError::Validation(problem.into()))
+}
+
+fn web_address(value: &str) -> bool {
+    (value.starts_with("https://") || value.starts_with("http://"))
+        && !value.contains(char::is_whitespace)
+        && url::Url::parse(value).is_ok_and(|u| u.host_str().is_some())
 }
 
 const ACTIONS: [&str; 8] = ["block", "censor", "require_approval", "replace", "link", "tag", "flag", "silence"];
@@ -92,9 +109,7 @@ async fn import_words(
     if !ACTIONS.contains(&b.action.as_str()) {
         return Err(AppError::Validation("Pick an action for the words.".into()));
     }
-    if b.action == "replace" && b.replacement.as_deref().is_none_or(str::is_empty) {
-        return Err(AppError::Validation("replace needs a replacement".into()));
-    }
+    check_replacement(&b.action, b.replacement.as_deref())?;
     let replacement = b.replacement.as_deref().filter(|r| !r.is_empty());
     let (mut words, mut skipped) = (std::collections::BTreeSet::new(), 0_i64);
     for line in b.text.trim_start_matches('\u{feff}').lines() {
@@ -133,7 +148,7 @@ async fn import_words(
     )
     .await
     .db()?;
-    state.forum.invalidate();
+    reload_words(&state, pool).await?;
     Ok(Json(json!({ "added": added, "existing": existing, "skipped": skipped })).into_response())
 }
 
@@ -154,6 +169,30 @@ async fn delete_word(
     )
     .await
     .db()?;
-    state.forum.invalidate();
+    reload_words(&state, pool).await?;
     Ok(StatusCode::NO_CONTENT.into_response())
+}
+
+/// Reads the list again now, not at the next page: what is cooked next must link the new list.
+async fn reload_words(state: &AppState, pool: &sqlx::PgPool) -> Result<(), AppError> {
+    state.forum.invalidate();
+    state.forum.get(pool).await.map(drop)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn link_and_tag_rules_need_their_value() {
+        assert!(check_replacement("link", None).is_err());
+        assert!(check_replacement("link", Some("")).is_err());
+        assert!(check_replacement("link", Some("javascript:alert(1)")).is_err());
+        assert!(check_replacement("link", Some("https://example.com/a")).is_ok());
+        assert!(check_replacement("tag", None).is_err());
+        assert!(check_replacement("tag", Some("  ")).is_err());
+        assert!(check_replacement("tag", Some("bugs")).is_ok());
+        assert!(check_replacement("replace", Some("")).is_err());
+        assert!(check_replacement("block", None).is_ok());
+    }
 }

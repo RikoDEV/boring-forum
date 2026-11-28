@@ -27,6 +27,8 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use serde_json::{Map, Value, json};
 use std::net::SocketAddr;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use tower::ServiceExt;
 
 /// Newest first: the one a client asks for is answered when it is listed, else the newest.
@@ -241,12 +243,30 @@ struct Ctx {
     state: AppState,
     /// The site's router with all its gates, without this endpoint.
     core: Router,
+    /// What this request to `/mcp`, already counted by the rate limit, still pays for.
+    paid: Arc<Paid>,
+}
+
+/// One request to `/mcp` costs one of the client's budget and covers one request to the site,
+/// plus the check of who the key belongs to. Everything past that (a batch) counts by itself.
+#[derive(Default)]
+struct Paid {
+    check_used: AtomicBool,
+    call_used: AtomicBool,
+}
+
+impl Paid {
+    /// Whether the request to `uri` is still covered; asking uses the cover up.
+    fn covers(&self, uri: &str) -> bool {
+        let used = if uri == admin::WHO { &self.check_used } else { &self.call_used };
+        !used.swap(true, Ordering::Relaxed)
+    }
 }
 
 /// Adds `POST /mcp` to the site's router.
 pub fn mount(core: Router, state: AppState) -> Router {
     let limiter = state.rate_limiter.clone();
-    let ctx = Ctx { state: state.clone(), core: core.clone() };
+    let ctx = Ctx { state: state.clone(), core: core.clone(), paid: Arc::default() };
     let endpoint = Router::new()
         .route("/mcp", post(handle))
         .with_state(ctx)
@@ -285,6 +305,8 @@ async fn handle(State(ctx): State<Ctx>, req: Request) -> Response {
     if !origin_ok(req.headers()) {
         return plain(StatusCode::FORBIDDEN);
     }
+    // The router's state is cloned for every request; what is paid for must not be shared.
+    let ctx = Ctx { paid: Arc::default(), ..ctx };
     let (parts, body) = req.into_parts();
     let Ok(bytes) = to_bytes(body, MAX_REQUEST).await else {
         return plain(StatusCode::PAYLOAD_TOO_LARGE);
@@ -448,6 +470,9 @@ async fn forward(
     if let Some(p) = peer {
         req.extensions_mut().insert(*p);
     }
+    if ctx.paid.covers(uri) {
+        req.extensions_mut().insert(crate::http::ratelimit::Counted);
+    }
     let Ok(res) = ctx.core.clone().oneshot(req).await;
     let status = res.status();
     let location = res.headers().get(header::LOCATION).and_then(|v| v.to_str().ok()).map(str::to_owned);
@@ -516,6 +541,14 @@ mod tests {
             Value::Object(m) => m,
             other => panic!("not an object: {other}"),
         }
+    }
+
+    #[test]
+    fn a_request_pays_for_one_call_and_one_key_check() {
+        let paid = Paid::default();
+        assert!(paid.covers(admin::WHO) && paid.covers("/api/v1/topics"));
+        // A batch pays for everything further, so it is no way round the limit.
+        assert!(!paid.covers(admin::WHO) && !paid.covers("/api/v1/topics"));
     }
 
     #[test]

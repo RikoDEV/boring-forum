@@ -15,6 +15,7 @@ const SENSITIVE: &[&str] = &[
     "code",
     "email",
     "id_token",
+    "invite",
     "key",
     "nonce",
     "password",
@@ -33,7 +34,8 @@ fn is_sensitive(key: &str) -> bool {
 }
 
 /// Routes that carry a credential as the last path segment.
-const TOKEN_PATHS: &[&str] = &["/reset/", "/verify/", "/confirm-email/", "/login/magic/", "/unsubscribe/"];
+const TOKEN_PATHS: &[&str] =
+    &["/reset/", "/verify/", "/confirm-email/", "/login/magic/", "/unsubscribe/", "/backup-download/"];
 
 /// The path with any token segment replaced by `***`.
 pub fn redact_path(path: &str) -> String {
@@ -105,6 +107,13 @@ mod tests {
             redact_uri("/auth/callback?code=xyz&state=abc&provider=google"),
             "/auth/callback?code=***&state=***&provider=google"
         );
+    }
+
+    #[test]
+    fn hides_invite_codes_and_backup_download_tokens() {
+        assert_eq!(redact_uri("/register?invite=abc123"), "/register?invite=***");
+        assert_eq!(redact_uri("/backup-download/abc123"), "/backup-download/***");
+        assert_eq!(redact_path("/backup-download/abc123"), "/backup-download/***");
     }
 
     #[test]

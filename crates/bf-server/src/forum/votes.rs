@@ -57,7 +57,7 @@ async fn vote_answer(
     if p.post_number == 1 || p.author_id == Some(user.id.get()) {
         return Err(AppError::Validation("You can vote on other members' answers.".into()));
     }
-    if t.locked {
+    if t.locked || t.archived {
         return Err(AppError::Validation("This question is closed.".into()));
     }
     bf_db::forum::posts::vote_post(pool, id, user.id.get(), f.value).await.db()?;
@@ -116,7 +116,7 @@ async fn vote_topic(
         return Err(AppError::NotFound);
     }
     let on = f.on == "1";
-    if on && t.locked {
+    if on && (t.locked || t.archived) {
         return Err(AppError::Validation("This topic is closed, so it takes no more votes.".into()));
     }
     let limit = vote_limit(&state, user);

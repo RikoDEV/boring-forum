@@ -80,6 +80,20 @@ pub async fn reopen(pool: &PgPool, id: i64) -> Result<(), Error> {
     tx.commit().await
 }
 
+/// Puts a rejected item back in the queue, after an appeal against the rejection was accepted.
+/// False when there is no such rejected item.
+pub async fn reopen_rejected(pool: &PgPool, id: i64) -> Result<bool, Error> {
+    Ok(sqlx::query(
+        "UPDATE held_content SET status = 'pending', resolved_by = NULL, resolved_at = NULL
+         WHERE id = $1 AND status = 'rejected'",
+    )
+    .bind(id)
+    .execute(pool)
+    .await?
+    .rows_affected()
+        > 0)
+}
+
 /// Marks a pending item decided. False when someone else decided it first.
 pub async fn resolve(pool: &PgPool, id: i64, approved: bool, actor: i64) -> Result<bool, Error> {
     let mut tx = pool.begin().await?;

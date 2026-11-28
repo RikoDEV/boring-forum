@@ -5,22 +5,44 @@ use sqlx::{FromRow, PgPool};
 
 type Error = sqlx::Error;
 
-pub async fn set_timer(pool: &PgPool, item: i64, action: &str, minutes: i32, by: i64) -> Result<(), Error> {
-    sqlx::query(
+/// True for a row of `item_timers` that is the only thing that will ever publish its topic: a
+/// scheduled topic has no review item, so losing this timer would leave it held for good.
+macro_rules! publish_waits {
+    () => {
+        "(item_timers.action = 'publish' AND EXISTS (SELECT 1 FROM posts p JOIN items i ON i.id = p.item_id
+           WHERE p.item_id = item_timers.item_id AND p.post_number = 1 AND p.state = 'pending' AND i.state <> 'deleted'))"
+    };
+}
+
+/// Sets the topic's one timer, replacing another. False, with nothing changed, when the topic
+/// still waits for its publish time and the new timer would take that one's place.
+pub async fn set_timer(pool: &PgPool, item: i64, action: &str, minutes: i32, by: i64) -> Result<bool, Error> {
+    let done = sqlx::query(concat!(
         "INSERT INTO item_timers (item_id, action, run_at, created_by) VALUES ($1, $2, now() + make_interval(mins => $3), $4)
-         ON CONFLICT (item_id) DO UPDATE SET action = EXCLUDED.action, run_at = EXCLUDED.run_at, created_by = EXCLUDED.created_by",
-    )
+         ON CONFLICT (item_id) DO UPDATE SET action = EXCLUDED.action, run_at = EXCLUDED.run_at, created_by = EXCLUDED.created_by
+         WHERE EXCLUDED.action = 'publish' OR NOT ",
+        publish_waits!()
+    ))
     .bind(item)
     .bind(action)
     .bind(minutes)
     .bind(by)
     .execute(pool)
-    .await
-    .map(|_| ())
+    .await?;
+    Ok(done.rows_affected() > 0)
 }
 
-pub async fn clear_timer(pool: &PgPool, item: i64) -> Result<(), Error> {
-    sqlx::query("DELETE FROM item_timers WHERE item_id = $1").bind(item).execute(pool).await.map(|_| ())
+/// Removes the topic's timer. False when it is the publish timer of a topic that still waits,
+/// which stays.
+pub async fn clear_timer(pool: &PgPool, item: i64) -> Result<bool, Error> {
+    sqlx::query(concat!("DELETE FROM item_timers WHERE item_id = $1 AND NOT ", publish_waits!()))
+        .bind(item)
+        .execute(pool)
+        .await?;
+    sqlx::query_scalar("SELECT NOT EXISTS (SELECT 1 FROM item_timers WHERE item_id = $1)")
+        .bind(item)
+        .fetch_one(pool)
+        .await
 }
 
 /// Applies due timers once each, returning how many ran and which topics were published.

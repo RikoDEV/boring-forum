@@ -13,7 +13,7 @@ use axum::routing::get;
 use axum::{Form, Router};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use bf_core::ids::UserId;
+use bf_core::ids::{GroupId, UserId};
 use bf_core::{AppError, auth};
 use bf_db::accounts::{preferences, security, users};
 use bf_web::pages::{AuthConfirmPage, AuthContinuePage, Layout, render};
@@ -80,11 +80,20 @@ async fn sync(
     let Some(acct) = security::account(pool, user_id).await.db()? else { return Ok(()) };
     let mut changed = false;
 
+    // What others read follows the provider only for a member who could change it here: a new
+    // account is filled whatever its state.
+    let may_rewrite = created
+        || users::user_by_id(pool, user_id)
+            .await
+            .db()?
+            .is_some_and(|u| u.is_admin || u.groups.contains(&GroupId::MODERATORS) || (u.approved && !u.silenced));
+
     if !created
         && s.bool("auth_overrides_email")
         && ext.email_verified
         && let Some(email) = ext.email.as_deref().and_then(auth::normalize_email)
         && !email.eq_ignore_ascii_case(&acct.email)
+        && address_allowed(state, user_id, &email).await?
         && users::change_email(pool, user_id, &email).await.db()?
     {
         crate::platform::webhooks::fire(state, "user.email_changed", serde_json::json!({ "user_id": user_id }));
@@ -92,10 +101,12 @@ async fn sync(
     }
 
     if !created
+        && may_rewrite
         && s.bool("auth_overrides_username")
         && let Some(name) = ext.username.as_deref().and_then(oauth::clean_username)
         && name != acct.username
         && auth::validate_username_for(&name, s.bool("unicode_usernames")).is_ok()
+        && crate::auth::username_problem(state, &name).is_none()
         && !users::skeleton_taken(pool, &auth::username_skeleton(&name), Some(user_id.get())).await.db()?
         && crate::moderation::gate::username_ok(&state.forum.get(pool).await?.words, &name)
     {
@@ -107,7 +118,7 @@ async fn sync(
         }
     }
 
-    if (created || s.bool("auth_overrides_name"))
+    if (created || (may_rewrite && s.bool("auth_overrides_name")))
         && let Some(full) = ext.full_name.as_deref().map(|n| n.trim().chars().take(40).collect::<String>())
         && !full.is_empty()
     {
@@ -121,7 +132,7 @@ async fn sync(
         }
     }
 
-    if (created || s.bool("auth_overrides_avatar"))
+    if (created || (may_rewrite && s.bool("auth_overrides_avatar")))
         && let Some(url) = ext.avatar_url.as_deref().filter(|u| u.starts_with("https://") && u.len() <= 1000)
         && security::identity_avatar(pool, provider, &ext.subject).await.db()?.as_deref() != Some(url)
         && import_avatar(state, user_id, url).await
@@ -133,6 +144,19 @@ async fn sync(
         state.microcache.clear();
     }
     Ok(())
+}
+
+/// Whether the provider may move an account to this address: what sign-up and the settings form
+/// refuse (a blocked domain, a banned address, another account's mailbox) is refused here too.
+async fn address_allowed(state: &AppState, user_id: UserId, email: &str) -> Result<bool, AppError> {
+    let pool = state.db()?;
+    if crate::auth::register::email_domain_refused(state, email)
+        || bf_db::moderation::bans::email_banned(pool, email).await.db()?
+    {
+        return Ok(false);
+    }
+    let (local, domain) = auth::email_alias_key(email);
+    Ok(!users::email_alias_taken(pool, &local, &domain, user_id).await.db()?)
 }
 
 /// Fetches the provider's picture and makes it the member's avatar. It goes through the checks any
@@ -327,6 +351,8 @@ async fn confirm(
         Err(e) => Some(v.t().msg(e)),
         Ok(_) => match crate::auth::username_problem(&state, &name) {
             Some(m) => Some(m),
+            // Given up in the last year: old mentions and links still mean its former owner.
+            None if users::name_reserved(pool, &name).await.db()? => Some(v.t().msg("That username is taken.")),
             None if users::skeleton_taken(pool, &auth::username_skeleton(&name), None).await.db()? => {
                 Some(v.t().msg("That username is taken."))
             }

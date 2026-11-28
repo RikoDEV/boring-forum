@@ -222,8 +222,9 @@ fn fnv(text: &str) -> String {
     format!("{h:016x}")
 }
 
-/// From the tick: topics without a vector get one. A few batches per tick; the backlog of an
-/// old forum takes days, which is fine because nothing waits for it.
+/// From the tick: topics without a vector, or whose title or first post changed, get one. A few
+/// batches per tick; the backlog of an old forum takes days, which is fine because nothing waits
+/// for it.
 pub(crate) async fn run_index(state: &AppState) {
     let s = state.settings();
     if !client::embeddings_configured(state)
@@ -245,18 +246,35 @@ pub(crate) async fn run_index(state: &AppState) {
         if work.is_empty() {
             return;
         }
-        let texts: Vec<String> =
-            work.iter().map(|(_, _, title, raw)| format!("{title}\n\n{}", clip(raw.trim(), 1500))).collect();
+        let (same, changed): (Vec<_>, Vec<_>) = work
+            .into_iter()
+            .map(|w| {
+                let text = format!("{}\n\n{}", w.title, clip(w.opening.trim(), 1500));
+                (w, text)
+            })
+            .partition(|(w, text)| w.embedded_hash.as_deref() == Some(fnv(text).as_str()));
+        // Touched without its text changing (pinned, say): the vector it has is still right.
+        for (w, _) in &same {
+            if let Err(e) = bf_db::ai::keep_embedding(pool, w.item_id, w.node_id, w.read_at).await {
+                tracing::warn!(error = %e, "embedding could not be saved");
+                return;
+            }
+        }
+        if changed.is_empty() {
+            continue;
+        }
+        let (work, texts): (Vec<_>, Vec<String>) = changed.into_iter().unzip();
         let vectors = match client::embed(state, "embedding", None, &texts).await {
             Ok(v) => v,
             Err(_) => return,
         };
-        for ((item, node, _, _), (vec, text)) in work.iter().zip(vectors.iter().zip(&texts)) {
-            if !may_send(state, *node).await {
+        for (w, (vec, text)) in work.iter().zip(vectors.iter().zip(&texts)) {
+            if !may_send(state, w.node_id).await {
                 continue;
             }
+            let (blob, dims) = (encode(vec), vec.len() as i32);
             if let Err(e) =
-                bf_db::ai::upsert_embedding(pool, *item, *node, &model, &encode(vec), vec.len() as i32, &fnv(text))
+                bf_db::ai::upsert_embedding(pool, w.item_id, w.node_id, &model, &blob, dims, &fnv(text), w.read_at)
                     .await
             {
                 tracing::warn!(error = %e, "embedding could not be saved");

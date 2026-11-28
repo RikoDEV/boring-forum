@@ -10,7 +10,7 @@ use std::collections::VecDeque;
 use std::convert::Infallible;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tokio::sync::broadcast;
 use tokio_stream::wrappers::BroadcastStream;
 
@@ -19,8 +19,22 @@ const BACKLOG: usize = 64;
 const CHANNEL_CAPACITY: usize = 256;
 /// How long an idle channel keeps its backlog after its last receiver left or its last message.
 const BACKLOG_TTL: Duration = Duration::from_secs(600);
-/// Sent in place of messages a slow client missed: it should reload what it shows.
+/// Sent in place of messages a client missed (it was slow, or its `Last-Event-ID` is older than
+/// what is kept): it should reload what it shows.
 pub const RESYNC: &str = "resync";
+
+fn resync(channel: String) -> Arc<Message> {
+    Arc::new(Message { id: 0, channel, event: RESYNC.to_owned(), data: serde_json::Value::Null })
+}
+
+/// Where this process's message ids start: the time it began, with room for a million messages
+/// per millisecond below it. An id from before a restart (or from another node) falls outside
+/// the range issued here, so a resume from it is seen for what it is.
+fn first_id() -> u64 {
+    let millis =
+        SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or_default());
+    millis << 20
+}
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct Message {
@@ -33,15 +47,19 @@ pub struct Message {
 struct Channel {
     tx: broadcast::Sender<Arc<Message>>,
     backlog: Mutex<VecDeque<Arc<Message>>>,
+    /// The newest id that is no longer in the backlog: pushed out by later messages, or (as of
+    /// when this channel was made) gone with a channel the sweep dropped.
+    evicted: AtomicU64,
     /// The last publish or subscribe, for the sweep.
     touched: Mutex<Instant>,
 }
 
 impl Channel {
-    fn new() -> Self {
+    fn new(evicted: u64) -> Self {
         Self {
             tx: broadcast::channel(CHANNEL_CAPACITY).0,
             backlog: Mutex::new(VecDeque::new()),
+            evicted: AtomicU64::new(evicted),
             touched: Mutex::new(Instant::now()),
         }
     }
@@ -58,29 +76,59 @@ impl Channel {
 /// Called with every locally published message; set only when several nodes run.
 type Bridge = Box<dyn Fn(&Message) + Send + Sync>;
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct Hub {
     channels: Arc<DashMap<String, Arc<Channel>>>,
+    /// The last id issued; it starts at `first`.
     next_id: Arc<AtomicU64>,
+    first: u64,
+    /// The newest id that went with a swept channel.
+    swept: Arc<AtomicU64>,
     /// Forwards local publishes to the other nodes (Postgres NOTIFY). Unset on a single node,
     /// where `publish` does exactly what it did before.
     bridge: Arc<OnceLock<Bridge>>,
 }
 
+impl Default for Hub {
+    fn default() -> Self {
+        let first = first_id();
+        Self {
+            channels: Arc::default(),
+            next_id: Arc::new(AtomicU64::new(first)),
+            first,
+            swept: Arc::default(),
+            bridge: Arc::default(),
+        }
+    }
+}
+
 impl Hub {
-    fn channel(&self, name: &str) -> Arc<Channel> {
-        self.channels.entry(name.to_owned()).or_insert_with(|| Arc::new(Channel::new())).clone()
+    fn new_channel(&self) -> Arc<Channel> {
+        Arc::new(Channel::new(self.swept.load(Ordering::Relaxed)))
     }
 
-    /// A receiver and the backlog after `last_id`, taken while the map entry is held: `sweep`
+    fn channel(&self, name: &str) -> Arc<Channel> {
+        self.channels.entry(name.to_owned()).or_insert_with(|| self.new_channel()).clone()
+    }
+
+    /// A receiver and what a client resuming after `last_id` is owed: the backlog after it, led
+    /// by a resync when that cannot be all it missed. Taken while the map entry is held: `sweep`
     /// cannot remove the channel in between, and no message falls between the two (`publish`
     /// stores and sends under the backlog lock).
     fn attach(&self, name: &str, last_id: Option<u64>) -> (broadcast::Receiver<Arc<Message>>, Vec<Arc<Message>>) {
-        let entry = self.channels.entry(name.to_owned()).or_insert_with(|| Arc::new(Channel::new()));
+        let entry = self.channels.entry(name.to_owned()).or_insert_with(|| self.new_channel());
         let ch = entry.value();
         ch.touch();
         let b = ch.backlog.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let missed = last_id.map(|last| b.iter().filter(|m| m.id > last).cloned().collect()).unwrap_or_default();
+        let mut missed = Vec::new();
+        if let Some(last) = last_id {
+            let issued_here = (self.first..=self.next_id.load(Ordering::Relaxed)).contains(&last);
+            if !issued_here || ch.evicted.load(Ordering::Relaxed) > last {
+                missed.push(resync(name.to_owned()));
+            }
+            // An id this process did not issue says nothing about which of these were seen.
+            missed.extend(b.iter().filter(|m| !issued_here || m.id > last).cloned());
+        }
         (ch.tx.subscribe(), missed)
     }
 
@@ -109,8 +157,10 @@ impl Hub {
         let ch = self.channel(channel);
         ch.touch();
         let mut b = ch.backlog.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        if b.len() == BACKLOG {
-            b.pop_front();
+        if b.len() == BACKLOG
+            && let Some(old) = b.pop_front()
+        {
+            ch.evicted.fetch_max(old.id, Ordering::Relaxed);
         }
         b.push_back(msg.clone());
         // No receivers is fine: nobody is watching this channel right now.
@@ -131,7 +181,15 @@ impl Hub {
     }
 
     fn sweep_older_than(&self, ttl: Duration) {
-        self.channels.retain(|_, c| c.tx.receiver_count() > 0 || c.idle_for() < ttl);
+        self.channels.retain(|_, c| {
+            let keep = c.tx.receiver_count() > 0 || c.idle_for() < ttl;
+            if !keep {
+                let b = c.backlog.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+                let newest = b.iter().map(|m| m.id).max().unwrap_or(0);
+                self.swept.fetch_max(newest.max(c.evicted.load(Ordering::Relaxed)), Ordering::Relaxed);
+            }
+            keep
+        });
     }
 
     /// Missed messages after `last_id` followed by live ones, across all channels.
@@ -148,12 +206,7 @@ impl Hub {
                     .map(move |r| match r {
                         Ok(m) => m,
                         // The client fell behind and messages were dropped: tell it to reload.
-                        Err(_) => Arc::new(Message {
-                            id: 0,
-                            channel: name.clone(),
-                            event: RESYNC.to_owned(),
-                            data: serde_json::Value::Null,
-                        }),
+                        Err(_) => resync(name.clone()),
                     })
                     .boxed(),
             );
@@ -173,6 +226,12 @@ impl Hub {
     where
         K: Fn(&Message) -> bool + Send + 'static,
     {
+        // A first connection is told where it starts (an id alone dispatches nothing), so a drop
+        // before its first message is still resumed from there. Read before subscribing: what
+        // is published in between is replayed rather than lost.
+        let start = last_id
+            .is_none()
+            .then(|| Ok::<_, Infallible>(Event::default().id(self.next_id.load(Ordering::Relaxed).to_string())));
         let s = self
             .subscribe(channels, last_id)
             .filter(move |m| std::future::ready(m.event == RESYNC || keep(m)))
@@ -182,7 +241,7 @@ impl Hub {
                 let e = if m.id == 0 { e } else { e.id(m.id.to_string()) };
                 Ok(e.json_data(serde_json::json!({ "channel": m.channel, "data": m.data })).unwrap_or_default())
             });
-        Sse::new(s).keep_alive(KeepAlive::new().interval(Duration::from_secs(25)))
+        Sse::new(stream::iter(start).chain(s)).keep_alive(KeepAlive::new().interval(Duration::from_secs(25)))
     }
 }
 
@@ -210,6 +269,40 @@ mod tests {
         let mut s = Box::pin(hub.subscribe(&["global".into(), "user:5".into()], Some(first)));
         let got: Vec<_> = vec![s.next().await.unwrap().data.clone(), s.next().await.unwrap().data.clone()];
         assert_eq!(got, [json!("b"), json!("c")]);
+    }
+
+    #[tokio::test]
+    async fn a_resume_past_the_backlog_is_told_to_resync() {
+        let hub = Hub::default();
+        let first = hub.publish("chat:1", "message", json!(0));
+        for i in 1..=BACKLOG + 5 {
+            hub.publish("chat:1", "message", json!(i));
+        }
+        let mut s = Box::pin(hub.subscribe(&["chat:1".into()], Some(first)));
+        assert_eq!(s.next().await.unwrap().event, RESYNC);
+        assert_eq!(s.next().await.unwrap().event, "message");
+    }
+
+    #[tokio::test]
+    async fn a_resume_from_another_process_is_told_to_resync_and_gets_what_is_kept() {
+        let hub = Hub::default();
+        hub.publish("chat:1", "message", json!("after the restart"));
+        // An id from a process started earlier, and one that is ahead of this one.
+        for foreign in [7, u64::MAX] {
+            let mut s = Box::pin(hub.subscribe(&["chat:1".into()], Some(foreign)));
+            assert_eq!(s.next().await.unwrap().event, RESYNC);
+            assert_eq!(s.next().await.unwrap().data, json!("after the restart"));
+        }
+    }
+
+    #[tokio::test]
+    async fn a_resume_over_a_swept_channel_is_told_to_resync() {
+        let hub = Hub::default();
+        let seen = hub.publish("item:9", "post", json!(1));
+        hub.publish("item:9", "post", json!(2));
+        hub.sweep_older_than(Duration::ZERO);
+        let mut s = Box::pin(hub.subscribe(&["item:9".into()], Some(seen)));
+        assert_eq!(s.next().await.unwrap().event, RESYNC);
     }
 
     #[test]

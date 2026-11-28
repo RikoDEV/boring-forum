@@ -280,15 +280,14 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
             stopper.graceful_shutdown(Some(std::time::Duration::from_secs(25)));
         });
         axum_server::bind_rustls(config.bind, tls).handle(handle).serve(service).await?;
-        bf_server::platform::ads::flush(&stopping).await;
+        stopping.flush_counts().await;
         return Ok(());
     }
 
     let listener = tokio::net::TcpListener::bind(config.bind).await?;
     tracing::info!(addr = %config.bind, "listening");
     axum::serve(listener, service).with_graceful_shutdown(bf_server::http::observability::shutdown_signal()).await?;
-    // Impressions counted since the last tick would otherwise be lost with the process.
-    bf_server::platform::ads::flush(&stopping).await;
+    stopping.flush_counts().await;
     Ok(())
 }
 

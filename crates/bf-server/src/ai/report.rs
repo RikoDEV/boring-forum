@@ -22,7 +22,10 @@ pub(crate) async fn write(state: &AppState, instructions: &str, days: i32) -> Re
     let ((topics, posts, members), busiest) =
         bf_db::ai::activity(pool, days, &nodes).await.map_err(AppError::internal)?;
     let busiest: Vec<_> = busiest.into_iter().filter(|b| public.contains(&b.3)).collect();
-    let moods = bf_db::ai::mood_report(pool, days, 85, 80).await.map_err(AppError::internal)?;
+    // The same thresholds as the admin AI page, or the two would count differently.
+    let s = state.settings();
+    let (toxic_at, spam_at) = (s.int("ai_toxicity_threshold") as i16, s.int("ai_spam_threshold") as i16);
+    let moods = bf_db::ai::mood_report(pool, days, toxic_at, spam_at).await.map_err(AppError::internal)?;
     let sum = |f: fn(&bf_db::ai::MoodRow) -> i64| moods.iter().map(f).sum::<i64>();
     let mut facts = format!(
         "Period: the last {days} days.\nNew topics: {topics}. New replies and posts: {posts}. New members: {members}.\n\

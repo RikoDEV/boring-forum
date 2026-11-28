@@ -505,6 +505,21 @@ async fn run_hits(pool: &PgPool, req: &SearchRequest<'_>, m: Matcher<'_>) -> Res
     qb.build_query_as::<SearchHit>().fetch_all(pool).await
 }
 
+/// The requested page of what `m` finds, and how many it finds over all pages. A page past the
+/// end is empty, so the first row is looked up to tell that from a matcher that finds nothing.
+async fn page_of(pool: &PgPool, req: &SearchRequest<'_>, m: Matcher<'_>) -> Result<(Vec<SearchHit>, i64), Error> {
+    let hits = run_hits(pool, req, m).await?;
+    let total = match hits.first() {
+        Some(h) => h.total,
+        None if req.offset > 0 => {
+            let first = SearchRequest { limit: 1, offset: 0, ..*req };
+            run_hits(pool, &first, m).await?.first().map_or(0, |h| h.total)
+        }
+        None => 0,
+    };
+    Ok((hits, total))
+}
+
 async fn run_facets(pool: &PgPool, req: &SearchRequest<'_>, m: Matcher<'_>) -> Result<Facets, Error> {
     let mut qb: QueryBuilder<Postgres> =
         QueryBuilder::new("WITH c AS MATERIALIZED (SELECT DISTINCT ON (i.id) i.id AS item_id, i.node_id, p.created_at");
@@ -561,7 +576,10 @@ async fn corrections(pool: &PgPool, text: &str, nodes: &[i64]) -> Result<Vec<(St
                        ORDER BY word_similarity(q.w, bf_unaccent(lower(i.title))) DESC LIMIT 40) t
                UNION
                SELECT regexp_split_to_table(lower(name), '[^[:alnum:]]+')
-                 FROM (SELECT t.name FROM tags t, q WHERE q.w <% bf_unaccent(lower(t.name)) LIMIT 20) t2
+                 FROM (SELECT t.name FROM tags t, q WHERE q.w <% bf_unaccent(lower(t.name))
+                       AND EXISTS (SELECT 1 FROM item_tags it JOIN items i ON i.id = it.item_id
+                                   WHERE it.tag_id = t.id AND i.state = 'visible' AND i.listed AND i.node_id = ANY($2))
+                       LIMIT 20) t2
              ) c WHERE length(c.w) >= 4 AND similarity(bf_unaccent(c.w), q.w) >= 0.4
              ORDER BY s DESC, length(c.w) LIMIT 1",
         )
@@ -646,11 +664,12 @@ pub async fn search_full(pool: &PgPool, req: &SearchRequest<'_>) -> Result<Searc
     let matcher = if text.is_empty() { Some(Matcher::All) } else { tsq.as_deref().map(Matcher::Ts) };
     let mut used = matcher;
     if let Some(m) = matcher {
-        out.hits = run_hits(pool, req, m).await?;
+        (out.hits, out.total) = page_of(pool, req, m).await?;
     }
-    out.total = out.hits.first().map_or(0, |h| h.total);
 
-    if !text.is_empty() && out.total <= 2 && req.offset == 0 {
+    // Which words answer the search never depends on the page asked for, so that the later pages
+    // of corrected and fuzzy results hold what page one's pager promised.
+    if !text.is_empty() && out.total <= 2 {
         let fixes = corrections(pool, text, req.nodes).await.unwrap_or_default();
         if !fixes.is_empty() {
             let fixed = apply_corrections(text, &fixes);
@@ -659,10 +678,10 @@ pub async fn search_full(pool: &PgPool, req: &SearchRequest<'_>) -> Result<Searc
             out.suggestion = Some(fixed);
             out.corrections = fixes;
             if let Some(fq) = fixed_q.as_deref() {
-                let hits = run_hits(pool, req, Matcher::Ts(fq)).await?;
-                if !hits.is_empty() {
+                let (hits, total) = page_of(pool, req, Matcher::Ts(fq)).await?;
+                if total > 0 {
                     out.corrected = true;
-                    out.total = hits[0].total;
+                    out.total = total;
                     out.hits = hits;
                     // The facets below must describe what is shown.
                     return finish(pool, req, out, Some(fq.to_owned())).await;
@@ -670,11 +689,11 @@ pub async fn search_full(pool: &PgPool, req: &SearchRequest<'_>) -> Result<Searc
             }
         }
     }
-    if out.total == 0 && !text.is_empty() && req.offset == 0 && !plain_words(text).is_empty() {
-        let hits = run_hits(pool, req, Matcher::Trgm(text)).await?;
-        if !hits.is_empty() {
+    if out.total == 0 && !text.is_empty() && !plain_words(text).is_empty() {
+        let (hits, total) = page_of(pool, req, Matcher::Trgm(text)).await?;
+        if total > 0 {
             out.fuzzy = true;
-            out.total = hits[0].total;
+            out.total = total;
             out.hits = hits;
             used = None;
         }

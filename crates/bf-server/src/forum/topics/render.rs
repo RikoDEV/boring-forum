@@ -19,7 +19,7 @@ use bf_db::forum::{posts, reading, topics};
 use bf_web::pages::{Layout, PostView, TopicLine, TopicPage};
 use chrono::{DateTime, Utc};
 
-use super::{Tree, readable_topic, viewable_topic};
+use super::{Tree, imported_topic, readable_topic, viewable_topic};
 
 /// When a post's author last posted before it, and the previous post in the topic, if any.
 type Times = (Option<DateTime<Utc>>, Option<DateTime<Utc>>);
@@ -38,7 +38,16 @@ pub(super) async fn render_topic(
 ) -> Result<Response, AppError> {
     // A page number from the address: large ones would overflow the arithmetic below.
     let page_n = page_n.clamp(1, 100_000);
-    let (t, tree, perms) = match viewable_topic(&state, &v, id).await {
+    let own = viewable_topic(&state, &v, id).await;
+    if !own.as_ref().is_ok_and(|(t, ..)| t.slug == slug)
+        && let Some(old) = imported_topic(&state, &v, &slug, id, own.is_ok()).await?
+    {
+        let base = topic_path(old.id, &old.slug);
+        return Ok(
+            Redirect::permanent(&if page_n > 1 { format!("{base}?page={page_n}") } else { base }).into_response()
+        );
+    }
+    let (t, tree, perms) = match own {
         Ok(r) => r,
         // Merged topics keep their URL working.
         Err(AppError::NotFound) => {
@@ -159,7 +168,7 @@ pub(super) async fn render_topic(
     let topic_tags: Vec<(String, String)> =
         t.tag_pairs.iter().filter_map(|p| p.split_once('|')).map(|(n, s)| (n.to_owned(), s.to_owned())).collect();
     // Ideas: who backs this one, and how many votes the viewer has left to give.
-    let can_vote_topic = mode == "ideas" && uid.is_some() && !t.locked && !v.actor.silenced;
+    let can_vote_topic = mode == "ideas" && uid.is_some() && !t.locked && !t.archived && !v.actor.silenced;
     let voters = if mode == "ideas" && t.vote_count > 0 {
         bf_db::forum::topics::topic_voters(pool, id, SHOWN_VOTERS)
             .await
@@ -229,7 +238,9 @@ pub(super) async fn render_topic(
             // First, last and the pages next to the current one, with a gap where some are left out.
             bf_web::pages::page_window(total, page_n, page_url)
         },
-        can_reply: perms.has(Perms::REPLY) && t.state != "deleted" && ((!t.locked && !t.archived) || moderator),
+        can_reply: perms.has(Perms::REPLY)
+            && t.state != "deleted"
+            && ((!t.locked && !t.archived && node.kind != "archive") || moderator),
         can_post_anonymously: state.settings().bool("anonymous_posting"),
         can_moderate: moderator,
         // A live topic: a moderator, or its author while nobody has replied. A deleted one: deleting it
@@ -452,7 +463,12 @@ pub(super) async fn prepare_rows(
             if (moderator || replied || (viewer.is_some() && p.author_id == viewer.map(bf_core::ids::UserId::get)))
                 && let Some(source) = posts::post_ref(pool, p.id).await.db()?
             {
-                p.cooked = bf_cook::reveal_hidden(&p.cooked, &source.raw);
+                // Through the plugins' cook path: their syntax works in a hidden block too.
+                let mut blocks = Vec::new();
+                for block in bf_cook::hidden_blocks(&source.raw) {
+                    blocks.push(crate::platform::plugins::cook(state, &block).await.html);
+                }
+                p.cooked = bf_cook::fill_hidden(&p.cooked, &blocks);
             }
         }
     }
@@ -488,6 +504,14 @@ pub(super) async fn post_views(
     let t_lang = bf_core::i18n::T::new(v.locale);
     let show_levels = state.settings().bool("show_trust_levels");
     let rank_spec = state.settings().str("rank_names").to_owned();
+    // What the edit routes allow someone who is not a moderator: to write in an open topic of a
+    // forum that is no archive and where they may reply.
+    let tree = state.forum.get(pool).await?;
+    let writes_here = !t.locked
+        && !t.archived
+        && !v.actor.silenced
+        && tree.node(t.node_id).is_some_and(|n| n.kind != "archive")
+        && tree.perms(&v.actor, t.node_id).has(Perms::REPLY);
     let post_ids: Vec<i64> = rows.iter().map(|p| p.id).collect();
     let timeline: std::collections::HashMap<i64, Times> =
         posts::post_timeline(pool, &post_ids).await.db()?.into_iter().map(|(id, a, b)| (id, (a, b))).collect();
@@ -535,13 +559,9 @@ pub(super) async fn post_views(
                 edited: p.edit_count > 0,
                 can_edit: p.state != "deleted"
                     && (moderator
-                        || (uid.is_some()
-                            && p.author_id == uid.map(bf_core::ids::UserId::get)
-                            && !t.locked
-                            && !v.actor.silenced)
-                        || (p.wiki
-                            && !t.locked
-                            && !v.actor.silenced
+                        || (writes_here && uid.is_some() && p.author_id == uid.map(bf_core::ids::UserId::get))
+                        || (writes_here
+                            && p.wiki
                             && v.user.as_ref().is_some_and(|u| {
                                 i64::from(u.trust_level) >= state.settings().int("wiki_min_trust_level")
                             }))),
@@ -563,7 +583,7 @@ pub(super) async fn post_views(
                     .author_trust_level
                     .filter(|_| show_levels)
                     .map(|l| (l, crate::community::trust::level_label(state, &t_lang, l))),
-                author_group: p.author_group.clone().unwrap_or_default(),
+                author_group: t_lang.group_name(p.author_group.as_deref().unwrap_or_default()),
                 author_special: p.author_special.unwrap_or(false),
                 author_group_colour: p.author_group_colour.clone(),
                 author_group_icon: p.author_group_icon.clone(),
@@ -584,6 +604,7 @@ pub(super) async fn post_views(
                     && p.author_id != uid.map(bf_core::ids::UserId::get)
                     && p.state == "visible"
                     && !t.locked
+                    && !t.archived
                     && !v.actor.silenced,
                 show_votes: qa && p.post_number > 1,
             }

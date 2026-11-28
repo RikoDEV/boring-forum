@@ -176,8 +176,8 @@ async fn test_mail(
     bf_db::platform::mail::queue_mail(
         state.db()?,
         to,
-        &format!("Test email from {site}"),
-        "If you can read this, outgoing mail works.",
+        &crate::http::i18n::trf("Test email from {site}", &[("site", &site)]),
+        &crate::http::i18n::tr("If you can read this, outgoing mail works."),
     )
     .await
     .db()?;

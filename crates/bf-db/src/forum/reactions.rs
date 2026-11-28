@@ -55,9 +55,10 @@ pub async fn set_reaction_capped(
             .execute(&mut *tx)
             .await?;
     }
+    // What the old reaction added when it was given, not what its kind is worth today.
     let old: Option<i16> = sqlx::query_scalar(
         "DELETE FROM post_likes l USING reactions r WHERE l.post_id = $1 AND l.user_id = $2 AND r.id = l.reaction_id
-         RETURNING r.score",
+         RETURNING coalesce(l.score, r.score)",
     )
     .bind(post_id)
     .bind(user_id)
@@ -78,8 +79,8 @@ pub async fn set_reaction_capped(
         }
         new = Some(
             sqlx::query_scalar(
-                "WITH i AS (INSERT INTO post_likes (post_id, user_id, reaction_id) VALUES ($1, $2, $3) RETURNING reaction_id)
-                 SELECT r.score FROM reactions r JOIN i ON i.reaction_id = r.id",
+                // A trigger records the score the reaction is given with.
+                "INSERT INTO post_likes (post_id, user_id, reaction_id) VALUES ($1, $2, $3) RETURNING score",
             )
             .bind(post_id)
             .bind(user_id)
@@ -229,6 +230,27 @@ pub async fn reacted_at(
         .bind(user_id)
         .fetch_optional(pool)
         .await
+}
+
+/// The reaction this member has on this post, if any.
+pub async fn reaction_of(pool: &PgPool, post_id: i64, user_id: i64) -> Result<Option<i64>, Error> {
+    sqlx::query_scalar("SELECT reaction_id FROM post_likes WHERE post_id = $1 AND user_id = $2")
+        .bind(post_id)
+        .bind(user_id)
+        .fetch_optional(pool)
+        .await
+}
+
+/// What plugins call a reaction (`reaction.changed`): `like` for the plain like, `<plugin>:<key>`
+/// for one a plugin declared, otherwise the name the administrator gave it.
+pub async fn hook_name(pool: &PgPool, id: i64) -> Result<Option<String>, Error> {
+    sqlx::query_scalar(
+        "SELECT CASE WHEN is_like THEN 'like' WHEN plugin IS NOT NULL THEN plugin || ':' || plugin_key ELSE name END
+         FROM reactions WHERE id = $1",
+    )
+    .bind(id)
+    .fetch_optional(pool)
+    .await
 }
 
 pub async fn reactions_today(pool: &PgPool, user_id: i64) -> Result<i64, Error> {

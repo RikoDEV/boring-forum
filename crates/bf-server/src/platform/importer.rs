@@ -412,30 +412,88 @@ fn decode_entities(s: &str) -> String {
         .replace("&amp;", "&")
 }
 
+/// Text between tags. Indentation after a line break only lays out the HTML, and Markdown would
+/// read it as a code block, so it goes.
+fn flowing_text(s: &str) -> String {
+    let mut lines = decode_entities(s).replace("\r\n", "\n").split('\n').map(str::to_owned).collect::<Vec<_>>();
+    for line in lines.iter_mut().skip(1) {
+        *line = line.trim_start_matches([' ', '\t']).to_owned();
+    }
+    lines.join("\n")
+}
+
+/// The text of a `<pre>` as a fenced code block, exactly as it was written.
+fn fenced_block(code: &str) -> String {
+    let code = code.replace("\r\n", "\n");
+    // HTML drops a line break straight after `<pre>`.
+    let code = code.strip_prefix('\n').unwrap_or(&code).trim_end_matches('\n');
+    // A fence longer than any run of backticks inside cannot be closed by the code itself.
+    let longest = code.split(|c| c != '`').map(str::len).max().unwrap_or(0);
+    let fence = "`".repeat(longest.max(2) + 1);
+    format!("\n\n{fence}\n{code}\n{fence}\n\n")
+}
+
+/// A `<blockquote>`'s converted contents, every line of them quoted.
+fn quoted_block(inner: &str) -> String {
+    let inner = inner.trim();
+    if inner.is_empty() {
+        return String::new();
+    }
+    let lines: Vec<String> =
+        inner.split('\n').map(|l| if l.is_empty() { ">".to_owned() } else { format!("> {l}") }).collect();
+    format!("\n\n{}\n\n", lines.join("\n"))
+}
+
 /// The few HTML shapes forum posts use; anything else keeps its text and loses its tag. The
 /// result is Markdown and goes through the cooker's sanitizer like any post.
 pub(crate) fn html_to_markdown(html: &str) -> String {
     let mut out = String::new();
+    // What came before each quote that is still open.
+    let mut outer: Vec<String> = Vec::new();
+    // The text of the `<pre>` being read.
+    let mut code: Option<String> = None;
     let mut rest = html;
     let mut link: Option<String> = None;
     while let Some(start) = rest.find('<') {
-        out.push_str(&decode_entities(&rest[..start]));
-        let Some(end) = rest[start..].find('>') else {
-            out.push_str(&decode_entities(&rest[start..]));
-            return out.trim().to_owned();
-        };
+        let Some(end) = rest[start..].find('>') else { break };
+        let text = &rest[..start];
         let tag = &rest[start + 1..start + end];
+        rest = &rest[start + end + 1..];
         let lower = tag.to_ascii_lowercase();
-        let name = lower.trim_start_matches('/').split([' ', '/']).next().unwrap_or_default();
+        let name = lower.trim_start_matches('/').split(|c: char| c.is_whitespace() || c == '/').next().unwrap_or("");
         let closing = lower.starts_with('/');
+        if let Some(block) = &mut code {
+            block.push_str(&decode_entities(text));
+            // Inside, only the end of the block and line breaks mean anything: the inner `<code>`
+            // and a highlighter's spans are not part of the code.
+            match (name, closing) {
+                ("br", _) => block.push('\n'),
+                ("pre", true) => {
+                    out.push_str(&fenced_block(block));
+                    code = None;
+                }
+                _ => {}
+            }
+            continue;
+        }
+        out.push_str(&flowing_text(text));
         match (name, closing) {
             ("br", _) | ("li", true) => out.push('\n'),
-            ("p" | "div" | "blockquote" | "ul" | "ol" | "pre", true) => out.push_str("\n\n"),
+            ("p" | "div" | "ul" | "ol" | "pre", true) => out.push_str("\n\n"),
+            ("pre", false) => code = Some(String::new()),
             ("strong" | "b", _) => out.push_str("**"),
             ("em" | "i", _) => out.push('*'),
             ("code", _) => out.push('`'),
             ("li", false) => out.push_str("- "),
-            ("blockquote", false) => out.push_str("> "),
+            ("blockquote", false) => outer.push(std::mem::take(&mut out)),
+            ("blockquote", true) => match outer.pop() {
+                Some(before) => {
+                    let quote = quoted_block(&out);
+                    out = before;
+                    out.push_str(&quote);
+                }
+                None => out.push_str("\n\n"),
+            },
             ("a", false) => {
                 link = attribute(tag, "href");
                 out.push('[');
@@ -451,9 +509,20 @@ pub(crate) fn html_to_markdown(html: &str) -> String {
             }
             _ => {}
         }
-        rest = &rest[start + end + 1..];
     }
-    out.push_str(&decode_entities(rest));
+    // What is left has no whole tag in it. Blocks the HTML never closed end here.
+    match code {
+        Some(mut block) => {
+            block.push_str(&decode_entities(rest));
+            out.push_str(&fenced_block(&block));
+        }
+        None => out.push_str(&flowing_text(rest)),
+    }
+    while let Some(before) = outer.pop() {
+        let quote = quoted_block(&out);
+        out = before;
+        out.push_str(&quote);
+    }
     out.trim().to_owned()
 }
 
@@ -812,12 +881,12 @@ impl Context<'_> {
                 Ok(())
             }
             Item::Topic(t) => {
-                // A topic imported before has its views brought up to date, too.
-                if let Some(item) = importer::mapped(self.pool, "topic", t.id).await? {
-                    if let Some(views) = t.views {
-                        importer::set_views(self.pool, item, views).await?;
-                    }
-                    importer::set_topic_flags(self.pool, item, t.pinned, t.announcement, t.locked).await?;
+                // A topic imported before has its views brought up to date, too. Its pin and lock
+                // are not: a moderator who has since undone one of them is not overruled.
+                if let Some(item) = importer::mapped(self.pool, "topic", t.id).await?
+                    && let Some(views) = t.views
+                {
+                    importer::set_views(self.pool, item, views).await?;
                 }
                 self.topics.insert(t.id, t);
                 Ok(())
@@ -1273,6 +1342,34 @@ mod tests {
         assert_eq!(html_to_markdown("<p>Hi <strong>you</strong> &amp; me</p>"), "Hi **you** & me");
         assert_eq!(html_to_markdown("<a href=\"https://a.example/\">x</a>"), "[x](https://a.example/)");
         assert_eq!(html_to_markdown("a<br>b"), "a\nb");
+    }
+
+    #[test]
+    fn every_line_of_a_quote_is_quoted() {
+        assert_eq!(
+            html_to_markdown("<blockquote>\n<p>a</p>\n<p>b</p>\n</blockquote>\n<p>mine</p>"),
+            "> a\n>\n>\n> b\n\n\nmine"
+        );
+        // An IPS quote: a citation and the contents, indented.
+        let ips = "<blockquote class=\"ipsQuote\">\n\t<div class=\"ipsQuote_citation\">\n\t\tAnn said:\n\t</div>\n\t<div class=\"ipsQuote_contents\">\n\t\t<p>\n\t\t\ttheirs\n\t\t</p>\n\t</div>\n</blockquote>\n<p>mine</p>";
+        let out = html_to_markdown(ips);
+        let (quote, own) = out.rsplit_once("\n\n").expect("a quote and an answer");
+        assert_eq!(own, "mine");
+        assert!(quote.lines().all(|l| l.starts_with('>')) && quote.contains("> theirs"), "{out:?}");
+        // A quote inside a quote, and one that is never closed.
+        assert_eq!(html_to_markdown("<blockquote><blockquote>a</blockquote>b</blockquote>c"), "> > a\n>\n> b\n\nc");
+        assert_eq!(html_to_markdown("x<blockquote>y<br>z"), "x\n\n> y\n> z");
+    }
+
+    #[test]
+    fn a_pre_block_stays_code_line_for_line() {
+        let out =
+            html_to_markdown("<p>see</p><pre><code class=\"x\">line1\n    line2\n\nif a &lt; b</code></pre>after");
+        assert_eq!(out, "see\n\n\n\n```\nline1\n    line2\n\nif a < b\n```\n\nafter");
+        assert_eq!(html_to_markdown("<pre>\n<span>a</span><br>b\n</pre>"), "```\na\nb\n```");
+        assert_eq!(html_to_markdown("<pre>```</pre>"), "````\n```\n````");
+        assert_eq!(html_to_markdown("<blockquote><pre>a\nb</pre></blockquote>"), "> ```\n> a\n> b\n> ```");
+        assert_eq!(html_to_markdown("run <code>ls</code> now"), "run `ls` now");
     }
 
     #[test]

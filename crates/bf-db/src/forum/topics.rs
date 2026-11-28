@@ -183,7 +183,7 @@ pub async fn forum_topics(
            AND (NOT $11 OR i.solved_post_number IS NULL)
            AND (NOT $10 OR (vu.id IS NOT NULL AND coalesce(rm.last_read_post_number, 0) < i.highest_post_number
                             AND NOT (rm.last_read_post_number IS NULL
-                                     AND (nrm.marked_at >= i.last_posted_at OR i.last_posted_at < vu.joined_at))))
+                                     AND (coalesce(nrm.marked_at >= i.last_posted_at, false) OR i.last_posted_at < vu.joined_at))))
          ORDER BY i.pinned DESC, {}, i.id DESC LIMIT $2 OFFSET $3",
         topic_joins(6),
         sort.order_by()
@@ -201,6 +201,29 @@ pub async fn forum_topics(
     .bind(filter.unsolved)
     .bind(filter.include_unlisted)
     .bind(filter.include_deleted)
+    .fetch_all(pool)
+    .await
+}
+
+/// Which of `nodes` hold a topic with posts the member has not read, however old. "Unread" is
+/// what [`latest_topics`] counts: listed, visible topics without a muted tag.
+pub async fn unread_nodes(pool: &PgPool, nodes: &[i64], viewer: i64) -> Result<Vec<i64>, Error> {
+    // One probe for each forum, which stops at its first unread topic.
+    sqlx::query_scalar(
+        "SELECT n.id FROM unnest($1::bigint[]) AS n(id) JOIN users vu ON vu.id = $2
+         WHERE EXISTS (
+           SELECT 1 FROM items i
+             LEFT JOIN read_markers rm ON rm.user_id = vu.id AND rm.item_id = i.id
+             LEFT JOIN node_read_markers nrm ON nrm.user_id = vu.id AND nrm.node_id = i.node_id
+           WHERE i.node_id = n.id AND i.state = 'visible' AND i.listed
+             AND CASE WHEN rm.last_read_post_number IS NOT NULL THEN rm.last_read_post_number
+                      WHEN nrm.marked_at >= i.last_posted_at OR i.last_posted_at < vu.joined_at THEN i.highest_post_number
+                      ELSE 0 END < i.highest_post_number
+             AND NOT EXISTS (SELECT 1 FROM item_tags it JOIN muted_tags mt ON mt.tag_id = it.tag_id
+                             WHERE it.item_id = i.id AND mt.user_id = vu.id))",
+    )
+    .bind(nodes)
+    .bind(viewer)
     .fetch_all(pool)
     .await
 }
@@ -553,7 +576,7 @@ crate::sql::set_col!(set_prefix, "items", "prefix", i64, Option<&str>);
 
 /// A member's votes that count toward their limit: on open, visible topics, other than `$2`.
 const VOTES_USED: &str = "SELECT count(*) FROM topic_votes v JOIN items i ON i.id = v.item_id
-     WHERE v.user_id = $1 AND v.item_id <> $2 AND NOT i.locked AND i.state = 'visible'";
+     WHERE v.user_id = $1 AND v.item_id <> $2 AND NOT i.locked AND NOT i.archived AND i.state = 'visible'";
 
 /// How many of a member's votes are in use (see `vote_topic`).
 pub async fn votes_used(pool: &PgPool, user: i64) -> Result<i64, Error> {
@@ -591,10 +614,10 @@ pub async fn voted_topics(
     limit: i64,
 ) -> Result<Vec<VotedTopic>, Error> {
     sqlx::query_as(
-        "SELECT i.id, i.slug, i.title, i.vote_count, i.locked, v.created_at AS voted_at
+        "SELECT i.id, i.slug, i.title, i.vote_count, (i.locked OR i.archived) AS locked, v.created_at AS voted_at
          FROM topic_votes v JOIN items i ON i.id = v.item_id
          WHERE v.user_id = $1 AND i.state = 'visible' AND i.listed AND i.node_id = ANY($2)
-         ORDER BY i.locked, v.created_at DESC LIMIT $3",
+         ORDER BY (i.locked OR i.archived), v.created_at DESC LIMIT $3",
     )
     .bind(user)
     .bind(visible_nodes)

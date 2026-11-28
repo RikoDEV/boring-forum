@@ -14,7 +14,8 @@ pub async fn add_notice(pool: &PgPool, kind: &str, message: &str) -> Result<(), 
            WHERE NOT EXISTS (SELECT 1 FROM admin_notices WHERE message = $2 AND dismissed_at IS NULL) RETURNING 1)
          INSERT INTO notifications (user_id, kind, data)
          SELECT u.id, 'admin_notice', jsonb_build_object('message', $2::text, 'url', '/admin')
-         FROM users u, added WHERE u.primary_group_id = 4",
+         FROM users u, added WHERE u.primary_group_id = 4
+           OR EXISTS (SELECT 1 FROM user_secondary_groups s WHERE s.user_id = u.id AND s.group_id = 4)",
     )
     .bind(kind)
     .bind(message)

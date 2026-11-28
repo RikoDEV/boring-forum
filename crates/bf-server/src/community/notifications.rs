@@ -34,7 +34,41 @@ pub fn router() -> Router<AppState> {
 
 /// `from` is whoever caused this (0 for the system): members ignoring them hear nothing.
 pub(crate) async fn send(state: &AppState, from: i64, to: &[i64], kind: &str, data: &Value) {
-    send_quoting(state, from, to, kind, data, None).await;
+    send_quoting(state, from, to, kind, data, None, Channels::All).await;
+}
+
+/// Which of a member's channels a delivery uses.
+#[derive(Clone, Copy)]
+enum Channels {
+    All,
+    /// The email alone: the rows were written elsewhere.
+    Mail,
+}
+
+/// A like on a post in forum `node`: the author's notification row, a live badge and, when they
+/// ticked Email for likes, the mail.
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn liked(
+    state: &AppState,
+    pool: &PgPool,
+    author: i64,
+    liker: &str,
+    liker_id: i64,
+    post: i64,
+    node: i64,
+    title: &str,
+    url: &str,
+) -> Result<(), sqlx::Error> {
+    let done = bf_db::community::notifications::like(pool, author, liker, liker_id, post, title, url).await?;
+    if done.in_app {
+        state.hub.publish(&format!("user:{author}"), "notification", json!({ "kind": "like" }));
+    }
+    if done.mail && author != liker_id {
+        let to = can_read(state, pool, node, vec![author]).await;
+        let data = json!({ "post_id": post.to_string(), "users": [liker], "count": 1, "title": title, "url": url });
+        send_quoting(state, liker_id, &to, "like", &data, None, Channels::Mail).await;
+    }
+    Ok(())
 }
 
 /// How long the quote of a post in its email may be.
@@ -53,7 +87,15 @@ pub(crate) async fn mail_quote(state: &AppState, topic: i64, number: i32) -> Opt
 }
 
 /// [`send`], with the author's words quoted in the email: `(author, excerpt)`.
-async fn send_quoting(state: &AppState, from: i64, to: &[i64], kind: &str, data: &Value, quote: Option<(&str, &str)>) {
+async fn send_quoting(
+    state: &AppState,
+    from: i64,
+    to: &[i64],
+    kind: &str,
+    data: &Value,
+    quote: Option<(&str, &str)>,
+    channels: Channels,
+) {
     let Some(pool) = &state.pool else { return };
     let to: Vec<i64> = to.iter().copied().filter(|id| *id != from).collect();
     if to.is_empty() {
@@ -88,19 +130,19 @@ async fn send_quoting(state: &AppState, from: i64, to: &[i64], kind: &str, data:
             Some((author, text)) => bf_web::mail::with_quote(&body, &abs, author, text),
             None => body,
         };
-        match bf_db::community::notifications::deliver(
-            pool,
-            &state.config.base_url,
-            from,
-            &ids,
-            kind,
-            data,
-            &subject,
-            &body,
-            delay,
-        )
-        .await
-        {
+        let base = &state.config.base_url;
+        let delivered = match channels {
+            Channels::All => {
+                bf_db::community::notifications::deliver(pool, base, from, &ids, kind, data, &subject, &body, delay)
+                    .await
+            }
+            Channels::Mail => bf_db::community::notifications::deliver_mail(
+                pool, base, from, &ids, kind, data, &subject, &body, delay,
+            )
+            .await
+            .map(|()| Vec::new()),
+        };
+        match delivered {
             Ok(app) => {
                 for id in app {
                     state.hub.publish(&format!("user:{id}"), "notification", data.clone());
@@ -370,7 +412,7 @@ pub(crate) async fn post_created(state: &AppState, n: PostNews<'_>) -> Vec<(&'st
             d.extend(e.clone());
         }
         let quote = excerpt.as_deref().map(|text| (n.author, text));
-        send_quoting(state, n.author_id, &ids, kind, &data, quote).await;
+        send_quoting(state, n.author_id, &ids, kind, &data, quote, Channels::All).await;
     }
     // Links to someone else's topic, once per target.
     for target in linked_topics(&raw, &state.config.base_url) {
@@ -438,7 +480,18 @@ pub(crate) async fn event_news(
         data["group"] = json!(format!("event:{topic}"));
         data["count"] = json!(1);
     }
-    send(state, from, to, kind, &data).await;
+    // Answering was no promise of access: the topic may have moved or been hidden since.
+    let Some(pool) = &state.pool else { return };
+    let node = match bf_db::community::notifications::topic_nodes(pool, &[topic]).await {
+        Ok(rows) => rows.first().map(|r| r.1),
+        Err(e) => {
+            tracing::warn!(error = %e, kind, "event topic lookup failed");
+            None
+        }
+    };
+    let Some(node) = node else { return };
+    let to = can_read(state, pool, node, to.to_vec()).await;
+    send(state, from, &to, kind, &data).await;
 }
 
 /// The maintenance tick: tomorrow's events, and polls closed by any route (a moderator, a bulk
@@ -461,21 +514,23 @@ pub(crate) async fn run_tick(state: &AppState) {
     }
     match bf_db::community::events::due_event_reminders(pool).await {
         Ok(rows) => {
-            for (topic, slug, title, node, ids, starts_at) in rows {
+            for (topic, slug, title, node, ids, starts_at, day) in rows {
                 let ids = can_read(state, pool, node, ids).await;
-                // Each member reads the start in their own time zone.
-                let local = bf_db::community::events::local_times(pool, &ids, starts_at).await.unwrap_or_default();
-                let mut groups: std::collections::BTreeMap<(String, String), Vec<i64>> =
-                    std::collections::BTreeMap::default();
-                for (id, text, zone) in local {
-                    groups.entry((text, zone)).or_default().push(id);
-                }
-                for ((text, zone), members) in groups {
-                    let data = json!({
-                        "title": title,
-                        "url": topic_path(topic, &slug),
-                        "message": format!("{text} ({zone})"),
-                    });
+                // A date is the same date everywhere: converting its midnight would change the day.
+                let groups: Vec<(String, Vec<i64>)> = if let Some(day) = day {
+                    vec![(day.to_string(), ids)]
+                } else {
+                    // Each member reads the start in their own time zone.
+                    let local = bf_db::community::events::local_times(pool, &ids, starts_at).await.unwrap_or_default();
+                    let mut by_time: std::collections::BTreeMap<String, Vec<i64>> =
+                        std::collections::BTreeMap::default();
+                    for (id, text, zone) in local {
+                        by_time.entry(format!("{text} ({zone})")).or_default().push(id);
+                    }
+                    by_time.into_iter().collect()
+                };
+                for (when, members) in groups {
+                    let data = json!({ "title": title, "url": topic_path(topic, &slug), "message": when });
                     send(state, 0, &members, "event_reminder", &data).await;
                 }
             }
@@ -552,7 +607,8 @@ pub(crate) async fn recent_notifications(
             let count = n.data.get("count").and_then(serde_json::Value::as_i64).unwrap_or(1);
             let by = field("by").or_else(|| n.data["users"].get(0).and_then(|u| u.as_str()));
             // "ann" over the topic's title; the icon says what happened. A folded row needs its sentence.
-            let (label, description) = match (by, field("title")) {
+            // A direct chat has no title of its own; the sentence says what happened.
+            let (label, description) = match (by, field("title").filter(|_| n.kind != "chat_message")) {
                 (Some(by), Some(title)) if count <= 1 => (Some(by), title.to_owned()),
                 _ => (None, text.clone()),
             };
@@ -596,7 +652,7 @@ async fn notifications(
     let tabs = bf_core::notifications::TABS
         .iter()
         .map(|(k, label)| {
-            (*label, format!("/notifications?show={k}"), q.show == *k || (q.show.is_empty() && *k == "all"))
+            (v.t().msg(label), format!("/notifications?show={k}"), q.show == *k || (q.show.is_empty() && *k == "all"))
         })
         .collect();
     let (mut l, set) = layout(&state, &v, Some(&v.t().msg("Notifications")));

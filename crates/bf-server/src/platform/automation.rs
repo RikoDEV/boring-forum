@@ -31,6 +31,7 @@ const TRIGGERS: [&str; 5] = ["topic_created", "post_created", "daily", "weekly",
 const ACTIONS: [&str; 8] = ["tag", "close", "move", "reply", "create_topic", "flag", "ai_reply", "ai_report"];
 
 /// What a post-triggered rule looks at.
+#[derive(Clone, Copy)]
 pub(crate) struct PostEvent<'a> {
     pub author: &'a str,
     pub trust_level: i16,
@@ -119,8 +120,12 @@ pub(crate) async fn on_post(state: &AppState, e: PostEvent<'_>) {
             return;
         }
     };
+    // Conditions look at the post as it was written, so a rule for the forum it was written in
+    // still runs after an earlier rule moved the topic. What a rule then does goes by where the
+    // topic is now.
     for rule in rules.iter().filter(|r| matches(&r.conditions, &e)) {
-        if !ai_agrees(state, rule, &e).await {
+        let Some(node_id) = forum_of(state, e.topic_id).await else { continue };
+        if !ai_agrees(state, rule, &PostEvent { node_id, ..e }).await {
             continue;
         }
         if let Err(err) = run_actions(state, rule, Some(&e)).await {
@@ -130,6 +135,23 @@ pub(crate) async fn on_post(state: &AppState, e: PostEvent<'_>) {
             tracing::warn!(error = %err, "automation count failed");
         }
     }
+}
+
+/// The forum a topic is in now: a rule or a moderator may have moved it. Who may read it, and so
+/// who hears about anything in it, goes by this one. `None` when it cannot be told: whatever
+/// depends on it is then left out rather than done by an old answer.
+pub(crate) async fn forum_of(state: &AppState, topic: i64) -> Option<i64> {
+    match current_forum(state.pool.as_ref()?, topic).await {
+        Ok(node) => node,
+        Err(e) => {
+            tracing::warn!(error = %e, topic, "the topic's forum could not be read");
+            None
+        }
+    }
+}
+
+async fn current_forum(pool: &sqlx::PgPool, topic: i64) -> Result<Option<i64>, sqlx::Error> {
+    sqlx::query_scalar("SELECT node_id FROM items WHERE id = $1").bind(topic).fetch_optional(pool).await
 }
 
 /// A rule with an `ai_question` runs only when the model answers YES about the post. When the
@@ -161,11 +183,13 @@ async fn bot_reply(state: &AppState, e: &PostEvent<'_>, text: &str) -> Result<()
         ip: None,
         pending: false,
     };
-    let number = bf_db::forum::posts::create_reply(pool, e.topic_id, e.node_id, &post).await.db()?;
+    // Read at the last moment: writing the text may have taken the model a while. No answer here
+    // means no reply, never one announced to the readers of a forum the topic has left.
+    let node = current_forum(pool, e.topic_id).await.db()?.ok_or(AppError::NotFound)?;
+    let number = bf_db::forum::posts::create_reply(pool, e.topic_id, node, &post).await.db()?;
     let slug: String =
         sqlx::query_scalar("SELECT slug FROM items WHERE id = $1").bind(e.topic_id).fetch_one(pool).await.db()?;
-    crate::forum::posting::after_system_post(state, bot_id, &bot_name, e.title, &slug, e.topic_id, e.node_id, number)
-        .await;
+    crate::forum::posting::after_system_post(state, bot_id, &bot_name, e.title, &slug, e.topic_id, node, number).await;
     Ok(())
 }
 
@@ -184,12 +208,21 @@ pub(crate) async fn run_scheduled(state: &AppState) {
     }
 }
 
-async fn run_actions(state: &AppState, rule: &Rule, e: Option<&PostEvent<'_>>) -> Result<(), AppError> {
+async fn run_actions(state: &AppState, rule: &Rule, event: Option<&PostEvent<'_>>) -> Result<(), AppError> {
     let pool = state.db()?;
     let actions = rule.actions.as_array().cloned().unwrap_or_default();
     for a in &actions {
         let s = |k: &str| a.get(k).and_then(Value::as_str).unwrap_or_default().to_owned();
         let n = |k: &str| a.get(k).and_then(Value::as_i64);
+        // Each action sees the topic where it is now: an earlier one may have moved it.
+        let now = match event {
+            Some(e) => {
+                let node_id = current_forum(pool, e.topic_id).await.db()?.ok_or(AppError::NotFound)?;
+                Some(PostEvent { node_id, ..*e })
+            }
+            None => None,
+        };
+        let e = now.as_ref();
         match (a.get("type").and_then(Value::as_str).unwrap_or_default(), e) {
             ("tag", Some(e)) => {
                 let mut tags: Vec<(String, String)> = bf_db::forum::tags::tags_of(pool, &[e.topic_id])
@@ -328,7 +361,7 @@ fn check(r: &Rule) -> Result<(), AppError> {
                 "A scheduled rule can only start topics: there is no topic to tag, close, move or reply to.",
             ));
         }
-        let text_len = a.get("text").and_then(Value::as_str).map_or(0, str::len);
+        let text_len = a.get("text").and_then(Value::as_str).map_or(0, |t| t.chars().count());
         if text_len > 20_000 {
             return bad(en("An action's text is too long."));
         }

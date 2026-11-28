@@ -173,7 +173,8 @@ async fn reset(
     security::mark_email_verified(pool, user_id.into()).await.db()?;
     // Whoever holds the mailbox is the owner: sign-in locks and failure counts end here.
     security::clear_login_lockouts(pool, user_id.into()).await.db()?;
-    crate::auth::mfa::finish_password_login(pool, user_id.into(), &v).await
+    let res = crate::auth::mfa::finish_password_login(pool, user_id.into(), &v).await?;
+    Ok(crate::auth::mfa::logged_in(&state, user_id.into(), "password_reset", res))
 }
 
 /// The GET only shows a button: mail scanners follow links, and must not use up the token.

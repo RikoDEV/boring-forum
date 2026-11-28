@@ -22,7 +22,7 @@
   <meta name="csrf-token" content="{{ layout.csrf }}">
   {% if layout.user.is_some() %}<meta name="bf-post" content="{{ layout.post_max }}"{% if layout.math %} data-math{% endif %}>{% endif %}
   {% if let Some(g) = layout.gifs %}{% if layout.user.is_some() %}<meta name="bf-gif" content="{{ g.key }}" data-provider="{{ g.provider }}" data-format="{{ g.format }}" data-filter="{{ g.filter }}" data-country="{{ g.country }}" data-limit="{{ g.limit }}">{% endif %}{% endif %}
-  {% if layout.ai_helper && layout.user.is_some() %}<meta name="bf-ai-helper" content="1">{% endif %}
+  {% if layout.ai_helper && layout.user.is_some() %}<meta name="bf-ai-helper" content="{% if layout.ai_public_only %}public{% else %}any{% endif %}">{% endif %}
   {% if layout.admin %}<meta name="bf-brands" content="{{ layout.brand_sprite() }}">{% endif %}
 
   {#- Sharing: Open Graph and Twitter cards. #}
@@ -77,7 +77,7 @@
   {% if !c.css.is_empty() %}<style>{{ c.css|safe }}</style>{% endif %}
   {{ c.head|safe }}
   {% endif %}
-  <script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/logout","/t/*","/notifications/*","/language/*","/safe-mode","/c/*/go"]}}]},"eagerness":"moderate"}]}</script>
+  <script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/logout","/t/*","/notifications/*","/language/*","/safe-mode","/c/*/go","/messages/*","/ads/*","/uploads/*"]}}]},"eagerness":"moderate"}]}</script>
 </head>
 <body>
 <a class="skip-link" href="#main">{{ layout.t.t("nav.skip") }}</a>

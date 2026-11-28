@@ -1,6 +1,6 @@
 //! Calendar events: times in a time zone, repeats, RSVPs and reminders.
 
-use chrono::{DateTime, NaiveDate, Utc};
+use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
 use sqlx::{FromRow, PgPool};
 
 type Error = sqlx::Error;
@@ -35,6 +35,10 @@ pub struct Event {
     /// `YYYY-MM-DD HH:MM` in the event's own zone.
     pub local_start: String,
     pub local_end: Option<String>,
+    /// The first occurrence, wall-clock in the event's zone: repeats are counted from it.
+    pub anchor_local: NaiveDateTime,
+    /// The end of the `repeat_until` day in that zone, as iCalendar's UTC time.
+    pub until_utc: Option<String>,
     pub going: i64,
     pub maybe: i64,
 }
@@ -62,17 +66,19 @@ pub async fn set_event(pool: &PgPool, item: i64, e: &NewEvent<'_>) -> Result<boo
     }
     sqlx::query(
         "INSERT INTO topic_events (item_id, on_date, starts_at, ends_at, timezone, all_day, location, recurrence,
-                                   repeat_until, capacity)
-         SELECT $1, $2, s.at, e.at, $5, $3::text IS NULL, $6, $7, $8, $9
-         FROM (SELECT (($2::date + coalesce($3::text, '00:00')::time) AT TIME ZONE $5) AS at) s,
+                                   repeat_until, capacity, anchor_start, anchor_end)
+         SELECT $1, $2, s.local AT TIME ZONE $5, e.local AT TIME ZONE $5, $5, $3::text IS NULL, $6, $7, $8, $9,
+                s.local, e.local
+         FROM (SELECT $2::date + coalesce($3::text, '00:00')::time AS local) s,
               (SELECT CASE WHEN $4::text IS NULL THEN NULL
-                           ELSE ($2::date + $4::text::time
-                                 + CASE WHEN $3::text IS NOT NULL AND $4::text::time < $3::text::time
-                                        THEN interval '1 day' ELSE interval '0' END) AT TIME ZONE $5 END AS at) e
+                           ELSE $2::date + $4::text::time
+                                + CASE WHEN $3::text IS NOT NULL AND $4::text::time < $3::text::time
+                                       THEN interval '1 day' ELSE interval '0' END END AS local) e
          ON CONFLICT (item_id) DO UPDATE SET on_date = EXCLUDED.on_date, starts_at = EXCLUDED.starts_at,
            ends_at = EXCLUDED.ends_at, timezone = EXCLUDED.timezone, all_day = EXCLUDED.all_day,
            location = EXCLUDED.location, recurrence = EXCLUDED.recurrence, repeat_until = EXCLUDED.repeat_until,
-           capacity = EXCLUDED.capacity, reminded_at = NULL",
+           capacity = EXCLUDED.capacity, anchor_start = EXCLUDED.anchor_start, anchor_end = EXCLUDED.anchor_end,
+           reminded_at = NULL",
     )
     .bind(item)
     .bind(e.date)
@@ -99,6 +105,9 @@ macro_rules! event_cols {
     e.repeat_until, e.capacity,
     to_char(e.starts_at AT TIME ZONE e.timezone, 'YYYY-MM-DD HH24:MI') AS local_start,
     to_char(e.ends_at AT TIME ZONE e.timezone, 'YYYY-MM-DD HH24:MI') AS local_end,
+    coalesce(e.anchor_start, e.starts_at AT TIME ZONE e.timezone) AS anchor_local,
+    to_char(((e.repeat_until + time '23:59:59') AT TIME ZONE e.timezone) AT TIME ZONE 'UTC',
+            'YYYYMMDD\"T\"HH24MISS\"Z\"') AS until_utc,
     (SELECT count(*) FROM event_rsvps r WHERE r.item_id = e.item_id AND r.status = 'going') AS going,
     (SELECT count(*) FROM event_rsvps r WHERE r.item_id = e.item_id AND r.status = 'maybe') AS maybe"
     };
@@ -129,21 +138,69 @@ pub async fn events(pool: &PgPool, nodes: &[i64]) -> Result<Vec<(Event, String, 
     Ok(rows.into_iter().map(|r| (r.event, r.slug, r.title)).collect())
 }
 
+/// Which repeat of an event (0 is the first) the date `$d` falls in or just after.
+macro_rules! period_of {
+    ($d:literal) => {
+        concat!(
+            "(CASE t.recurrence WHEN 'daily' THEN ",
+            $d,
+            "::date - b.a::date WHEN 'weekly' THEN (",
+            $d,
+            "::date - b.a::date) / 7
+              WHEN 'monthly' THEN (extract(year FROM ",
+            $d,
+            "::date)::int - extract(year FROM b.a)::int) * 12
+                   + extract(month FROM ",
+            $d,
+            "::date)::int - extract(month FROM b.a)::int
+              ELSE extract(year FROM ",
+            $d,
+            "::date)::int - extract(year FROM b.a)::int END)"
+        )
+    };
+}
+
 /// Events starting between two dates (inclusive, in their own zone) in readable forums, for a
-/// month grid: (event, topic slug, title).
+/// month grid: (event, topic slug, title). A repeating event is listed once for each occurrence
+/// in the range, with that occurrence's date and times.
 pub async fn events_between(
     pool: &PgPool,
     nodes: &[i64],
     from: NaiveDate,
     to: NaiveDate,
 ) -> Result<Vec<(Event, String, String)>, Error> {
-    // Only the constant EVENT_COLS is interpolated; every value is bound.
+    // Only the constants `event_cols!` and `period_of!` are interpolated; every value is bound.
     let rows: Vec<EventWithTopic> = sqlx::query_as(concat!(
         "SELECT ",
         event_cols!(),
-        ", i.slug, i.title FROM topic_events e JOIN items i ON i.id = e.item_id
-         WHERE e.on_date BETWEEN $2 AND $3 AND i.state = 'visible' AND i.listed AND i.node_id = ANY($1)
-         ORDER BY e.starts_at, i.id LIMIT 500"
+        ", i.slug, i.title FROM (
+           SELECT t.item_id, CASE WHEN t.recurrence = 'none' THEN t.on_date ELSE o.occ::date END AS on_date,
+             CASE WHEN t.recurrence = 'none' THEN t.starts_at ELSE o.occ AT TIME ZONE t.timezone END AS starts_at,
+             CASE WHEN t.recurrence = 'none' THEN t.ends_at
+                  WHEN b.z IS NOT NULL THEN greatest((o.occ + (b.z - b.a)) AT TIME ZONE t.timezone,
+                                                     o.occ AT TIME ZONE t.timezone) END AS ends_at,
+             t.timezone, t.all_day, t.location, t.recurrence, t.repeat_until, t.capacity, b.a AS anchor_start
+           FROM topic_events t
+           CROSS JOIN LATERAL (SELECT coalesce(t.anchor_start, t.starts_at AT TIME ZONE t.timezone) AS a,
+                                      coalesce(t.anchor_end, t.ends_at AT TIME ZONE t.timezone) AS z) b
+           CROSS JOIN LATERAL generate_series(
+             CASE WHEN t.recurrence = 'none' THEN 0 ELSE greatest(",
+        period_of!("$2"),
+        " - 1, 0) END,
+             CASE WHEN t.recurrence = 'none' THEN 0 ELSE ",
+        period_of!("$3"),
+        " + 1 END) AS k(n)
+           CROSS JOIN LATERAL (SELECT b.a + k.n * CASE t.recurrence
+               WHEN 'daily' THEN interval '1 day' WHEN 'weekly' THEN interval '7 days'
+               WHEN 'monthly' THEN interval '1 month' WHEN 'yearly' THEN interval '1 year'
+               ELSE interval '0' END AS occ) o
+           WHERE (t.recurrence = 'none' AND t.on_date BETWEEN $2 AND $3)
+              OR (t.recurrence <> 'none' AND b.a::date <= $3 AND (t.repeat_until IS NULL OR t.repeat_until >= $2))
+         ) e JOIN items i ON i.id = e.item_id
+         WHERE e.on_date BETWEEN $2 AND $3
+           AND (e.recurrence = 'none' OR e.repeat_until IS NULL OR e.on_date <= e.repeat_until)
+           AND i.state = 'visible' AND i.listed AND i.node_id = ANY($1)
+         ORDER BY e.starts_at, i.id LIMIT 2000"
     ))
     .bind(nodes)
     .bind(from)
@@ -256,28 +313,85 @@ pub async fn going(pool: &PgPool, item: i64, limit: i64) -> Result<Vec<String>, 
     .await
 }
 
+/// One offset rule of a time zone: from `onset` (wall-clock in the old offset) the zone is `to`
+/// seconds ahead of UTC, having been `from`.
+#[derive(Debug, Clone, PartialEq, Eq, FromRow)]
+pub struct ZoneChange {
+    pub onset: NaiveDateTime,
+    pub from: i32,
+    pub to: i32,
+}
+
+/// The offsets of a zone between two dates, for an iCalendar `VTIMEZONE`: first the one in force
+/// at the start (`from` equals `to`), then every change in order. `zone` is a name Postgres knows.
+pub async fn zone_changes(pool: &PgPool, zone: &str, from: NaiveDate, to: NaiveDate) -> Result<Vec<ZoneChange>, Error> {
+    sqlx::query_as(
+        r#"WITH days AS (
+             SELECT d FROM generate_series($2::date::timestamp AT TIME ZONE 'UTC',
+                                           $3::date::timestamp AT TIME ZONE 'UTC', interval '24 hours') d),
+           steps AS (
+             SELECT d,
+               extract(epoch FROM (d AT TIME ZONE $1) - (d AT TIME ZONE 'UTC'))::int AS before,
+               extract(epoch FROM ((d + interval '24 hours') AT TIME ZONE $1)
+                                  - ((d + interval '24 hours') AT TIME ZONE 'UTC'))::int AS after
+             FROM days)
+           SELECT $2::date::timestamp AS onset,
+                  extract(epoch FROM (a.t AT TIME ZONE $1) - (a.t AT TIME ZONE 'UTC'))::int AS "from",
+                  extract(epoch FROM (a.t AT TIME ZONE $1) - (a.t AT TIME ZONE 'UTC'))::int AS "to"
+             FROM (SELECT $2::date::timestamp AT TIME ZONE 'UTC' AS t) a
+           UNION ALL
+           SELECT (c.t AT TIME ZONE 'UTC') + make_interval(secs => s.before), s.before, s.after
+             FROM steps s CROSS JOIN LATERAL (
+               SELECT q AS t FROM generate_series(s.d, s.d + interval '24 hours', interval '15 minutes') q
+               WHERE extract(epoch FROM (q AT TIME ZONE $1) - (q AT TIME ZONE 'UTC'))::int <> s.before
+               ORDER BY q LIMIT 1) c
+             WHERE s.after <> s.before
+           ORDER BY onset"#,
+    )
+    .bind(zone)
+    .bind(from)
+    .bind(to)
+    .fetch_all(pool)
+    .await
+}
+
 /// Moves repeating events whose occurrence is over on to the next one, in their own zone (so a
-/// weekly 18:00 stays 18:00 across daylight saving), and reminds about it again. Events past
-/// their `repeat_until` stay on their last occurrence. Returns how many moved.
+/// weekly 18:00 stays 18:00 across daylight saving), and reminds about it again. Each occurrence
+/// is counted from the first, so a short month does not move the later ones. Events past their
+/// `repeat_until` stay on their last occurrence. Returns how many moved.
 pub async fn advance_repeating(pool: &PgPool) -> Result<u64, Error> {
     let mut moved = 0;
     // One step per pass; a daily event that was missed for days catches up over a few passes.
     for _ in 0..32 {
         let n = sqlx::query(
-            "WITH next AS (
-               SELECT item_id,
-                 CASE recurrence WHEN 'daily' THEN interval '1 day' WHEN 'weekly' THEN interval '7 days'
-                                 WHEN 'monthly' THEN interval '1 month' ELSE interval '1 year' END AS step
+            "WITH base AS (
+               SELECT item_id, recurrence, on_date,
+                 coalesce(anchor_start, starts_at AT TIME ZONE timezone) AS a,
+                 coalesce(anchor_end, ends_at AT TIME ZONE timezone) AS z
                FROM topic_events
-               WHERE recurrence <> 'none' AND coalesce(ends_at, starts_at + interval '1 day') < now())
+               WHERE recurrence <> 'none' AND coalesce(ends_at, starts_at + interval '1 day') < now()),
+             next AS (
+               SELECT item_id, a, z,
+                 a + CASE recurrence
+                   WHEN 'daily' THEN make_interval(days => on_date - a::date + 1)
+                   WHEN 'weekly' THEN make_interval(days => ((on_date - a::date) / 7 + 1) * 7)
+                   WHEN 'monthly' THEN make_interval(months =>
+                     (extract(year FROM on_date)::int - extract(year FROM a)::int) * 12
+                     + extract(month FROM on_date)::int - extract(month FROM a)::int + 1)
+                   ELSE make_interval(years => extract(year FROM on_date)::int - extract(year FROM a)::int + 1)
+                 END AS occ
+               FROM base)
              UPDATE topic_events e SET
-               starts_at = ((e.starts_at AT TIME ZONE e.timezone) + n.step) AT TIME ZONE e.timezone,
-               ends_at = ((e.ends_at AT TIME ZONE e.timezone) + n.step) AT TIME ZONE e.timezone,
-               on_date = (((e.starts_at AT TIME ZONE e.timezone) + n.step))::date,
+               starts_at = n.occ AT TIME ZONE e.timezone,
+               ends_at = CASE WHEN n.z IS NULL THEN NULL
+                              ELSE greatest((n.occ + (n.z - n.a)) AT TIME ZONE e.timezone, n.occ AT TIME ZONE e.timezone) END,
+               on_date = n.occ::date,
+               anchor_start = n.a,
+               anchor_end = n.z,
                reminded_at = NULL
              FROM next n WHERE n.item_id = e.item_id
                AND coalesce(e.ends_at, e.starts_at + interval '1 day') < now()
-               AND (e.repeat_until IS NULL OR (((e.starts_at AT TIME ZONE e.timezone) + n.step))::date <= e.repeat_until)",
+               AND (e.repeat_until IS NULL OR n.occ::date <= e.repeat_until)",
         )
         .execute(pool)
         .await?
@@ -290,23 +404,25 @@ pub async fn advance_repeating(pool: &PgPool) -> Result<u64, Error> {
     Ok(moved)
 }
 
-/// Events starting within a day (all-day ones, the day before), each returned once: (topic, slug,
-/// title, forum, starter, watchers and everyone going or maybe going, start).
-pub async fn due_event_reminders(
-    pool: &PgPool,
-) -> Result<Vec<(i64, String, String, i64, Vec<i64>, DateTime<Utc>)>, Error> {
+/// An event to remind about: (topic, slug, title, forum, who hears, start, the date of an all-day
+/// event, which has no time to show in anyone's zone).
+pub type Reminder = (i64, String, String, i64, Vec<i64>, DateTime<Utc>, Option<NaiveDate>);
+
+/// Events starting within a day (all-day ones, the day before), each returned once. It goes to the
+/// starter, watchers and everyone going or maybe going.
+pub async fn due_event_reminders(pool: &PgPool) -> Result<Vec<Reminder>, Error> {
     sqlx::query_as(
         "WITH due AS (
            UPDATE topic_events SET reminded_at = now()
            WHERE reminded_at IS NULL
              AND ((NOT all_day AND starts_at > now() AND starts_at <= now() + interval '24 hours')
                OR (all_day AND on_date = CURRENT_DATE + 1))
-           RETURNING item_id, starts_at)
+           RETURNING item_id, starts_at, CASE WHEN all_day THEN on_date END AS day)
          SELECT i.id, i.slug, i.title, i.node_id,
                 ARRAY(SELECT author_id FROM posts WHERE item_id = i.id AND post_number = 1 AND author_id IS NOT NULL
                       UNION SELECT user_id FROM follows WHERE target_type = 'item' AND target_id = i.id AND level = 'watch'
                       UNION SELECT user_id FROM event_rsvps WHERE item_id = i.id AND status IN ('going', 'maybe')),
-                due.starts_at
+                due.starts_at, due.day
          FROM due JOIN items i ON i.id = due.item_id WHERE i.state = 'visible'",
     )
     .fetch_all(pool)

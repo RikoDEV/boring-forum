@@ -59,13 +59,18 @@ async fn set_timer(
     let t = moderated_topic(&state, &v, id).await?;
     let pool = state.db()?;
     let total = i64::from(f.hours) * 60 + i64::from(f.minutes);
-    match f.action.as_str() {
+    let done = match f.action.as_str() {
         "none" => tools::clear_timer(pool, id).await.db()?,
         "close" | "open" | "bump" | "delete" if (1..=5_256_000).contains(&total) => {
             let by = v.require_user()?.id;
-            tools::set_timer(pool, id, &f.action, total as i32, by.get()).await.db()?;
+            tools::set_timer(pool, id, &f.action, total as i32, by.get()).await.db()?
         }
         _ => return Err(AppError::Validation("Choose an action and a time of 1 minute to 10 years.".into())),
+    };
+    if !done {
+        return Err(AppError::Validation(
+            "This topic is waiting to be published. It can have another timer once it is public.".into(),
+        ));
     }
     Ok(Redirect::to(&topic_path(t.id, &t.slug)).into_response())
 }
@@ -84,7 +89,26 @@ pub(crate) async fn run_timers(state: &AppState) {
         Ok(_) => {}
         Err(e) => tracing::warn!(error = %e, "closing inactive topics failed"),
     }
-    match tools::run_due_timers(pool).await {
+    // Topics a timer is about to delete: their federated copies are deleted too.
+    let deleting: Vec<i64> = sqlx::query_scalar(
+        "SELECT t.item_id FROM item_timers t JOIN items i ON i.id = t.item_id
+         WHERE t.action = 'delete' AND t.run_at <= now() AND i.state <> 'deleted'",
+    )
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default();
+    let due = tools::run_due_timers(pool).await;
+    for item in deleting {
+        let gone: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM items WHERE id = $1 AND state = 'deleted')")
+            .bind(item)
+            .fetch_one(pool)
+            .await
+            .unwrap_or(false);
+        if gone {
+            crate::federation::topic_removed(state, item).await;
+        }
+    }
+    match due {
         Ok((0, _)) => {}
         Ok((_, published)) => {
             state.forum.invalidate();
@@ -394,7 +418,8 @@ struct InboundMail {
 
 /// A mail provider's inbound webhook, with `Authorization: Bearer $BF_INBOUND_TOKEN`. The address
 /// carries a key made for one member and topic; all the usual posting rules then apply. A mail
-/// we will not post still answers 200, so the provider does not retry it.
+/// we will not post still answers 200, so the provider does not retry it; one we could not
+/// handle (the database was away) answers with an error, so it does.
 async fn inbound_mail(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -408,7 +433,7 @@ async fn inbound_mail(
     }
     let sent: Vec<(String, String)> = m.headers.into_iter().map(|(k, v)| (k.to_ascii_lowercase(), v)).collect();
     if !crate::platform::imap_in::is_automatic(&sent, &m.subject) {
-        process_inbound(&state, std::slice::from_ref(&m.to), &m.subject, &m.text, &m.html, &[]).await;
+        process_inbound(&state, std::slice::from_ref(&m.to), &m.subject, &m.text, &m.html, &[]).await?;
     }
     Ok(StatusCode::OK.into_response())
 }
@@ -416,7 +441,8 @@ async fn inbound_mail(
 /// One incoming mail, from the webhook or the mailbox: the first address that is one of ours
 /// decides what it is (a new topic, a reply to a topic, a reply to a private message). The text
 /// is the plain part, or the HTML part with its tags removed. A mail that cannot be posted is
-/// answered to the member who owns the key, at their own address, with the reason.
+/// answered to the member who owns the key, at their own address, with the reason. An error is
+/// the forum's own failure (nothing was posted and nobody was told): the mail is to be tried again.
 pub(crate) async fn process_inbound(
     state: &AppState,
     to: &[String],
@@ -424,25 +450,28 @@ pub(crate) async fn process_inbound(
     text: &str,
     html: &str,
     files: &[(String, Vec<u8>)],
-) {
-    let Some(pool) = &state.pool else { return };
+) -> Result<(), AppError> {
+    let pool = state.db()?;
     let body = strip_quoted(&if text.trim().is_empty() { html_to_text(html) } else { text.to_owned() });
+    // No text holds a NUL, and the database refuses one: retrying such a mail would never end.
+    let body = body.replace('\0', "");
+    let subject = &subject.replace('\0', "");
     for addr in to {
         let (user, outcome) = if let Some((key, node)) = post_address(addr) {
-            let Ok(Some(user)) = bf_db::forum::tools::mail_key_owner(pool, key).await else { continue };
+            let Some(user) = bf_db::forum::tools::mail_key_owner(pool, key).await.db()? else { continue };
             let outcome = match attach_files(state, user, &body, files).await {
                 Ok(body) => crate::forum::posting::topic_by_email(state, user, node, subject, &body).await,
                 Err(e) => Err(e),
             };
             (user, outcome)
         } else if let Some(key) = reply_key(addr) {
-            if let Ok(Some((user, item))) = tools::reply_target(pool, key).await {
+            if let Some((user, item)) = tools::reply_target(pool, key).await.db()? {
                 let outcome = match attach_files(state, user, &body, files).await {
                     Ok(body) => crate::forum::posting::reply_by_email(state, user, item, &body).await,
                     Err(e) => Err(e),
                 };
                 (user, outcome)
-            } else if let Ok(Some((user, conversation))) = tools::conversation_target(pool, key).await {
+            } else if let Some((user, conversation)) = tools::conversation_target(pool, key).await.db()? {
                 let outcome = match attach_files(state, user, &body, files).await {
                     Ok(body) => message_by_email(state, user, conversation, &body).await,
                     Err(e) => Err(e),
@@ -454,33 +483,41 @@ pub(crate) async fn process_inbound(
         } else {
             continue;
         };
-        if let Err(e) = outcome {
-            tracing::info!(user, error = %e, "inbound mail refused");
-            bounce(state, user, subject, &e).await;
+        match outcome {
+            Ok(()) => {}
+            // Not the mail's fault, so no refusal is sent.
+            Err(e @ AppError::Internal(_)) => return Err(e),
+            Err(e) => {
+                tracing::info!(user, error = %e, "inbound mail refused");
+                bounce(state, user, subject, &e).await;
+            }
         }
-        return;
+        return Ok(());
     }
+    Ok(())
 }
 
 /// Answers a mail that was too large to read: whoever owns the address it was sent to is told.
-pub(crate) async fn refuse_inbound(state: &AppState, to: &[String], subject: &str) {
-    let Some(pool) = &state.pool else { return };
+/// An error means the owner could not be looked up, and the mail is to be tried again.
+pub(crate) async fn refuse_inbound(state: &AppState, to: &[String], subject: &str) -> Result<(), AppError> {
+    let pool = state.db()?;
     for addr in to {
         let owner = if let Some((key, _)) = post_address(addr) {
-            bf_db::forum::tools::mail_key_owner(pool, key).await.ok().flatten()
+            bf_db::forum::tools::mail_key_owner(pool, key).await.db()?
         } else if let Some(key) = reply_key(addr) {
-            match tools::reply_target(pool, key).await {
-                Ok(Some((user, _))) => Some(user),
-                _ => tools::conversation_target(pool, key).await.ok().flatten().map(|(user, _)| user),
+            match tools::reply_target(pool, key).await.db()? {
+                Some((user, _)) => Some(user),
+                None => tools::conversation_target(pool, key).await.db()?.map(|(user, _)| user),
             }
         } else {
             None
         };
         if let Some(user) = owner {
             bounce(state, user, subject, &AppError::Validation("The email was too large.".into())).await;
-            return;
+            return Ok(());
         }
     }
+    Ok(())
 }
 
 /// Stores a mail's attachments through the site's upload pipeline, as the member's own uploads
@@ -588,7 +625,7 @@ async fn message_by_email(state: &AppState, user: i64, conversation: i64, body: 
         let from = text.clone();
         let cooked = tokio::task::spawn_blocking(move || bf_cook::cook(&from)).await.map_err(AppError::internal)?;
         let s = state.settings();
-        if i64::from(u.post_count) < s.int("new_user_posts") && cooked.links.len() as i64 > s.int("new_user_max_links")
+        if i64::from(u.post_count) < s.int("new_user_posts") && cooked.link_count() as i64 > s.int("new_user_max_links")
         {
             return Err(AppError::invalid(
                 "New members can include at most {n} links here.",

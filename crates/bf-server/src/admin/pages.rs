@@ -38,7 +38,8 @@ pub(crate) async fn load_paths(state: &AppState) {
     }
 }
 
-/// Top-level segments the site's own routes use; a custom address may not start with one.
+/// Top-level segments the site's own routes use; a custom address may not start with one. A test
+/// below checks the list against every route in the sources.
 const RESERVED: &[&str] = &[
     "about",
     "admin",
@@ -46,18 +47,26 @@ const RESERVED: &[&str] = &[
     "ads.txt",
     "ap",
     "api",
+    "app",
     "assets",
+    "assigned",
     "auth",
     "avatar",
+    "backup-download",
     "badges",
     "c",
+    "calendar",
     "chat",
     "clubs",
     "confirm-email",
     "contact",
+    "embed",
+    "following",
+    "forgot",
     "g",
     "groups",
     "healthz",
+    "impersonate",
     "language",
     "latest",
     "leaderboard",
@@ -67,42 +76,62 @@ const RESERVED: &[&str] = &[
     "login",
     "logout",
     "manifest.webmanifest",
+    "mcp",
     "messages",
     "metrics",
+    "modcp",
     "new",
     "newsletter",
     "nodeinfo",
     "notifications",
     "oauth",
     "oembed",
+    "online",
     "p",
     "page",
+    "plugin",
+    "plugin-emoji",
+    "plugin-files",
+    "plugin-slot",
+    "plugins",
     "post",
     "r",
+    "read-all",
     "readyz",
     "referrals",
     "register",
+    "reset",
     "review",
     "robots.txt",
     "safe-mode",
     "scheduled",
+    "scheme",
     "search",
     "settings",
+    "sitemap",
     "sitemap.xml",
+    "staff",
+    "statements",
+    "status",
+    "status-reply",
     "store",
+    "styleguide",
     "sudo",
     "support",
     "sw.js",
     "t",
     "tag",
     "tags",
+    "theme",
     "top",
     "trust",
     "transparency",
     "translate",
     "u",
     "unread",
+    "unsubscribe",
     "uploads",
+    "verify",
     "welcome",
 ];
 
@@ -167,9 +196,6 @@ pub(crate) async fn render_page(
 ) -> Result<Response, AppError> {
     use crate::http::ui::{Shell, begin, finish};
     let p = pages::by_slug(state.db()?, slug).await.db()?.ok_or(AppError::NotFound)?;
-    if let (Some(path), false) = (&p.path, via_path) {
-        return Ok(axum::response::Redirect::permanent(path).into_response());
-    }
     let staff = is_staff(v);
     // A draft looks like it does not exist, except to staff checking it.
     if !p.published && !staff {
@@ -184,8 +210,15 @@ pub(crate) async fn render_page(
         v.require_user()?;
         return Err(AppError::Forbidden);
     }
+    // An address saved before the site took it for a route of its own would never reach the page:
+    // such a page stays at `/page/{slug}`.
+    let own_path = p.path.as_deref().filter(|path| check_path(path).is_ok());
+    // Only someone who may read the page is told its own address.
+    if let (Some(path), false) = (own_path, via_path) {
+        return Ok(axum::response::Redirect::permanent(path).into_response());
+    }
     let ctx = begin(state, v);
-    let canonical = p.path.clone().unwrap_or_else(|| format!("/page/{}", p.slug));
+    let canonical = own_path.map_or_else(|| format!("/page/{}", p.slug), str::to_owned);
     // The page is its blocks: the layout (`template`) says where they go.
     let shell = Shell {
         title: p.title.clone(),
@@ -335,4 +368,53 @@ async fn remove(
     load_paths(&state).await;
     state.microcache.clear();
     Ok(StatusCode::NO_CONTENT.into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{RESERVED, check_path};
+    use std::path::Path;
+
+    /// The first segments of the routes written in the sources under `dir` that a custom address
+    /// could spell (a segment with a dot or a parameter is no custom address).
+    fn route_segments(dir: &Path, out: &mut Vec<String>) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                route_segments(&path, out);
+                continue;
+            }
+            if path.extension().is_none_or(|e| e != "rs") {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).unwrap();
+            // A file's own tests may build routers of their own.
+            let code = text.split("#[cfg(test)]").next().unwrap_or_default();
+            for call in [".route(", ".route_service("] {
+                for rest in code.split(call).skip(1) {
+                    let Some(route) = rest.trim_start().strip_prefix("\"/") else { continue };
+                    let segment = route.split(['/', '"']).next().unwrap_or_default();
+                    let plain = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-';
+                    if !segment.is_empty() && segment.bytes().all(plain) {
+                        out.push(segment.to_owned());
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn no_custom_address_can_hide_behind_a_route_of_the_site() {
+        let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut segments = Vec::new();
+        route_segments(&here.join("src"), &mut segments);
+        route_segments(&here.join("../bf-web/src"), &mut segments);
+        assert!(segments.iter().any(|s| s == "calendar"), "the routes were not found");
+        segments.sort_unstable();
+        segments.dedup();
+        let missing: Vec<_> = segments.iter().filter(|s| !RESERVED.contains(&s.as_str())).collect();
+        assert!(missing.is_empty(), "add to RESERVED: {missing:?}");
+        assert!(check_path("/calendar").is_err() && check_path("/staff").is_err());
+        assert!(check_path("/pricing").is_ok());
+    }
 }

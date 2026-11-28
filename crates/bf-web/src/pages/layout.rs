@@ -90,6 +90,8 @@ pub struct Layout {
     pub ai_translate: bool,
     pub ai_related: bool,
     pub ai_helper: bool,
+    /// Only content guests can read goes to the AI provider (`ai_public_only`).
+    pub ai_public_only: bool,
     /// The longest post, in characters, and whether `$math$` is rendered: the editor shows a
     /// counter and offers the math tools.
     pub post_max: i64,
@@ -657,6 +659,7 @@ impl Layout {
                 && settings.bool("ai_translate_enabled")
                 && settings.bool("content_translation_enabled"),
             ai_helper: settings.bool("ai_enabled") && settings.bool("ai_helper_enabled"),
+            ai_public_only: settings.bool("ai_public_only"),
             post_max: settings.int("max_post_length"),
             math: settings.bool("math_enabled"),
             link_previews: settings.bool("onebox_enabled"),
@@ -667,7 +670,8 @@ impl Layout {
                 && !settings.str("ai_embedding_model").trim().is_empty(),
             modules: Vec::new(),
             referrals: settings.bool("referrals_enabled"),
-            fediverse: settings.bool("federation_enabled"),
+            // As `federation::enabled`: with `login_required` on, its pages do not exist.
+            fediverse: settings.bool("federation_enabled") && !settings.bool("login_required"),
             analytics: crate::security::Analytics::from_settings(settings),
             infinite: false,
             chat_enabled: settings.bool("chat_enabled"),

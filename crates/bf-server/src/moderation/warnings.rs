@@ -2,7 +2,7 @@
 
 use crate::http::i18n::trh;
 use crate::http::render::{DbResult, ago};
-use crate::http::ui::simple_page;
+use crate::http::ui::{simple_page, user_link};
 use crate::http::viewer::{Viewer, is_staff};
 use crate::state::AppState;
 use axum::extract::{Path, State};
@@ -91,7 +91,7 @@ pub(crate) async fn issue(state: &AppState, v: &Viewer, id: i64, points: i32, re
                     action,
                     ground: "terms",
                     category: "scope_of_platform_service",
-                    facts: "Active warning points reached the limit the site sets for this action.",
+                    facts: bf_core::i18n::en("Active warning points reached the limit the site sets for this action."),
                     automated_detection: false,
                     automated_decision: true,
                     notice_id: None,
@@ -113,15 +113,20 @@ async fn warnings(State(state): State<AppState>, v: Viewer, Path(id): Path<i64>)
     }
     let rows = warnings::warnings_of(pool, id).await.db()?;
     let now = chrono::Utc::now();
+    let t = v.t();
     let items: String = rows
         .iter()
         .map(|w| {
-            let state = if w.expires_at > now { "active" } else { "expired" };
+            let state = if w.expires_at > now { t.msg("active") } else { t.msg("expired") };
+            // The sentence is escaped first and the link put into it, so a translation can place
+            // the name anywhere.
+            let by = esc(&t.msgf("by {name}", &[("name", "\u{e000}")]))
+                .replace('\u{e000}', &user_link(w.moderator.as_deref()));
             format!(
-                "<li><strong>{} points</strong> · {} · {state} · by {}<p class=\"small\">{}</p></li>",
-                w.points,
+                "<li><strong>{}</strong> · {} · {} · {by}<p class=\"small\">{}</p></li>",
+                esc(&t.n("count.warning_points", w.points)),
                 ago(w.created_at),
-                esc(w.moderator.as_deref().unwrap_or("staff")),
+                esc(&state),
                 esc(&w.reason)
             )
         })

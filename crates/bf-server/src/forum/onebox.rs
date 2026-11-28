@@ -79,7 +79,7 @@ async fn preview(
     } else {
         let p = match crate::platform::plugins::onebox_card(&state, &q.url).await {
             Some(card) => card,
-            None => fetch(&q.url).await.unwrap_or_default(),
+            None => fetch(&q.url, settings.str("onebox_blocked_hosts")).await.unwrap_or_default(),
         };
         links::store(pool, &q.url, &p).await.db()?;
         p
@@ -115,12 +115,18 @@ pub(crate) fn internal_topic(raw: &str, base: &str) -> Option<i64> {
     path.strip_prefix("/topic/")?.split(|c: char| !c.is_ascii_digit()).next()?.parse().ok()
 }
 
-async fn fetch(start: &str) -> Option<links::Preview> {
+/// The address a redirect from `from` leads to, unless it is a site that gets no cards.
+fn next_hop(from: &str, to: &str, blocked: &str) -> Option<String> {
+    let url = url::Url::parse(from).ok()?.join(to).ok()?.to_string();
+    (!host_blocked(&url, blocked)).then_some(url)
+}
+
+async fn fetch(start: &str, blocked: &str) -> Option<links::Preview> {
     let mut url = start.to_owned();
     for _ in 0..=MAX_HOPS {
         match crate::platform::outbound::fetch_page(&url, MAX_PAGE).await.ok()? {
             crate::platform::outbound::Page::Redirect(to) => {
-                url = url::Url::parse(&url).ok()?.join(&to).ok()?.to_string();
+                url = next_hop(&url, &to, blocked)?;
             }
             crate::platform::outbound::Page::Html(bytes) => return parse(&String::from_utf8_lossy(&bytes), &url),
         }
@@ -236,6 +242,14 @@ mod tests {
         assert!(!host_blocked("https://example.com.evil.test/", blocked));
         assert!(!host_blocked("https://example.com/", ""));
         assert!(!host_blocked("not a url", blocked));
+    }
+
+    #[test]
+    fn a_redirect_to_a_blocked_site_is_not_followed() {
+        let blocked = "bad.example";
+        assert_eq!(next_hop("https://short.test/a", "https://www.bad.example/page", blocked), None);
+        assert_eq!(next_hop("https://short.test/a", "//sub.bad.example/", blocked), None);
+        assert_eq!(next_hop("https://short.test/a", "/b", blocked).as_deref(), Some("https://short.test/b"));
     }
 
     #[test]

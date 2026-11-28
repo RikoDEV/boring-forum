@@ -77,6 +77,22 @@ pub async fn resolve_review(pool: &PgPool, id: i64, decision: Decision, moderato
             .bind(id)
             .fetch_one(&mut *tx)
             .await?;
+    // Approving never brings a deleted post back: whatever deleted it decided already. The item
+    // is closed, and the caller hears that there was nothing left to decide.
+    if decision == Decision::Keep && kind == "pending_post" {
+        let state: String = sqlx::query_scalar("SELECT state::text FROM posts WHERE id = $1 FOR UPDATE")
+            .bind(post_id)
+            .fetch_one(&mut *tx)
+            .await?;
+        if state == "deleted" {
+            sqlx::query("UPDATE reviewables SET status = 'rejected', resolved_at = now() WHERE id = $1")
+                .bind(id)
+                .execute(&mut *tx)
+                .await?;
+            tx.commit().await?;
+            return Err(Error::RowNotFound);
+        }
+    }
     match decision {
         Decision::Keep if kind == "pending_post" => set_post_state(&mut tx, post_id, "visible", None).await?,
         Decision::Keep => {
@@ -210,7 +226,14 @@ pub async fn reject_user(pool: &PgPool, user_id: i64, ban_email: bool, actor: i6
     .await?;
     let Some(email) = email else { return Ok(false) };
     if ban_email && !email.trim().is_empty() {
-        crate::moderation::bans::add(pool, "email", email.trim(), Some("Rejected at sign-up"), Some(actor)).await?;
+        crate::moderation::bans::add(
+            pool,
+            "email",
+            email.trim(),
+            Some(bf_core::i18n::en("Rejected at sign-up")),
+            Some(actor),
+        )
+        .await?;
     }
     record(
         pool,

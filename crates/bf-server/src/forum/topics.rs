@@ -96,6 +96,34 @@ async fn topic_short(State(state): State<AppState>, v: Viewer, Path(seg): Path<S
     Ok(Redirect::permanent(&topic_path(id, &seg)).into_response())
 }
 
+/// The topic an imported forum's link means. Discourse's `/t/{slug}/{id}` looks like ours, but its id
+/// is the old forum's, which the import kept in its map. Call this when `slug` is not that of our
+/// topic `id`. With `has_own` (we have a readable topic `id`) the slug must name the imported topic's
+/// title; otherwise it is one of ours under an old title.
+async fn imported_topic(
+    state: &AppState,
+    v: &Viewer,
+    slug: &str,
+    id: i64,
+    has_own: bool,
+) -> Result<Option<TopicRow>, AppError> {
+    let pool = state.db()?;
+    let Some(mut new) = bf_db::platform::importer::mapped(pool, "topic", id).await.db()? else { return Ok(None) };
+    // Merged here since the import: follow it.
+    if let Some(into) = bf_db::moderation::topics::merged_into(pool, new).await.db()? {
+        new = into;
+    }
+    if new == id {
+        return Ok(None);
+    }
+    let t = match readable_topic(state, v, new).await {
+        Ok((t, ..)) => t,
+        Err(AppError::NotFound) => return Ok(None),
+        Err(e) => return Err(e),
+    };
+    Ok((!has_own || bf_core::slug::names_title(slug, &t.title)).then_some(t))
+}
+
 /// Loads a topic the viewer may read, or 404 (never 403, so hidden forums stay hidden).
 pub(crate) async fn readable_topic(
     state: &AppState,

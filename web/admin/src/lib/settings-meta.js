@@ -498,6 +498,7 @@ function build() {
     max_new_accounts_per_ip: tr("New accounts per address"),
     new_account_ip_window_hours: tr("Window for accounts per address (hours)"),
     blocked_user_agents: tr("Blocked browser identifiers"),
+    ai_allow_private_hosts: tr("AI provider on a private network"),
     ai_enabled: tr("AI features"),
     ai_api_style: tr("Provider API"),
     ai_base_url: tr("Provider address"),

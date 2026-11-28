@@ -105,7 +105,8 @@ other than the forum's own is refused, as the protocol asks.
 **Writes are safe to retry.** Send an `Idempotency-Key` header (1 to 255 visible ASCII
 characters) with any write. The first answer is stored for 24 hours and repeated for the same key
 and the same request. Reusing a key with a different request is `422`; sending it again while the
-first is still running is `409`.
+first is still running is `409`. A request over 1 MiB (a large upload) runs as if it had no key. An
+answer over 256 KiB is not kept: repeating that key gives the first status with an empty body.
 
 **Reads can be cached.** Responses carry an `ETag`. Send it back as `If-None-Match` and an
 unchanged resource answers `304` with no body.

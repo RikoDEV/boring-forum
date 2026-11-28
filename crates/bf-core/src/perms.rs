@@ -96,11 +96,12 @@ pub fn effective(actor: &Actor, node_id: ForumId, grants: &NodeGrants) -> Perms 
         return Perms::ALL;
     }
     let mut p = actor.groups.iter().filter_map(|g| grants.get(g)).fold(Perms::NONE, |a, b| a.union(*b));
-    if !actor.denied.is_empty() {
-        p = Perms(p.0 & !actor.denied.bits(node_id));
-    }
     if actor.moderated_nodes.contains(&node_id) && p.has(Perms::VIEW) {
         p = Perms::ALL;
+    }
+    // After the moderator scope, which would otherwise hand back what a plugin took away.
+    if !actor.denied.is_empty() {
+        p = Perms(p.0 & !actor.denied.bits(node_id));
     }
     // Writing always needs an account, whatever the guest group was granted.
     if actor.user_id.is_none() {
@@ -157,6 +158,23 @@ mod tests {
 
     fn member(groups: &[GroupId]) -> Actor {
         Actor { user_id: Some(UserId(1)), groups: groups.to_vec(), ..Default::default() }
+    }
+
+    #[test]
+    fn plugin_denials_hold_for_scoped_moderators() {
+        let mut actor = Actor { moderated_nodes: vec![NODE], ..member(&[MEMBERS]) };
+        actor.denied = std::sync::Arc::new(Denials {
+            nodes: std::collections::HashMap::from([(
+                NODE.0,
+                vec!["reply".to_owned(), "attach".to_owned(), "moderate".to_owned()],
+            )]),
+            ..Default::default()
+        });
+        let p = effective(&actor, NODE, &grants());
+        assert!(!p.has(Perms::REPLY) && !p.has(Perms::ATTACH) && !p.has(Perms::MODERATE));
+        assert!(p.has(Perms::READ) && p.has(Perms::CREATE), "the rest of the moderator's rights stay");
+        actor.denied = std::sync::Arc::new(Denials { actions: vec!["view".into()], ..Default::default() });
+        assert_eq!(effective(&actor, NODE, &grants()), Perms::NONE);
     }
 
     #[test]

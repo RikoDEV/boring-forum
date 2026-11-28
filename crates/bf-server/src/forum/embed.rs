@@ -97,8 +97,11 @@ async fn create_topic(state: &AppState, url: &str, node: i64) -> Result<i64, App
         ip: None,
         pending: false,
     };
-    let item = bf_db::forum::posts::create_topic(pool, node, &title, &slug, &post).await.db()?;
-    embeds::add_embed(pool, url, item).await.db()?;
+    // Two first views at once: one makes the thread and announces it, the other is shown it.
+    let (item, made) = embeds::create_embed_topic(pool, url, node, &title, &slug, &post).await.db()?;
+    if !made {
+        return Ok(item);
+    }
     crate::forum::posting::after_system_post(
         state,
         author,
@@ -111,8 +114,7 @@ async fn create_topic(state: &AppState, url: &str, node: i64) -> Result<i64, App
     )
     .await;
     state.forum.invalidate();
-    // Two first views at once: both made a topic, and the earlier one is the thread.
-    Ok(embeds::embed_item(pool, url).await.db()?.unwrap_or(item))
+    Ok(item)
 }
 
 async fn comments(State(state): State<AppState>, Query(q): Query<EmbedQuery>) -> Result<Response, AppError> {

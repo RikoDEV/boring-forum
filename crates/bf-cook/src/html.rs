@@ -114,27 +114,43 @@ fn push_text(out: &mut String, text: &str, code_depth: usize) {
     }
 }
 
-/// `++text++` → `<u>text</u>`; an unmatched marker stays literal.
+/// `++text++` → `<u>text</u>`; an unmatched marker stays literal. The markers must hug the text
+/// from outside a word, so that "C++ and C++" stays as written: the opening one does not follow a
+/// letter or digit and is not followed by a space, the closing one the other way round.
 fn underline(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut rest = s;
-    while let Some(i) = rest.find("++") {
-        out.push_str(&rest[..i]);
-        let after = &rest[i + 2..];
-        match after.find("++") {
-            Some(j) if j > 0 => {
-                out.push_str("<u>");
-                out.push_str(&after[..j]);
-                out.push_str("</u>");
-                rest = &after[j + 2..];
-            }
-            _ => {
-                out.push_str("++");
-                rest = after;
-            }
-        }
+    let marks: Vec<usize> = s.as_bytes().windows(2).enumerate().filter(|(_, w)| *w == b"++").map(|(i, _)| i).collect();
+    if marks.len() < 2 {
+        return s.to_owned();
     }
-    out.push_str(rest);
+    let before = |i: usize| s[..i].chars().next_back();
+    let after = |i: usize| s[i + 2..].chars().next();
+    let opens =
+        |i: usize| !before(i).is_some_and(char::is_alphanumeric) && after(i).is_some_and(|c| !c.is_whitespace());
+    // Found once, so that many openers without a closer do not each search the rest of the text.
+    let closers: Vec<usize> = marks
+        .iter()
+        .copied()
+        .filter(|&i| before(i).is_some_and(|c| !c.is_whitespace()) && !after(i).is_some_and(char::is_alphanumeric))
+        .collect();
+    let mut out = String::with_capacity(s.len());
+    let mut copied = 0;
+    let mut next = 0;
+    for &i in &marks {
+        if i < copied || !opens(i) {
+            continue;
+        }
+        // At least one byte between the two markers.
+        while closers.get(next).is_some_and(|&j| j < i + 3) {
+            next += 1;
+        }
+        let Some(&j) = closers.get(next) else { break };
+        out.push_str(&s[copied..i]);
+        out.push_str("<u>");
+        out.push_str(&s[i + 2..j]);
+        out.push_str("</u>");
+        copied = j + 2;
+    }
+    out.push_str(&s[copied..]);
     out
 }
 

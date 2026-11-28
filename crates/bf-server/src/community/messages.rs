@@ -148,9 +148,40 @@ pub(crate) fn check_can_send(v: &Viewer) -> Result<(), AppError> {
     Ok(())
 }
 
+/// The most people one group's inbox brings into a conversation, whoever writes to it: the
+/// largest `pm_max_participants` a site can set.
+const MAX_GROUP_INBOX: usize = 500;
+
+/// Who a message goes to.
+struct Recipients {
+    ids: Vec<i64>,
+    /// How many of `ids` are there only as the staff inbox; they do not count toward the limits
+    /// on people.
+    staff_inbox: usize,
+}
+
+impl Recipients {
+    /// The people the sender chose.
+    fn counted(&self) -> i64 {
+        (self.ids.len() - self.staff_inbox) as i64
+    }
+}
+
+/// Splits what the group names stand for into who counts as chosen and who is there only as the
+/// staff inbox (not named in any other way), without the sender.
+fn split_inbox(mut chosen: Vec<i64>, mut inbox: Vec<i64>, sender: i64) -> (Vec<i64>, Vec<i64>) {
+    chosen.sort_unstable();
+    chosen.dedup();
+    chosen.retain(|i| *i != sender);
+    inbox.sort_unstable();
+    inbox.dedup();
+    inbox.retain(|i| *i != sender && chosen.binary_search(i).is_err());
+    (chosen, inbox)
+}
+
 /// Turns names into people who can be messaged. The same answer covers unknown names and people
 /// ignoring the sender, so this cannot be used to find out who ignores you.
-async fn recipients(state: &AppState, sender: i64, names: &str) -> Result<Vec<i64>, AppError> {
+async fn recipients(state: &AppState, sender: i64, names: &str) -> Result<Recipients, AppError> {
     let pool = state.db()?;
     let (groups, lower): (Vec<String>, Vec<String>) =
         names.split(',').map(|n| n.trim().to_lowercase()).filter(|n| !n.is_empty()).partition(|n| n.starts_with('@'));
@@ -179,32 +210,41 @@ async fn recipients(state: &AppState, sender: i64, names: &str) -> Result<Vec<i6
         ids.push(id);
     }
     // `@group` is a shared inbox: its members all join; `@staff` is the moderators' inbox.
-    let cap = state.settings().int("pm_max_participants");
+    let mut staff = Vec::new();
     for g in &groups {
-        let members = bf_db::community::groups::group_members(pool, &g[1..], cap).await.db()?;
+        // The whole group: it is the limits on the conversation that refuse a large one, never a
+        // cut that leaves some of it out without a word.
+        let members = bf_db::community::groups::group_members(pool, &g[1..], i64::MAX).await.db()?;
         if members.is_empty() {
             return Err(refused());
+        }
+        if g == "@staff" {
+            staff.extend(members);
+            continue;
         }
         // Anyone can reach staff. A group's inbox is for its own members and administrators,
         // or a single message could reach every member of a large group.
         let admin = bf_db::accounts::users::user_by_id(pool, sender.into()).await.db()?.is_some_and(|u| u.is_admin);
-        // Everyone in the group counts here, not just those within the participant cap.
-        let is_member = bf_db::community::groups::group_members(pool, &g[1..], i64::MAX).await.db()?.contains(&sender);
-        if g != "@staff" && !admin && !is_member {
+        if !admin && !members.contains(&sender) {
             return Err(refused());
+        }
+        if members.len() > MAX_GROUP_INBOX {
+            return Err(AppError::Validation("That is too many people for one conversation.".into()));
         }
         ids.extend(members);
     }
-    ids.sort_unstable();
-    ids.dedup();
-    ids.retain(|i| *i != sender);
-    // "Anyone can reach staff": one moderator's ignore list only drops that moderator.
-    if groups.iter().any(|g| g == "@staff") {
-        let ignoring = messages::ignoring(pool, sender, &ids).await.db()?;
-        ids.retain(|i| !ignoring.contains(i));
-    }
+    let (mut ids, mut staff) = split_inbox(ids, staff, sender);
     check_recipients(state, sender, &ids).await?;
-    Ok(ids)
+    // "Anyone can reach staff": one moderator's ignore list, or choice of who may message them,
+    // only drops that moderator.
+    if !staff.is_empty() {
+        let ignoring = messages::ignoring(pool, sender, &staff).await.db()?;
+        let restricting = messages::restricting(pool, sender, &staff).await.db()?;
+        staff.retain(|i| !ignoring.contains(i) && !restricting.contains(i));
+    }
+    let staff_inbox = staff.len();
+    ids.append(&mut staff);
+    Ok(Recipients { ids, staff_inbox })
 }
 
 /// The recipients' side of a message from `sender`: refused when one of `to` takes messages from
@@ -315,13 +355,14 @@ async fn start(State(state): State<AppState>, v: Viewer, Form(f): Form<StartForm
     if !user.is_admin && limits.used >= limits.per_hour {
         return Err(AppError::Validation("You have started too many conversations. Try again later.".into()));
     }
-    let to = recipients(&state, user.id.get(), &f.to).await?;
-    if to.is_empty() {
+    let found = recipients(&state, user.id.get(), &f.to).await?;
+    if found.ids.is_empty() {
         return Err(AppError::Validation("Name at least one other member.".into()));
     }
-    if !user.is_admin && to.len() as i64 + 1 > limits.max_people {
+    if !user.is_admin && found.counted() + 1 > limits.max_people {
         return Err(AppError::Validation("That is too many people for one conversation.".into()));
     }
+    let to = found.ids;
     let subject = crate::moderation::gate::words(&state, &v, subject).await?;
     let (body, _) = crate::moderation::gate::check_post(&state, &v, &f.body).await?;
     if subject.held || body.held {
@@ -332,6 +373,44 @@ async fn start(State(state): State<AppState>, v: Viewer, Form(f): Form<StartForm
     let cap = (!user.is_admin).then_some(limits.per_hour);
     let id = deliver_new_capped(&state, (user.id.get(), &user.username), &subject.text, &body.text, &to, cap).await?;
     Ok(Redirect::to(&format!("/messages/{id}")).into_response())
+}
+
+/// A private note to one member sent from elsewhere on the site (the "message the author"
+/// report reason). What the member wrote goes through everything [`start`] puts a new
+/// conversation through; `subject` and `link` are the site's own words and address, added as
+/// they are. True when it waits for a moderator instead of being sent.
+pub(crate) async fn send_note(
+    state: &AppState,
+    v: &Viewer,
+    to: i64,
+    subject: &str,
+    note: &str,
+    link: &str,
+) -> Result<bool, AppError> {
+    let user = v.require_user()?;
+    check_can_send(v)?;
+    check_body(note)?;
+    let pool = state.db()?;
+    let name = bf_db::accounts::users::user_by_id(pool, to.into()).await.db()?.ok_or(AppError::NotFound)?.username;
+    let limits = check_sender(state, v, &name).await?;
+    if !user.is_admin && limits.used >= limits.per_hour {
+        return Err(AppError::Validation("You have started too many conversations. Try again later.".into()));
+    }
+    check_recipients(state, user.id.get(), &[to]).await?;
+    if !user.is_admin && limits.max_people < 2 {
+        return Err(AppError::Validation("That is too many people for one conversation.".into()));
+    }
+    let (note, _) = crate::moderation::gate::check_post(state, v, note).await?;
+    let body = format!("{}\n\n{link}", note.text);
+    let subject: String = subject.chars().take(MAX_SUBJECT).collect();
+    if note.held {
+        let payload = json!({ "subject": subject, "body": body, "to": [to] });
+        crate::moderation::held::hold(state, user.id.get(), "conversation", None, payload).await?;
+        return Ok(true);
+    }
+    let cap = (!user.is_admin).then_some(limits.per_hour);
+    deliver_new_capped(state, (user.id.get(), &user.username), &subject, &body, &[to], cap).await?;
+    Ok(false)
 }
 
 /// Starts a conversation and tells its people. Also used when a held one is approved.
@@ -403,7 +482,8 @@ async fn conversation(State(state): State<AppState>, v: Viewer, Path(id): Path<i
         messages: messages
             .into_iter()
             .map(|m| MessageView {
-                author: m.author.unwrap_or_else(|| "deleted member".into()),
+                // The stand-in `user_link` shows in the reader's language, without a link.
+                author: m.author.unwrap_or_else(|| "deleted".into()),
                 when: ago(m.created_at),
                 cooked: m.cooked,
                 new: m.id > head.last_read_id,
@@ -464,8 +544,15 @@ pub(crate) async fn deliver_reply(state: &AppState, id: i64, from: (i64, &str), 
     messages::reply(pool, id, from.0, body, &cooked.html).await.db()?;
     // Anyone with the conversation open sees the reply without reloading.
     state.hub.publish(&format!("conversation:{id}"), "message", json!({ "by": from.1 }));
-    let others: Vec<i64> =
-        messages::participants(pool, id).await.db()?.into_iter().map(|p| p.user_id).filter(|u| *u != from.0).collect();
+    // The reply is saved, so from here nothing fails it: a caller told it failed would send it
+    // again (a mail left unread, a held reply approved a second time).
+    let others: Vec<i64> = match messages::participants(pool, id).await {
+        Ok(people) => people.into_iter().map(|p| p.user_id).filter(|u| *u != from.0).collect(),
+        Err(e) => {
+            tracing::warn!(conversation = id, error = %e, "the others were not told of a reply");
+            Vec::new()
+        }
+    };
     tell(state, from, id, &head.subject, &others).await;
     crate::federation::extended::outbound_dm(state, id, from.0).await;
     crate::platform::webhooks::fire(
@@ -504,19 +591,21 @@ async fn add(
     let user = v.require_user()?;
     // The same standing and limits as starting a conversation with these people.
     let limits = check_sender(&state, &v, &f.username).await?;
-    let to = recipients(&state, user.id.get(), &f.username).await?;
+    let found = recipients(&state, user.id.get(), &f.username).await?;
+    let chosen = found.counted();
     let pool = state.db()?;
     let count = messages::participants(pool, id).await.db()?.len();
-    if !user.is_admin && (count + to.len()) as i64 > limits.max_people {
+    if !user.is_admin && chosen > 0 && count as i64 + chosen > limits.max_people {
         return Err(AppError::Validation("That is too many people for one conversation.".into()));
     }
-    if !user.is_admin && limits.used + to.len() as i64 > limits.per_hour {
+    if !user.is_admin && chosen > 0 && limits.used + chosen > limits.per_hour {
         return Err(AppError::Validation("You have added too many people to conversations. Try again later.".into()));
     }
+    let to = found.ids;
     for person in &to {
         messages::add_participant(pool, id, *person).await.db()?;
     }
-    added_last_hour(user.id.get(), to.len());
+    added_last_hour(user.id.get(), usize::try_from(chosen).unwrap_or_default());
     tell(&state, (user.id.get(), &user.username), id, &head.subject, &to).await;
     Ok(Redirect::to(&format!("/messages/{id}")).into_response())
 }
@@ -715,4 +804,18 @@ async fn resolve_reported(
         return Err(AppError::NotFound);
     }
     Ok(Redirect::to("/review/messages").into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_people_there_as_the_staff_inbox_are_outside_the_limits() {
+        // 1 writes to 2, 3 and @staff, which holds 1, 3, 4 and 5.
+        let (chosen, inbox) = split_inbox(vec![3, 2, 3, 1], vec![5, 1, 3, 4, 4], 1);
+        assert_eq!((chosen, inbox), (vec![2, 3], vec![4, 5]));
+        let to = Recipients { ids: vec![2, 3, 4, 5], staff_inbox: 2 };
+        assert_eq!(to.counted(), 2);
+    }
 }

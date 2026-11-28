@@ -124,7 +124,8 @@ BEGIN
     END IF;
     -- Credentials stay out of reach of ad-hoc queries.
     FOREACH t IN ARRAY ARRAY['sessions', 'backup_codes', 'api_keys', 'user_identities', 'passkeys',
-                             'email_tokens', 'pending_logins', 'sso_nonces', 'server_keys'] LOOP
+                             'email_tokens', 'pending_logins', 'sso_nonces', 'server_keys',
+                             'newsletter_removals'] LOOP
         IF to_regclass('public.' || t) IS NOT NULL THEN
             EXECUTE format('REVOKE SELECT ON public.%I FROM forum_readonly', t);
         END IF;

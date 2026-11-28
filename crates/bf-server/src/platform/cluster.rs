@@ -1,5 +1,5 @@
 //! Several nodes behind one load balancer (`BF_CLUSTER=1`): realtime messages, microcache
-//! clears and announcement reloads cross over Postgres `LISTEN/NOTIFY`. With one node
+//! clears and announcement and plugin reloads cross over Postgres `LISTEN/NOTIFY`. With one node
 //! nothing here runs: no extra connection, no extra query.
 
 use crate::state::AppState;
@@ -61,10 +61,12 @@ pub fn spawn(state: &AppState) {
 
     let state = state.clone();
     tokio::spawn(async move {
+        let mut again = false;
         loop {
-            if let Err(e) = listen(&pool, &state, &node).await {
+            if let Err(e) = listen(&pool, &state, &node, again).await {
                 tracing::warn!(error = %e, "cluster listener stopped; retrying");
             }
+            again = true;
             tokio::time::sleep(bf_core::scaled(Duration::from_secs(5))).await;
         }
     });
@@ -72,20 +74,46 @@ pub fn spawn(state: &AppState) {
 
 static ANNOUNCE: std::sync::OnceLock<(mpsc::UnboundedSender<String>, String)> = std::sync::OnceLock::new();
 
-/// Tells the other nodes that `kind` changed (`announcements`); a no-op on a single node.
+/// Tells the other nodes that `kind` changed (`announcements`, `forum`, `push_key`, `plugins`); a
+/// no-op on a single node.
 pub fn notify(kind: &str) {
     if let Some((tx, node)) = ANNOUNCE.get() {
         let _ = tx.send(json!({ "node": node, "kind": kind }).to_string());
     }
 }
 
-async fn listen(pool: &sqlx::PgPool, state: &AppState, node: &str) -> Result<(), sqlx::Error> {
+/// A plugin was installed, switched, configured or removed on another node.
+async fn reload_plugins(state: &AppState) {
+    if let Err(e) = crate::platform::plugins::reload(state).await {
+        tracing::warn!(error = ?e, "plugins not reloaded");
+    }
+}
+
+async fn listen(pool: &sqlx::PgPool, state: &AppState, node: &str, again: bool) -> Result<(), sqlx::Error> {
     let mut l = sqlx::postgres::PgListener::connect_with(pool).await?;
     l.listen(CHANNEL).await?;
-    // Whatever happened while this listener was down: viewers reload, pages are rebuilt.
+    // A change announced while the listener was down must not leave a removed plugin running.
+    // At start-up the plugins are loaded anyway.
+    if again {
+        reload_plugins(state).await;
+    }
+    // Whatever happened while this listener was down: viewers reload, pages are rebuilt, and the
+    // forum tree (permissions, watched words) is read again.
+    state.forum.invalidate_local();
     state.microcache.clear_local();
     loop {
-        let n = l.recv().await?;
+        // Not `recv`, which reconnects without a word. `None` is a lost connection, made again:
+        // whatever was announced in between is gone, so everything it can tell of is read again.
+        let Some(n) = l.try_recv().await? else {
+            reload_plugins(state).await;
+            state.forum.invalidate_local();
+            state.microcache.clear_local();
+            state.reload_push_key().await;
+            if let Err(e) = crate::admin::announcements::load_announcements_local(state).await {
+                tracing::warn!(error = ?e, "announcements not reloaded");
+            }
+            continue;
+        };
         let Ok(v) = serde_json::from_str::<Value>(n.payload()) else { continue };
         if v["node"].as_str() == Some(node) {
             continue;
@@ -97,6 +125,14 @@ async fn listen(pool: &sqlx::PgPool, state: &AppState, node: &str) -> Result<(),
                 }
             }
             Some("microcache") => state.microcache.clear_local(),
+            // Not `invalidate`, which would send it round again. A page built from the old tree
+            // may already be in the microcache, so that goes too.
+            Some("forum") => {
+                state.forum.invalidate_local();
+                state.microcache.clear_local();
+            }
+            Some("push_key") => state.reload_push_key().await,
+            Some("plugins") => reload_plugins(state).await,
             Some("announcements") => {
                 if let Err(e) = crate::admin::announcements::load_announcements_local(state).await {
                     tracing::warn!(error = ?e, "announcements not reloaded");
@@ -104,5 +140,23 @@ async fn listen(pool: &sqlx::PgPool, state: &AppState, node: &str) -> Result<(),
             }
             _ => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_dropped_forum_tree_is_announced_once() {
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        ANNOUNCE.get_or_init(|| (tx, "this-node".into()));
+        let cache = crate::forum::tree::ForumCache::default();
+        cache.invalidate();
+        let sent: Value = serde_json::from_str(&rx.try_recv().expect("the other nodes are told")).expect("JSON");
+        assert_eq!((sent["node"].as_str(), sent["kind"].as_str()), (Some("this-node"), Some("forum")));
+        // What a node does on hearing it must not send it round again.
+        cache.invalidate_local();
+        assert!(rx.try_recv().is_err());
     }
 }

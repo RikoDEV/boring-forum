@@ -132,7 +132,8 @@ async fn banner(
         return Err(AppError::Forbidden);
     }
     let guest = Actor { groups: vec![1.into()], ..Default::default() };
-    if !tree.perms(&guest, t.node_id).has(Perms::READ) {
+    // Moderators also open topics that are held (a scheduled one too) or deleted; guests do not.
+    if t.state != "visible" || !tree.perms(&guest, t.node_id).has(Perms::READ) {
         return Err(AppError::Validation("Only a public topic can be a banner.".into()));
     }
     let url = topic_path(t.id, &t.slug);

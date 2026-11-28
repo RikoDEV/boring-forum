@@ -8,6 +8,7 @@
 
 use crate::state::AppState;
 use base64::Engine;
+use sqlx::Connection as _;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
@@ -68,27 +69,57 @@ pub fn spawn(state: AppState) {
                 tokio::time::sleep(s.every).await;
                 continue;
             }
-            match poll(&state, &s).await {
-                Ok(0) => {}
-                Ok(n) => tracing::info!(mails = n, "email-in: mails handled"),
-                Err(e) => tracing::warn!(error = %e, "email-in: poll failed"),
+            // With several nodes on one mailbox, one of them polls at a time.
+            match claim(&state).await {
+                Ok(Some(lock)) => {
+                    match poll(&state, &s).await {
+                        Ok(0) => {}
+                        Ok(n) => tracing::info!(mails = n, "email-in: mails handled"),
+                        Err(e) => tracing::warn!(error = %e, "email-in: poll failed"),
+                    }
+                    let _ = lock.close().await;
+                }
+                Ok(None) => {}
+                Err(e) => tracing::warn!(error = %e, "email-in: the mailbox could not be claimed"),
             }
             tokio::time::sleep(s.every).await;
         }
     });
 }
 
-type Stream = tokio_rustls::client::TlsStream<tokio::net::TcpStream>;
+/// Advisory-lock key of the mailbox poll (shared by every node on the database).
+const POLL_LOCK: i64 = 0x0062_665f_696d_6170;
 
-struct Imap {
-    io: BufReader<Stream>,
-    n: u32,
+/// Takes the mailbox for one poll, so that two nodes never both find a mail unread and post it
+/// twice. `None` while another node has it. The lock lives with a connection taken out of the
+/// pool for good: however the poll ends, closing or dropping it lets go.
+async fn claim(state: &AppState) -> Result<Option<sqlx::PgConnection>, sqlx::Error> {
+    let Some(pool) = &state.pool else { return Ok(None) };
+    let mut conn = pool.acquire().await?;
+    let got: bool = sqlx::query_scalar("SELECT pg_try_advisory_lock($1)").bind(POLL_LOCK).fetch_one(&mut *conn).await?;
+    Ok(got.then(|| conn.detach()))
 }
 
-impl Imap {
+type Stream = tokio_rustls::client::TlsStream<tokio::net::TcpStream>;
+
+/// How long one command and its answer may take. A connection that was silently dropped answers
+/// never, and without a limit no mail would be read again until a restart.
+const PATIENCE: Duration = Duration::from_secs(120);
+
+struct Imap<S = Stream> {
+    io: BufReader<S>,
+    n: u32,
+    patience: Duration,
+}
+
+impl<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin> Imap<S> {
     /// Sends one command and reads up to its tagged answer: the lines (without literals) and
     /// the literals, in order.
     async fn run(&mut self, command: &str) -> Result<(Vec<String>, Vec<Vec<u8>>), String> {
+        within(self.patience, self.exchange(command)).await?
+    }
+
+    async fn exchange(&mut self, command: &str) -> Result<(Vec<String>, Vec<Vec<u8>>), String> {
         self.n += 1;
         let tag = format!("a{}", self.n);
         self.io.get_mut().write_all(format!("{tag} {command}\r\n").as_bytes()).await.map_err(|e| e.to_string())?;
@@ -120,6 +151,11 @@ impl Imap {
     }
 }
 
+/// What the mail server is asked to do, given up on after `patience`.
+async fn within<T>(patience: Duration, work: impl Future<Output = T>) -> Result<T, String> {
+    tokio::time::timeout(patience, work).await.map_err(|_| "the mail server stopped answering".to_owned())
+}
+
 fn quoted(s: &str) -> String {
     format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
 }
@@ -138,10 +174,12 @@ async fn poll(state: &AppState, s: &Settings) -> Result<usize, String> {
         .map_err(|_| "connect timed out".to_owned())?
         .map_err(|e| e.to_string())?;
     let name = ServerName::try_from(s.host.clone()).map_err(|e| e.to_string())?;
-    let tls = TlsConnector::from(Arc::new(config)).connect(name, tcp).await.map_err(|e| e.to_string())?;
-    let mut imap = Imap { io: BufReader::new(tls), n: 0 };
+    let tls = within(Duration::from_secs(20), TlsConnector::from(Arc::new(config)).connect(name, tcp))
+        .await?
+        .map_err(|e| e.to_string())?;
+    let mut imap = Imap { io: BufReader::new(tls), n: 0, patience: PATIENCE };
     let mut greeting = String::new();
-    imap.io.read_line(&mut greeting).await.map_err(|e| e.to_string())?;
+    within(Duration::from_secs(20), imap.io.read_line(&mut greeting)).await?.map_err(|e| e.to_string())?;
     imap.run(&format!("LOGIN {} {}", quoted(&s.user), quoted(&s.password))).await?;
     imap.run("SELECT INBOX").await?;
     let (found, _) = imap.run("SEARCH UNSEEN").await?;
@@ -149,35 +187,52 @@ async fn poll(state: &AppState, s: &Settings) -> Result<usize, String> {
         .iter()
         .filter_map(|l| l.strip_prefix("* SEARCH"))
         .flat_map(|l| l.split_whitespace().filter_map(|n| n.parse().ok()).collect::<Vec<u32>>())
-        .take(20)
+        // More than are handled at once, so that mail which keeps failing does not hold up the rest.
+        .take(100)
         .collect();
     let mut handled = 0;
     for id in ids {
+        if handled == 20 {
+            break;
+        }
         // The size first: a mail too large to read must be answered and passed over. Failing on it
         // would leave it unread, first in line at every later poll, and nothing after it handled.
         let (sizes, _) = imap.run(&format!("FETCH {id} RFC822.SIZE")).await?;
-        if size_of(&sizes).is_some_and(|n| n > MAX_MAIL) {
+        let done = if size_of(&sizes).is_some_and(|n| n > MAX_MAIL) {
             let (_, literals) = imap.run(&format!("FETCH {id} BODY.PEEK[HEADER]")).await?;
-            if let Some(mail) = literals.first().map(|h| parse(h)).filter(|m| !m.automatic) {
-                crate::forum::topic_tools::refuse_inbound(state, &mail.addresses, &mail.subject).await;
+            match literals.first().map(|h| parse(h)).filter(|m| !m.automatic) {
+                Some(mail) => crate::forum::topic_tools::refuse_inbound(state, &mail.addresses, &mail.subject).await,
+                None => Ok(()),
             }
-            imap.run(&format!("STORE {id} +FLAGS (\\Seen)")).await?;
-            handled += 1;
+        } else {
+            // PEEK leaves it unread until it has been handled; a failure is then retried next time.
+            let (_, literals) = imap.run(&format!("FETCH {id} BODY.PEEK[]")).await?;
+            match literals.first().map(|raw| parse(raw)).filter(|m| !m.automatic) {
+                Some(mail) => {
+                    let files: Vec<(String, Vec<u8>)> =
+                        mail.attachments.into_iter().map(|a| (a.filename, a.bytes)).collect();
+                    crate::forum::topic_tools::process_inbound(
+                        state,
+                        &mail.addresses,
+                        &mail.subject,
+                        &mail.text,
+                        &mail.html,
+                        &files,
+                    )
+                    .await
+                }
+                None => Ok(()),
+            }
+        };
+        if let Err(e) = done {
+            tracing::warn!(error = ?e, "email-in: a mail could not be handled; it stays unread");
+            // With the database away every other mail would fail the same way.
+            if let Some(pool) = &state.pool
+                && bf_db::ping(pool).await.is_err()
+            {
+                break;
+            }
             continue;
-        }
-        // PEEK leaves it unread until it has been handled; a failure is then retried next time.
-        let (_, literals) = imap.run(&format!("FETCH {id} BODY.PEEK[]")).await?;
-        if let Some(mail) = literals.first().map(|raw| parse(raw)).filter(|m| !m.automatic) {
-            let files: Vec<(String, Vec<u8>)> = mail.attachments.into_iter().map(|a| (a.filename, a.bytes)).collect();
-            crate::forum::topic_tools::process_inbound(
-                state,
-                &mail.addresses,
-                &mail.subject,
-                &mail.text,
-                &mail.html,
-                &files,
-            )
-            .await;
         }
         imap.run(&format!("STORE {id} +FLAGS (\\Seen)")).await?;
         handled += 1;
@@ -237,7 +292,8 @@ fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
 
 /// Splits a message into header lines (unfolded, names in lower case) and body.
 fn split(raw: &[u8]) -> (Vec<(String, String)>, &[u8]) {
-    let pos = find(raw, b"\r\n\r\n").map(|p| (p, 4)).or_else(|| find(raw, b"\n\n").map(|p| (p, 2)));
+    // Whichever blank line comes first: a body of any bytes may hold the other kind further down.
+    let pos = [find(raw, b"\r\n\r\n").map(|p| (p, 4)), find(raw, b"\n\n").map(|p| (p, 2))].into_iter().flatten().min();
     let (head, body) = match pos {
         Some((p, n)) => (&raw[..p], &raw[p + n..]),
         None => (raw, &raw[raw.len()..]),
@@ -364,20 +420,37 @@ fn addresses(v: &str) -> Vec<String> {
         .collect()
 }
 
+/// The parts between a multipart body's boundaries, byte for byte: each part names its own
+/// character set, and a file may hold any byte at all.
+fn parts<'a>(body: &'a [u8], marker: &[u8]) -> Vec<&'a [u8]> {
+    let line_break = |p: &'a [u8]| p.strip_suffix(b"\r\n").or_else(|| p.strip_suffix(b"\n")).unwrap_or(p);
+    let mut out = Vec::new();
+    let Some(first) = find(body, marker) else { return out };
+    let mut rest = &body[first + marker.len()..];
+    while !rest.starts_with(b"--") {
+        let end = find(rest, marker);
+        let part = &rest[..end.unwrap_or(rest.len())];
+        // The rest of the boundary's own line.
+        let part = part.strip_prefix(b"\r\n").or_else(|| part.strip_prefix(b"\n")).unwrap_or(part);
+        let Some(end) = end else {
+            out.push(part);
+            break;
+        };
+        // The line break before a boundary belongs to the boundary, not to the part.
+        out.push(line_break(part));
+        rest = &rest[end + marker.len()..];
+    }
+    out
+}
+
 fn walk(headers: &[(String, String)], body: &[u8], out: &mut Parsed, depth: u8) {
     let ct = header(headers, "content-type").unwrap_or("text/plain");
     let kind = ct.split(';').next().unwrap_or("").trim().to_ascii_lowercase();
     let cte = header(headers, "content-transfer-encoding").unwrap_or("7bit");
     if kind.starts_with("multipart/") && depth < 5 {
         let Some(boundary) = param(ct, "boundary") else { return };
-        let marker = format!("--{boundary}");
-        let text = String::from_utf8_lossy(body);
-        for part in text.split(&marker).skip(1) {
-            if part.starts_with("--") {
-                break;
-            }
-            let part = part.strip_prefix("\r\n").or_else(|| part.strip_prefix('\n')).unwrap_or(part);
-            let (h, b) = split(part.as_bytes());
+        for part in parts(body, format!("--{boundary}").as_bytes()) {
+            let (h, b) = split(part);
             walk(&h, b, out, depth + 1);
         }
         return;
@@ -461,6 +534,26 @@ mod tests {
         }
         // Windows-1252's quotation marks and dash are not Latin-1.
         assert_eq!(to_string(&[0x93, b'a', 0x94, 0x96], "windows-1252"), "“a”–");
+    }
+
+    #[test]
+    fn multipart_parts_keep_their_bytes() {
+        // "zażółć" in ISO-8859-2, sent as 8bit, and a file with bytes that are no text at all.
+        let mut raw = b"To: reply+k@x.example\r\nContent-Type: multipart/mixed; boundary=B\r\n\r\n--B\r\nContent-Type: text/plain; charset=iso-8859-2\r\nContent-Transfer-Encoding: 8bit\r\n\r\nza\xbf\xf3\xb3\xe6\r\n--B\r\nContent-Type: application/octet-stream\r\nContent-Disposition: attachment; filename=a.bin\r\nContent-Transfer-Encoding: binary\r\n\r\n".to_vec();
+        let file = b"\x00\xff\xfe\r\n\n\x80\r\n";
+        raw.extend_from_slice(file);
+        raw.extend_from_slice(b"\r\n--B--\r\n");
+        let p = parse(&raw);
+        assert_eq!(p.text, "zażółć");
+        assert_eq!(p.attachments, [Attachment { filename: "a.bin".into(), bytes: file.to_vec() }]);
+    }
+
+    #[tokio::test]
+    async fn a_silent_mail_server_is_given_up_on() {
+        // The other end stays open and never answers.
+        let (ours, _theirs) = tokio::io::duplex(1024);
+        let mut imap = Imap { io: BufReader::new(ours), n: 0, patience: Duration::from_millis(20) };
+        assert_eq!(imap.run("NOOP").await, Err("the mail server stopped answering".to_owned()));
     }
 
     #[test]

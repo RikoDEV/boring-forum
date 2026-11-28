@@ -71,10 +71,10 @@ impl Field {
     pub fn normalise(&mut self) -> Result<(), String> {
         self.label = self.label.trim().to_owned();
         if self.label.is_empty() || self.label.chars().count() > 80 {
-            return Err("Give the field a label of up to 80 characters.".into());
+            return Err(bf_core::i18n::en("Give the field a label of up to 80 characters.").into());
         }
         if !KINDS.contains(&self.kind.as_str()) {
-            return Err("Choose a type: short text, long text, link or choice.".into());
+            return Err(bf_core::i18n::en("Choose a type: short text, long text, link or choice.").into());
         }
         self.icon = self.icon.take().map(|i| i.trim().to_owned()).filter(|i| !i.is_empty());
         if self.icon.as_deref().is_some_and(|i| {
@@ -108,10 +108,10 @@ impl Field {
                 }
             }
             if prefixes.len() > 10 {
-                return Err("Up to 10 allowed link starts.".into());
+                return Err(bf_core::i18n::en("Up to 10 allowed link starts.").into());
             }
             if self.url_shorthand && prefixes.is_empty() {
-                return Err("Short entries need an allowed link start to add them to.".into());
+                return Err(bf_core::i18n::en("Short entries need an allowed link start to add them to.").into());
             }
             self.url_prefixes = prefixes;
         } else {

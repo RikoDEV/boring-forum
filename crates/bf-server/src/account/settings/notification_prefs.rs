@@ -59,7 +59,7 @@ pub(crate) async fn prefs_view(
                 saved.iter().find(|(sk, _)| sk == k.key).map_or(notifications::default_channels(k.key), |(_, c)| *c);
             (
                 k.key.to_owned(),
-                k.label.to_owned(),
+                crate::http::i18n::tr(k.label),
                 ch & preferences::APP != 0,
                 ch & preferences::EMAIL != 0,
                 ch & preferences::PUSH != 0,

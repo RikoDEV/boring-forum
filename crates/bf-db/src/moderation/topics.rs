@@ -623,7 +623,7 @@ pub async fn delete_post_note(pool: &PgPool, post: i64, note: i64, actor: i64) -
     Ok(gone)
 }
 
-pub async fn add_note(pool: &PgPool, user_id: i64, author: i64, body: &str) -> Result<(), Error> {
+pub async fn add_note(pool: &PgPool, user_id: i64, author: Option<i64>, body: &str) -> Result<(), Error> {
     sqlx::query("INSERT INTO user_notes (user_id, author_id, body) VALUES ($1, $2, $3)")
         .bind(user_id)
         .bind(author)
@@ -674,10 +674,17 @@ pub async fn delete_spammer(pool: &PgPool, user_id: i64, actor: Option<i64>) -> 
     for n in nodes {
         recount_node(&mut tx, n).await?;
     }
-    sqlx::query("UPDATE users SET suspended_until = 'infinity', post_count = 0 WHERE id = $1")
-        .bind(user_id)
-        .execute(&mut *tx)
-        .await?;
+    // An administrator's clean-up (or the operator token's) is only theirs to lift.
+    let by_admin = crate::admin::members::acts_as_administrator(&mut *tx, actor).await?;
+    sqlx::query(
+        "UPDATE users SET suspended_until = 'infinity', post_count = 0,
+           admin_suspended_until = CASE WHEN $2 THEN 'infinity' ELSE admin_suspended_until END
+         WHERE id = $1",
+    )
+    .bind(user_id)
+    .bind(by_admin)
+    .execute(&mut *tx)
+    .await?;
     sqlx::query("DELETE FROM sessions WHERE user_id = $1").bind(user_id).execute(&mut *tx).await?;
     audit(
         &mut tx,

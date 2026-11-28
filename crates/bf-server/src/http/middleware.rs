@@ -330,6 +330,12 @@ pub async fn error_logger(State(state): State<AppState>, req: Request, next: Nex
     res
 }
 
+/// Whether a request can change something. An outside login's callback is a GET (and a HEAD runs
+/// the same handler), yet it can make an account and link a login to it.
+fn writes(method: &Method, path: &str) -> bool {
+    (method != Method::GET && method != Method::HEAD) || (path.starts_with("/auth/") && path.ends_with("/callback"))
+}
+
 /// Offline mode: everyone but administrators gets a 503 page. Signing in, assets and
 /// the admin API stay reachable so an admin can turn it off again.
 /// Banned IPs may read but not write.
@@ -345,7 +351,7 @@ pub async fn ip_ban_gate(State(state): State<AppState>, req: Request, next: Next
             return AppError::Forbidden.into_response();
         }
     }
-    if req.method() != Method::GET && req.method() != Method::HEAD {
+    if writes(req.method(), req.uri().path()) {
         let ip = req
             .extensions()
             .get::<axum::extract::ConnectInfo<std::net::SocketAddr>>()
@@ -427,8 +433,18 @@ pub async fn login_gate(State(state): State<AppState>, v: Viewer, req: Request, 
     if !read || v.user.is_some() || v.actor.is_admin || !state.settings().bool("login_required") {
         return next.run(req).await;
     }
-    let path = req.uri().path();
-    let open = [
+    if open_to_guests(req.uri().path()) {
+        return next.run(req).await;
+    }
+    if req.uri().path().starts_with("/api/") {
+        return AppError::Forbidden.into_response();
+    }
+    axum::response::Redirect::to("/login").into_response()
+}
+
+/// What a guest may still read while `login_required` is on.
+fn open_to_guests(path: &str) -> bool {
+    [
         "/assets/",
         "/login",
         "/register",
@@ -441,6 +457,8 @@ pub async fn login_gate(State(state): State<AppState>, v: Viewer, req: Request, 
         "/unsubscribe/",
         "/language/",
         "/api/v1/passkeys",
+        // The sign-up and legal notice forms fetch their self-hosted challenge here.
+        "/api/v1/captcha/",
         "/api/v1/admin",
         "/.well-known/",
     ]
@@ -456,14 +474,9 @@ pub async fn login_gate(State(state): State<AppState>, v: Viewer, req: Request, 
                 | "/ads.txt"
                 | "/manifest.webmanifest"
                 | "/sw.js"
-        );
-    if open {
-        return next.run(req).await;
-    }
-    if path.starts_with("/api/") {
-        return AppError::Forbidden.into_response();
-    }
-    axum::response::Redirect::to("/login").into_response()
+                // Mailchimp checks its webhook address with a GET; the handler checks the secret.
+                | "/newsletter/mailchimp"
+        )
 }
 
 /// Paths that answer machines, not browsers: their errors stay problem+json.
@@ -581,7 +594,7 @@ pub async fn offline_gate(State(state): State<AppState>, v: Viewer, req: Request
     let mut layout = bf_web::pages::Layout::new(&s, Some(&v.t().msg("Offline")));
     layout.t = v.t();
     layout.set_nav(&s, &bf_core::ids::raw(&v.actor.groups), v.actor.is_admin);
-    let page = bf_web::pages::ErrorPage { layout, status: 503, message: s.str("offline_message").to_owned() };
+    let page = bf_web::pages::ErrorPage { layout, status: 503, message: v.t().msg(s.str("offline_message")) };
     let mut res = (StatusCode::SERVICE_UNAVAILABLE, bf_web::pages::render(&page)).into_response();
     res.headers_mut().insert(axum::http::header::RETRY_AFTER, axum::http::HeaderValue::from_static("300"));
     res
@@ -631,8 +644,34 @@ pub(crate) fn forget_sessions_of(state: &AppState, user: i64) {
 
 #[cfg(test)]
 mod tests {
-    use super::request_is_secure;
+    use super::{open_to_guests, request_is_secure, writes};
+    use axum::http::Method;
     use bf_core::config::HttpsRedirect::{Always, Proxied};
+
+    #[test]
+    fn guests_can_get_the_sign_up_challenge_when_a_login_is_required() {
+        assert!(open_to_guests("/api/v1/captcha/altcha"));
+        assert!(open_to_guests("/register"));
+        assert!(!open_to_guests("/api/v1/topics"));
+        assert!(!open_to_guests("/api/v1/captchas"));
+    }
+
+    #[test]
+    fn outside_login_callbacks_count_as_writes() {
+        for path in ["/auth/google/callback", "/auth/sso/callback", "/auth/p/plugin/key/callback"] {
+            assert!(writes(&Method::GET, path), "{path}");
+            assert!(writes(&Method::HEAD, path), "{path}");
+        }
+        assert!(!writes(&Method::GET, "/auth/google"));
+        assert!(!writes(&Method::GET, "/t/callback"));
+        assert!(writes(&Method::POST, "/t/1/reply"));
+    }
+
+    #[test]
+    fn mailchimp_can_check_its_webhook_on_a_login_required_site() {
+        assert!(open_to_guests("/newsletter/mailchimp"));
+        assert!(!open_to_guests("/newsletter/mailchimp/x") && !open_to_guests("/latest"));
+    }
 
     #[test]
     fn direct_peer_cannot_claim_https() {

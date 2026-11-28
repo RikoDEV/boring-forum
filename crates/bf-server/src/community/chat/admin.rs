@@ -69,16 +69,9 @@ pub(super) async fn add_channel(
 ) -> Result<Response, AppError> {
     let who = admin(&state, &v, &headers, true)?;
     check_channel(&b)?;
-    let id = chat::create_channel(
-        state.db()?,
-        b.name.trim(),
-        b.description.trim(),
-        &b.access,
-        &b.group_ids,
-        who.unwrap_or(0),
-    )
-    .await
-    .map_err(bad_node)?;
+    let id = chat::create_channel(state.db()?, b.name.trim(), b.description.trim(), &b.access, &b.group_ids, who)
+        .await
+        .map_err(bad_node)?;
     if b.auto_join {
         chat::set_auto_join(state.db()?, id, true).await.db()?;
     }
@@ -144,7 +137,7 @@ pub(super) async fn decide_flag(
     Path(id): Path<i64>,
 ) -> Result<Response, AppError> {
     let who = admin(&state, &v, &headers, true)?;
-    if !chat::decide_flags(state.db()?, id, method == axum::http::Method::DELETE, who.unwrap_or(0)).await.db()? {
+    if !chat::decide_flags(state.db()?, id, method == axum::http::Method::DELETE, who).await.db()? {
         return Err(AppError::NotFound);
     }
     changed(&state, id).await?;

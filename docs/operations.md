@@ -74,7 +74,9 @@ now, download, restore and delete, and turn on automatic backups.
 | `backup_uploads` | on | Put the uploaded files in automatic backups |
 
 Archives are written to `BF_BACKUP_DIR` (`data/backups`; `/data/backups`, a volume, in the container
-image). The server checks every ten minutes (`BF_TICK_SECONDS`) whether a backup is due.
+image). The server checks every ten minutes (`BF_TICK_SECONDS`) whether a backup is due. A
+member's ZIP export of their own data (up to 512 MB) is also built in this folder, because the
+container's `/tmp` is much smaller; the file has no name while it is written.
 
 **Treat every archive as a secret.** It holds every password hash, email address and private
 message. Files are written readable by the server's user only. **Download** does not hand the file
@@ -227,6 +229,7 @@ for real. Passwords carry over for Discourse, IPS, MyBB, phpBB, Flarum, XenForo 
 
 A Discourse import also brings the site's own settings: the site name and description, the contact address, the language, whether sign-in is required or by invitation, the DiscourseConnect address and secret, the Google, GitHub and Discord client IDs and secrets, and the logo and icons (they are stored as the site's own pictures). They are set under Settings only where this site still has the default, so nothing you have already chosen is overwritten, and the summary says how many were set. A Google, GitHub or Discord client works here once you add this site's redirect (`/auth/google/callback`, `/auth/github/callback` or `/auth/discord/callback`) at that provider. The DiscourseConnect secret needs at least 32 characters here; a shorter one is saved but the login stays off until you lengthen it under Settings, Outside logins, on both sides.
 Discourse members also keep their outside logins: DiscourseConnect (SSO) and the Google, GitHub, Discord and Microsoft accounts they linked, so they sign in the same way here. Set up the same logins under Settings, Outside logins (the client IDs and secrets are not exported); a member whose login is not set up here can still use their password or a reset email. Other Discourse login providers (Facebook, Twitter, and so on) are not carried over.
+Old Discourse topic links (`/t/{slug}/{old id}`, with or without a post number) keep working: they are sent on to the imported topic. When the old id is also a topic id here, the link's slug must match the imported topic's title.
 IPS, phpBB and Discourse members keep their passwords, which are upgraded at their next sign-in. For phpBB, give the importer the phpBB folder (the one holding `files/` and `images/`) as `BF_IMPORT_FILES`: attachments and uploaded avatars are copied from it, and forums only staff can read are left out. For MyBB, `BF_IMPORT_FILES` is the MyBB folder (the one holding `uploads/`); its password hashes are checked and replaced at first sign-in, and forums guests and members cannot read forums are left out. `tools/importers/fixtures/` rebuilds phpBB and MyBB test installs to try the exports on.
 
 Imports cover members (with their trust level, and the days they visited and topics they read, which count toward the levels here) and their avatars, forums (in the source's order), topics (with how many times each was viewed), posts, tags, groups, polls, reactions, private messages between people and the files posts use. A file this site does not accept (its kind or size) is skipped and counted. Permissions are not imported: forums get the default permissions, so check private forums before opening the site. Imported members never become staff; promote the accounts that should be, in the admin panel or with `UPDATE users SET primary_group_id = 4 WHERE username_lower = '…'`.

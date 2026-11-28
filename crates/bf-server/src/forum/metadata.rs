@@ -29,31 +29,30 @@ fn jpeg(b: &[u8], strip_all: bool) -> Option<Vec<u8>> {
     out.extend_from_slice(&b[..2]);
     let mut i = 2;
     loop {
-        if i + 4 > b.len() || b[i] != 0xFF {
-            // Not a segment where one was expected: keep the rest as it is.
-            out.extend_from_slice(b.get(i..)?);
-            return Some(out);
-        }
-        let marker = b[i + 1];
+        // Stray bytes where a marker was expected are dropped, as decoders skip them. A file
+        // that ends before its end-of-image marker is refused.
+        i += b.get(i..)?.iter().position(|x| *x == 0xFF)?;
+        let marker = *b.get(i + 1)?;
         // Fill bytes before a marker: skip one and look again.
         if marker == 0xFF {
             out.push(0xFF);
             i += 1;
             continue;
         }
-        // End of image: whatever follows (a second picture with its own EXIF) is not kept.
-        if marker == 0xD9 {
-            out.extend_from_slice(&b[i..i + 2]);
-            return Some(out);
+        // A stuffed byte outside compressed data is stray too.
+        if marker == 0x00 {
+            i += 2;
+            continue;
         }
-        // Start of scan: compressed data follows, with no more metadata.
-        if marker == 0xDA {
-            out.extend_from_slice(&b[i..]);
+        // End of image: whatever follows (a second picture with its own EXIF, the video of a
+        // motion photo) is not kept.
+        if marker == 0xD9 {
+            out.extend_from_slice(&[0xFF, 0xD9]);
             return Some(out);
         }
         // Markers without a length.
         if (0xD0..=0xD7).contains(&marker) || marker == 0x01 {
-            out.extend_from_slice(&b[i..i + 2]);
+            out.extend_from_slice(&[0xFF, marker]);
             i += 2;
             continue;
         }
@@ -80,9 +79,32 @@ fn jpeg(b: &[u8], strip_all: bool) -> Option<Vec<u8>> {
             }
             // XMP (and extended XMP) in APP1, IPTC in APP13: dropped.
             0xE1 | 0xED => {}
+            // Start of scan: its compressed data is kept up to the next marker. Progressive
+            // images have more segments and scans after it, which are cleaned like the others.
+            0xDA => {
+                let next = scan_end(b, end)?;
+                out.extend_from_slice(seg);
+                out.extend_from_slice(&b[end..next]);
+                i = next;
+                continue;
+            }
             _ => out.extend_from_slice(seg),
         }
         i = end;
+    }
+}
+
+/// Where the compressed data starting at `from` ends: at the first marker that is neither a
+/// stuffed `FF 00`, a restart marker nor a fill byte. `None` when the file ends first.
+fn scan_end(b: &[u8], from: usize) -> Option<usize> {
+    let mut i = from;
+    loop {
+        i += b.get(i..)?.iter().position(|x| *x == 0xFF)?;
+        match *b.get(i + 1)? {
+            0x00 | 0xD0..=0xD7 => i += 2,
+            0xFF => i += 1,
+            _ => return Some(i),
+        }
     }
 }
 
@@ -213,6 +235,9 @@ fn webp(b: &[u8]) -> Option<Vec<u8>> {
     if b.len() < 12 || &b[..4] != b"RIFF" || &b[8..12] != b"WEBP" {
         return None;
     }
+    // The file ends where its RIFF header says: anything appended after it is not kept.
+    let declared = usize::try_from(u32::from_le_bytes([b[4], b[5], b[6], b[7]])).ok()?;
+    let b = &b[..declared.saturating_add(8).clamp(12, b.len())];
     let mut body = Vec::with_capacity(b.len());
     let mut i = 12;
     let mut vp8x_at = None;
@@ -344,6 +369,46 @@ mod tests {
         let mut trailer = vec![0xFF, 0xD8, 0xFF, 0xD9];
         trailer.extend_from_slice(&good);
         assert_eq!(scrub("image/jpeg", &trailer, false).unwrap(), [0xFF, 0xD8, 0xFF, 0xD9]);
+    }
+
+    #[test]
+    fn nothing_after_the_end_of_a_real_image_is_kept() {
+        let latitude: Vec<u8> = 52u32.to_be_bytes().iter().chain(1u32.to_be_bytes().iter()).copied().collect();
+        let has_latitude = |out: &[u8]| out.windows(8).any(|w| w == latitude.as_slice());
+        let good = jpeg_with(&tiff_with_gps());
+        let clean = scrub("image/jpeg", &good, false).unwrap();
+        // A motion photo's video, or a second picture with its own EXIF, after a real scan.
+        for tail in [b"....ftypmp42 location".to_vec(), good.clone()] {
+            let mut appended = good.clone();
+            appended.extend_from_slice(&tail);
+            assert_eq!(scrub("image/jpeg", &appended, false).unwrap(), clean);
+        }
+        // A stray byte before the EXIF segment does not let it through.
+        let mut stray = good[..2].to_vec();
+        stray.push(0x00);
+        stray.extend_from_slice(&good[2..]);
+        assert!(!has_latitude(&scrub("image/jpeg", &stray, false).unwrap()));
+        // Progressive: stuffed bytes and restart markers stay in the scan, and EXIF between two
+        // scans is cleaned like any other.
+        let first_scan: &[u8] = &[0xFF, 0xDA, 0, 2, 1, 0xFF, 0x00, 2, 0xFF, 0xD0, 3];
+        let exif_end = good.len() - 9;
+        let mut progressive = vec![0xFF, 0xD8];
+        progressive.extend_from_slice(first_scan);
+        progressive.extend_from_slice(&good[2..exif_end]);
+        progressive.extend_from_slice(&good[exif_end..]);
+        let out = scrub("image/jpeg", &progressive, false).unwrap();
+        assert!(!has_latitude(&out));
+        assert!(out[2..].starts_with(first_scan), "first scan changed");
+        assert!(out.ends_with(&[0xFF, 0xDA, 0, 2, 1, 2, 3, 0xFF, 0xD9]));
+        // Without an end-of-image marker there is no telling where the image stops.
+        assert!(scrub("image/jpeg", &good[..good.len() - 2], false).is_none());
+        // WebP ends where its header says.
+        let mut riff = b"RIFF".to_vec();
+        riff.extend_from_slice(&16u32.to_le_bytes());
+        riff.extend_from_slice(b"WEBPVP8 \x04\0\0\0abcd");
+        let mut appended = riff.clone();
+        appended.extend_from_slice(b"EXIX\x04\0\0\0GPS!");
+        assert_eq!(scrub("image/webp", &appended, false).unwrap(), riff);
     }
 
     #[test]

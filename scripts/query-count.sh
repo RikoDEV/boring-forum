@@ -41,7 +41,11 @@ count() { # label, curl args
   sleep 1
   curl -s -o /dev/null "$@"
   sleep 1
-  local n=$($W docker compose -f deploy/compose.yml logs --since "$since" db 2>/dev/null | tr -d '\000' | grep -E 'statement: |execute ' | grep -vE 'mail_outbox|webhook_deliveries|sessions|item_views|view_count|LISTEN|last_seen' > /tmp/qc.txt; wc -l < /tmp/qc.txt)
+  # Left out: what background workers run while a page loads. The second line of the pattern is the
+  # web push worker's poll, with the transaction around it.
+  local background='mail_outbox|webhook_deliveries|sessions|item_views|view_count|LISTEN|last_seen'
+  background+='|push_cursor|push_queue|WITH claimed AS|FROM notifications WHERE id > |statement: (BEGIN|ROLLBACK|COMMIT)'
+  local n=$($W docker compose -f deploy/compose.yml logs --since "$since" db 2>/dev/null | tr -d '\000' | grep -E 'statement: |execute ' | grep -vE "$background" > /tmp/qc.txt; wc -l < /tmp/qc.txt)
   echo "$label: $n statements"
   # A cold database can be 0 for one page; every page at 0 means the log was not read at all.
   seen=$((seen + n))

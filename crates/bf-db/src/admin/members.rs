@@ -65,6 +65,7 @@ pub async fn users(pool: &PgPool, f: &UserFilter<'_>, limit: i64, offset: i64) -
            AND CASE $2
                  WHEN 'new' THEN u.joined_at > now() - interval '7 days'
                  WHEN 'staff' THEN u.primary_group_id IN (3, 4)
+                   OR EXISTS (SELECT 1 FROM user_secondary_groups s WHERE s.user_id = u.id AND s.group_id IN (3, 4))
                  WHEN 'pending' THEN NOT u.approved
                  WHEN 'suspended' THEN u.suspended_until > now()
                  WHEN 'silenced' THEN u.silenced_until > now()
@@ -104,6 +105,60 @@ pub struct UserChange {
     pub title: Option<Option<String>>,
 }
 
+/// Whether what `actor` does counts as an administrator's: an account in an administrator group,
+/// or the operator's API token (no actor, or 0).
+pub(crate) async fn acts_as_administrator<'e, E: sqlx::PgExecutor<'e>>(
+    db: E,
+    actor: Option<i64>,
+) -> Result<bool, Error> {
+    let Some(actor) = actor.filter(|a| *a != 0) else { return Ok(true) };
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM users u JOIN groups g ON g.is_admin
+             AND (g.id = u.primary_group_id
+                  OR g.id IN (SELECT group_id FROM user_secondary_groups WHERE user_id = u.id))
+         WHERE u.id = $1)",
+    )
+    .bind(actor)
+    .fetch_one(db)
+    .await
+}
+
+/// Whether a restriction that only an administrator may cut short (their own, or the known-image
+/// quarantine) runs past `until`: (suspension, silence). Pass the present to ask whether there is
+/// anything a moderator may not lift.
+pub async fn admin_restriction_after(pool: &PgPool, id: i64, until: DateTime<Utc>) -> Result<(bool, bool), Error> {
+    sqlx::query_as(
+        "SELECT coalesce(admin_suspended_until > $2, false), coalesce(admin_silenced_until > $2, false)
+         FROM users WHERE id = $1",
+    )
+    .bind(id)
+    .bind(until)
+    .fetch_one(pool)
+    .await
+}
+
+/// Takes back the restriction an appeal reversed (`suspended` or `silenced`). When an
+/// administrator imposed it, their floor goes with it; otherwise a running floor of theirs stays,
+/// and the restriction returns to it.
+pub async fn undo_restriction(pool: &PgPool, id: i64, action: &str, imposed_by_admin: bool) -> Result<(), Error> {
+    let sql = match action {
+        "suspended" => {
+            "UPDATE users SET
+               suspended_until = CASE WHEN NOT $2 AND admin_suspended_until > now() THEN admin_suspended_until END,
+               admin_suspended_until = CASE WHEN NOT $2 THEN admin_suspended_until END
+             WHERE id = $1"
+        }
+        "silenced" => {
+            "UPDATE users SET
+               silenced_until = CASE WHEN NOT $2 AND admin_silenced_until > now() THEN admin_silenced_until END,
+               admin_silenced_until = CASE WHEN NOT $2 THEN admin_silenced_until END
+             WHERE id = $1"
+        }
+        _ => return Ok(()),
+    };
+    sqlx::query(sql).bind(id).bind(imposed_by_admin).execute(pool).await.map(|_| ())
+}
+
 pub async fn update_user(pool: &PgPool, id: i64, c: &UserChange, actor: i64) -> Result<bool, Error> {
     let mut tx = pool.begin().await?;
     let exists: bool =
@@ -140,8 +195,22 @@ pub async fn update_user(pool: &PgPool, id: i64, c: &UserChange, actor: i64) -> 
     if before != after {
         sqlx::query("DELETE FROM sessions WHERE user_id = $1").bind(id).execute(&mut *tx).await?;
     }
+    let by_admin = acts_as_administrator(&mut *tx, Some(actor)).await?;
     if let Some(t) = c.suspended_until {
-        sqlx::query("UPDATE users SET suspended_until = $2 WHERE id = $1").bind(id).bind(t).execute(&mut *tx).await?;
+        // An administrator sets (or clears) the floor; anyone else cannot end a restriction
+        // before it, whatever path the change comes from.
+        sqlx::query(
+            "UPDATE users SET
+               suspended_until = CASE WHEN NOT $3 AND admin_suspended_until > now()
+                                      THEN greatest($2, admin_suspended_until) ELSE $2 END,
+               admin_suspended_until = CASE WHEN $3 THEN $2 ELSE admin_suspended_until END
+             WHERE id = $1",
+        )
+        .bind(id)
+        .bind(t)
+        .bind(by_admin)
+        .execute(&mut *tx)
+        .await?;
         if t.is_some() {
             // A suspension takes effect immediately.
             sqlx::query("DELETE FROM sessions WHERE user_id = $1").bind(id).execute(&mut *tx).await?;
@@ -175,7 +244,18 @@ pub async fn update_user(pool: &PgPool, id: i64, c: &UserChange, actor: i64) -> 
         sqlx::query("UPDATE users SET approved = $2 WHERE id = $1").bind(id).bind(a).execute(&mut *tx).await?;
     }
     if let Some(t) = c.silenced_until {
-        sqlx::query("UPDATE users SET silenced_until = $2 WHERE id = $1").bind(id).bind(t).execute(&mut *tx).await?;
+        sqlx::query(
+            "UPDATE users SET
+               silenced_until = CASE WHEN NOT $3 AND admin_silenced_until > now()
+                                     THEN greatest($2, admin_silenced_until) ELSE $2 END,
+               admin_silenced_until = CASE WHEN $3 THEN $2 ELSE admin_silenced_until END
+             WHERE id = $1",
+        )
+        .bind(id)
+        .bind(t)
+        .bind(by_admin)
+        .execute(&mut *tx)
+        .await?;
     }
     record(
         &mut *tx,
@@ -279,12 +359,12 @@ pub async fn group_in_use(pool: &PgPool, id: i64) -> Result<Option<&'static str>
     .fetch_one(pool)
     .await?;
     Ok(if plugin {
-        Some("This group belongs to a plugin; uninstall the plugin to remove it.")
+        Some(bf_core::i18n::en("This group belongs to a plugin; uninstall the plugin to remove it."))
     } else if club {
-        Some("This group belongs to a club; delete the club instead.")
+        Some(bf_core::i18n::en("This group belongs to a club; delete the club instead."))
     } else if poll {
         // Deleting it would open the poll to everyone, since an empty list means "anyone may vote".
-        Some("A poll is limited to this group; change the poll before deleting the group.")
+        Some(bf_core::i18n::en("A poll is limited to this group; change the poll before deleting the group."))
     } else {
         None
     })

@@ -95,7 +95,14 @@ async fn users(
             .map(|m| {
                 let level = show_levels
                     .then(|| (m.trust_level, crate::community::trust::level_label(&state, &v.t(), m.trust_level)));
-                (m.username, m.group_name, m.post_count, m.reputation, bf_web::ago::Ago::month(m.created_at), level)
+                (
+                    m.username,
+                    v.t().group_name(&m.group_name),
+                    m.post_count,
+                    m.reputation,
+                    bf_web::ago::Ago::month(m.created_at),
+                    level,
+                )
             })
             .collect(),
         pages: [
@@ -117,7 +124,13 @@ async fn groups(
     v: Viewer,
     crate::http::ui::EditLayout(edit): crate::http::ui::EditLayout,
 ) -> Result<Response, AppError> {
-    let groups = directory::groups(state.db()?).await.db()?;
+    let t = v.t();
+    let groups = directory::groups(state.db()?)
+        .await
+        .db()?
+        .into_iter()
+        .map(|(name, slug, members)| (t.group_name(&name), slug, members))
+        .collect();
     let (mut l, set) = layout(&state, &v, Some(&v.t().t("footer.groups")));
     l.area = crate::admin::themes::page_area(&state, &v, "groups", edit).await;
     Ok(page(render(&GroupsPage { layout: l, groups }), set, v.user.is_none()))
@@ -230,15 +243,17 @@ async fn about(
         posts: stats.posts,
         online: stats.online,
         since: stats.since.map(bf_web::ago::Ago::month_long).unwrap_or_default(),
-        staff,
+        staff: staff.into_iter().map(|(name, group)| (name, v.t().group_name(&group))).collect(),
     };
     Ok(page(render(&p), set, v.user.is_none()))
 }
 
 async fn staff(State(state): State<AppState>, v: Viewer) -> Result<Response, AppError> {
     let rows = members::staff(state.db()?).await.db()?;
-    let items: Vec<String> =
-        rows.iter().map(|(n, g)| people::row(n, &format!("<span class=\"muted small\">{}</span>", esc(g)))).collect();
+    let items: Vec<String> = rows
+        .iter()
+        .map(|(n, g)| people::row(n, &format!("<span class=\"muted small\">{}</span>", esc(&v.t().group_name(g)))))
+        .collect();
     let html = if items.is_empty() { people::empty("users", &v.t().t("about.no_staff")) } else { people::list(&items) };
     Ok(simple_page(&state, &v, &v.t().t("about.staff_title"), &html, true))
 }

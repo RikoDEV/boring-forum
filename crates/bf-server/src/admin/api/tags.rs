@@ -40,7 +40,12 @@ pub(super) async fn rename_tag(
 ) -> Result<Response, AppError> {
     let (name, slug) = crate::forum::posting::clean_tag(&state, &p.name)
         .ok_or_else(|| AppError::Validation("Not a valid tag name.".into()))?;
-    bf_db::forum::tags::rename_tag(state.db()?, id, &name, &slug).await.found()?;
+    match bf_db::forum::tags::rename_tag(state.db()?, id, &name, &slug).await {
+        Err(sqlx::Error::Database(e)) if e.is_unique_violation() => {
+            return Err(AppError::Validation("That tag already exists.".into()));
+        }
+        renamed => renamed.found()?,
+    }
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 

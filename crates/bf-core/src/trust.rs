@@ -120,31 +120,32 @@ impl Levels {
         if text.trim().is_empty() {
             return Ok(Levels::default());
         }
-        let list: Vec<serde_json::Value> = serde_json::from_str(text).map_err(|_| "Trust levels must be a list.")?;
+        let list: Vec<serde_json::Value> =
+            serde_json::from_str(text).map_err(|_| crate::i18n::en("Trust levels must be a list."))?;
         if list.is_empty() || list.len() > LIMIT as usize + 1 {
-            return Err("There must be between 1 and 21 trust levels.");
+            return Err(crate::i18n::en("There must be between 1 and 21 trust levels."));
         }
         let mut out = Vec::with_capacity(list.len());
         for (i, v) in list.iter().enumerate() {
             let mut level = Level { level: i as i16, ..Level::default() };
             v.get("name").and_then(|n| n.as_str()).unwrap_or_default().trim().clone_into(&mut level.name);
             if level.name.chars().count() > NAME_MAX || level.name.contains(['\n', '\r', '<', '>']) {
-                return Err("A trust level name is too long or has characters it cannot have.");
+                return Err(crate::i18n::en("A trust level name is too long or has characters it cannot have."));
             }
             level.auto = v.get("auto").and_then(serde_json::Value::as_bool).unwrap_or(false);
             for what in SUFFIXES {
                 let n = v.get(what).and_then(serde_json::Value::as_i64).unwrap_or(0);
                 let max = if what == "days" || what == "days_visited" { 3650 } else { 1_000_000 };
                 if !(0..=max).contains(&n) {
-                    return Err("A trust level requirement is out of range.");
+                    return Err(crate::i18n::en("A trust level requirement is out of range."));
                 }
                 level.set(what, n);
             }
             if i == 0 && (level.auto || SUFFIXES.iter().any(|w| level.get(w) != 0)) {
-                return Err("Level 0 is where everyone starts and has no requirements.");
+                return Err(crate::i18n::en("Level 0 is where everyone starts and has no requirements."));
             }
             if level.auto && !out.last().is_some_and(|p: &Level| p.level == 0 || p.auto) {
-                return Err("A level can only be earned when the level below it is earned too.");
+                return Err(crate::i18n::en("A level can only be earned when the level below it is earned too."));
             }
             out.push(level);
         }

@@ -34,11 +34,12 @@ fn to_stdout() -> bool {
 pub fn spawn(state: AppState) {
     let url = sink_url();
     let stdout = to_stdout();
+    // Said before anything else: with no other sink, nothing below runs. An empty value is unset.
+    if url.is_none() && std::env::var("BF_AUDIT_SINK_URL").is_ok_and(|v| !v.is_empty()) {
+        tracing::error!("BF_AUDIT_SINK_URL is not an allowed https address; nothing is sent to it");
+    }
     if url.is_none() && !stdout {
         return;
-    }
-    if std::env::var("BF_AUDIT_SINK_URL").is_ok() && url.is_none() {
-        tracing::error!("BF_AUDIT_SINK_URL is not an allowed https address; audit forwarding is off");
     }
     tracing::info!(http = url.is_some(), stdout, "audit log forwarding enabled");
     tokio::spawn(async move {

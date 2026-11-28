@@ -241,7 +241,7 @@ async fn pending_posts_review_unread_and_views() {
     assert!(!stale.is_empty());
     let (ids, raws): (Vec<i64>, Vec<String>) = stale.into_iter().unzip();
     let html: Vec<String> = raws.iter().map(|r| format!("<p>{r}</p>")).collect();
-    posts::save_cooked(&pool, &ids, &html, 1).await.unwrap();
+    posts::save_cooked(&pool, &ids, &raws, &html, 1).await.unwrap();
     assert!(posts::stale_cooked(&pool, 1, 100).await.unwrap().is_empty());
 
     // Digests: due after a day, topics limited to the given forums, clock advances.

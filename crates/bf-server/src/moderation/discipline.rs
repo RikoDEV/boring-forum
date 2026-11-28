@@ -103,6 +103,14 @@ async fn act(State(state): State<AppState>, v: Viewer, Form(f): Form<ActForm>) -
                 return Err(AppError::Validation("Give a reason of up to 500 characters.".into()));
             }
             let until = chrono::Utc::now() + chrono::Duration::days(days);
+            // A moderator does not shorten what an administrator (or the upload quarantine) imposed.
+            if !v.actor.is_admin {
+                let (suspension, silence) =
+                    members::admin_restriction_after(pool, target.id.get(), until).await.db()?;
+                if (kind == "suspend" && suspension) || (kind == "silence" && silence) {
+                    return Err(AppError::Validation("Only an administrator can shorten this restriction.".into()));
+                }
+            }
             let mut change = UserChange::default();
             if kind == "silence" {
                 change.silenced_until = Some(Some(until));
@@ -153,23 +161,12 @@ async fn act(State(state): State<AppState>, v: Viewer, Form(f): Form<ActForm>) -
             Ok(Redirect::to(&back_to(&f.back, kind)).into_response())
         }
         "lift" => {
-            // A moderator does not undo what an administrator imposed (the statement of reasons
-            // names who restricted the account; the latest one decides).
+            // A moderator does not undo what an administrator (or the upload quarantine) imposed,
+            // whatever was added on top of it since.
             if !v.actor.is_admin {
-                let by_admin: bool = sqlx::query_scalar(
-                    "SELECT coalesce((SELECT EXISTS (SELECT 1 FROM users u JOIN groups g ON g.is_admin
-                         AND (g.id = u.primary_group_id
-                              OR g.id IN (SELECT group_id FROM user_secondary_groups WHERE user_id = u.id))
-                         WHERE u.id = s.moderator_id)
-                       FROM moderation_statements s
-                       WHERE s.user_id = $1 AND s.target_type = 'account' AND s.action IN ('suspended', 'silenced')
-                       ORDER BY s.id DESC LIMIT 1), false)",
-                )
-                .bind(target.id.get())
-                .fetch_one(pool)
-                .await
-                .db()?;
-                if by_admin {
+                let (suspension, silence) =
+                    members::admin_restriction_after(pool, target.id.get(), chrono::Utc::now()).await.db()?;
+                if suspension || silence {
                     return Err(AppError::Validation("Only an administrator can lift this restriction.".into()));
                 }
             }
@@ -218,16 +215,59 @@ async fn act(State(state): State<AppState>, v: Viewer, Form(f): Form<ActForm>) -
     }
 }
 
-/// Deletes what a new member posted, suspends the account and, if asked, bans their email address
-/// and last address. Wiping a member's history is for new accounts; an old member goes to an
-/// administrator. Returns how many topics were touched.
-pub(crate) async fn clean_up_spammer(state: &AppState, v: &Viewer, target: &User, ban: bool) -> Result<i64, AppError> {
-    let me = v.require_user()?.id.get();
+/// Wiping a member's history is for new accounts; an old member goes to an administrator. Ask
+/// before anything else is decided about the member's posts.
+pub(crate) fn may_clean_up(v: &Viewer, target: &User) -> Result<(), AppError> {
     if !v.actor.is_admin && target.trust_level > 1 {
         return Err(AppError::Validation(
             "Clean-up is for new members (trust level 0 or 1). Ask an administrator.".into(),
         ));
     }
+    Ok(())
+}
+
+/// Deletes everything a spammer posted and suspends the account. Their federated copies are
+/// deleted too, and, as for any suspension, the member is told and gets a statement of reasons
+/// they can appeal. `moderator` is `None` for the operator's API token. Returns how many topics
+/// were touched.
+pub(crate) async fn remove_spammer(state: &AppState, id: i64, moderator: Option<i64>) -> Result<i64, AppError> {
+    let pool = state.db()?;
+    // Read before the deletion, which leaves nothing to tell them apart by.
+    let out = bf_db::federation::posts_out_with_member(pool, id).await.db()?;
+    let topics = bf_db::moderation::topics::delete_spammer(pool, id, moderator).await.db()?;
+    crate::federation::posts_deleted(state, &out).await;
+    crate::community::notifications::send(
+        state,
+        moderator.unwrap_or(0),
+        &[id],
+        "suspended",
+        &json!({ "url": "/settings" }),
+    )
+    .await;
+    crate::moderation::dsa::record(
+        state,
+        crate::moderation::dsa::Restriction {
+            user_id: id,
+            target_type: "account",
+            target_id: id,
+            action: "suspended",
+            ground: "terms",
+            category: "scope_of_platform_service",
+            facts: bf_core::i18n::en("The account was suspended as a spammer's, and what it posted was removed."),
+            automated_detection: false,
+            automated_decision: false,
+            notice_id: None,
+            moderator_id: moderator,
+        },
+    )
+    .await;
+    Ok(topics)
+}
+
+/// [`remove_spammer`] by a moderator, who may also ban the email address and last address.
+pub(crate) async fn clean_up_spammer(state: &AppState, v: &Viewer, target: &User, ban: bool) -> Result<i64, AppError> {
+    let me = v.require_user()?.id.get();
+    may_clean_up(v, target)?;
     let pool = state.db()?;
     let id = target.id.get();
     let last_ip: Option<String> = sqlx::query_scalar(
@@ -237,7 +277,7 @@ pub(crate) async fn clean_up_spammer(state: &AppState, v: &Viewer, target: &User
     .fetch_optional(pool)
     .await
     .db()?;
-    let topics = bf_db::moderation::topics::delete_spammer(pool, id, Some(me)).await.db()?;
+    let topics = remove_spammer(state, id, Some(me)).await?;
     if ban {
         let email = target.email.trim().to_lowercase();
         if email.contains('@') {
@@ -290,11 +330,11 @@ pub(crate) fn moderator_ban_ok(kind: &str, value: &str, admin: bool) -> Result<(
                 return Err("Enter an email address.");
             }
             if !admin && (value.starts_with('@') || value.starts_with("*@")) {
-                return Err("Only an administrator can ban a whole domain.");
+                return Err(bf_core::i18n::en("Only an administrator can ban a whole domain."));
             }
             Ok(())
         }
-        _ => Err("Choose what to ban."),
+        _ => Err(bf_core::i18n::en("Choose what to ban.")),
     }
 }
 

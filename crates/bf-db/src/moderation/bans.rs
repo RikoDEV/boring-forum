@@ -82,7 +82,7 @@ crate::sql::delete_by_id!(remove, "bans");
 /// Is this IP inside a banned address or network?
 pub async fn ip_banned(pool: &PgPool, ip: IpAddr) -> Result<bool, Error> {
     sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM bans WHERE kind = 'ip' AND $1::inet <<= value::inet AND (expires_at IS NULL OR expires_at > now()))
-           AND NOT EXISTS (SELECT 1 FROM bans WHERE kind = 'ip_allow' AND $1::inet <<= value::inet)")
+           AND NOT EXISTS (SELECT 1 FROM bans WHERE kind = 'ip_allow' AND $1::inet <<= value::inet AND (expires_at IS NULL OR expires_at > now()))")
         .bind(sqlx::types::ipnetwork::IpNetwork::from(ip))
         .fetch_one(pool)
         .await
@@ -90,16 +90,20 @@ pub async fn ip_banned(pool: &PgPool, ip: IpAddr) -> Result<bool, Error> {
 
 /// Is this address on the allow list? Such addresses are never banned or capped.
 pub async fn ip_allowed(pool: &PgPool, ip: IpAddr) -> Result<bool, Error> {
-    sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM bans WHERE kind = 'ip_allow' AND $1::inet <<= value::inet)")
-        .bind(sqlx::types::ipnetwork::IpNetwork::from(ip))
-        .fetch_one(pool)
-        .await
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM bans WHERE kind = 'ip_allow' AND $1::inet <<= value::inet
+           AND (expires_at IS NULL OR expires_at > now()))",
+    )
+    .bind(sqlx::types::ipnetwork::IpNetwork::from(ip))
+    .fetch_one(pool)
+    .await
 }
 
 /// Does this address or network touch the allow list: inside an allowed network, or holding one?
 pub async fn allow_listed(pool: &PgPool, net: sqlx::types::ipnetwork::IpNetwork) -> Result<bool, Error> {
     sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM bans WHERE kind = 'ip_allow' AND ($1::inet <<= value::inet OR value::inet <<= $1::inet))",
+        "SELECT EXISTS (SELECT 1 FROM bans WHERE kind = 'ip_allow' AND ($1::inet <<= value::inet OR value::inet <<= $1::inet)
+           AND (expires_at IS NULL OR expires_at > now()))",
     )
     .bind(net)
     .fetch_one(pool)

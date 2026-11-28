@@ -54,7 +54,9 @@ use self::signatures::{key_for, parse_signature, public_key_pem, sign, signing_s
 use self::text::remote_text;
 
 pub use self::actors::negotiate;
-pub(crate) use self::events::{actor_deleted, on_event, post_deleted, reaction_changed};
+pub(crate) use self::events::{
+    actor_deleted, on_event, post_deleted, post_removed, posts_deleted, reaction_changed, topic_removed,
+};
 pub use self::outbound::spawn_worker;
 pub(crate) use self::text::strip_html;
 

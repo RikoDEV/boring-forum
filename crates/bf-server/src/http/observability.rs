@@ -60,9 +60,18 @@ pub async fn shutdown_signal() {
 /// `boring-forum healthcheck`: asks this instance's own `/readyz` over loopback, for the image's
 /// HEALTHCHECK (the image has no curl). True on a 200.
 pub async fn probe_self() -> bool {
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
     let bind = std::env::var("BF_BIND").unwrap_or_else(|_| "127.0.0.1:8080".into());
     let port = bind.rsplit(':').next().unwrap_or("8080").to_owned();
+    // With a certificate configured (as `Config` reads it) that port speaks only TLS.
+    let tls = std::env::var("BF_TLS_CERT").is_ok_and(|v| !v.is_empty());
+    probe_ready(&port, tls).await
+}
+
+async fn probe_ready(port: &str, tls: bool) -> bool {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    if tls {
+        return probe_ready_tls(port).await;
+    }
     let probe = async {
         let mut conn = tokio::net::TcpStream::connect(format!("127.0.0.1:{port}")).await.ok()?;
         conn.write_all(b"GET /readyz HTTP/1.0\r\nHost: localhost\r\n\r\n").await.ok()?;
@@ -71,6 +80,22 @@ pub async fn probe_self() -> bool {
         Some(head.starts_with(b"HTTP/1.1 200") || head.starts_with(b"HTTP/1.0 200"))
     };
     tokio::time::timeout(Duration::from_secs(3), probe).await.ok().flatten().unwrap_or(false)
+}
+
+/// The same over TLS. The certificate names the site, not 127.0.0.1, so it is not checked: the
+/// request never leaves this machine and only asks whether this process answers.
+async fn probe_ready_tls(port: &str) -> bool {
+    let Ok(client) = reqwest::Client::builder()
+        .timeout(Duration::from_secs(3))
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
+        .tls_danger_accept_invalid_certs(true)
+        .build()
+    else {
+        return false;
+    };
+    let url = format!("https://127.0.0.1:{port}/readyz");
+    client.get(url).send().await.is_ok_and(|r| r.status() == reqwest::StatusCode::OK)
 }
 
 static HANDLE: OnceLock<PrometheusHandle> = OnceLock::new();
@@ -293,7 +318,25 @@ where
 
 #[cfg(test)]
 mod tests {
-    use super::parse_traceparent;
+    use super::{parse_traceparent, probe_ready};
+
+    /// With built-in TLS the health check has to open a TLS session, not send plain HTTP.
+    #[tokio::test]
+    async fn the_health_check_speaks_tls_when_the_port_does() {
+        use tokio::io::AsyncReadExt;
+        for (tls, first_byte) in [(true, 0x16), (false, b'G')] {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let port = listener.local_addr().unwrap().port().to_string();
+            let seen = tokio::spawn(async move {
+                let (mut conn, _) = listener.accept().await.unwrap();
+                let mut byte = [0u8; 1];
+                conn.read_exact(&mut byte).await.unwrap();
+                byte[0]
+            });
+            assert!(!probe_ready(&port, tls).await, "nothing answers");
+            assert_eq!(seen.await.unwrap(), first_byte);
+        }
+    }
 
     #[test]
     fn traceparent_is_checked() {

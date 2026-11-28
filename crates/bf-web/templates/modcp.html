@@ -198,7 +198,7 @@
       <thead><tr><th>{{ layout.t.msg("Kind") }}</th><th>{{ layout.t.msg("Address") }}</th><th>{{ layout.t.msg("Reason") }}</th><th>{{ layout.t.msg("Added") }}</th><th>{{ layout.t.msg("Expires") }}</th><th></th></tr></thead>
       <tbody>
         {% for b in bans %}
-        <tr><td>{{ b.kind }}</td><td><code>{{ b.value }}</code></td><td>{{ b.reason }}</td><td>{{ b.when }}</td><td>{% if let Some(e) = b.expires %}{{ e }}{% else %}{{ layout.t.msg("Never") }}{% endif %}</td>
+        <tr><td>{{ b.kind }}</td><td><code>{{ b.value }}</code></td><td>{{ layout.t.stored(b.reason) }}</td><td>{{ b.when }}</td><td>{% if let Some(e) = b.expires %}{{ e }}{% else %}{{ layout.t.msg("Never") }}{% endif %}</td>
           <td class="bf-modact"><form method="post" action="/modcp/ban/{{ b.id }}/remove" id="ban-lift-form-{{ b.id }}"><input type="hidden" name="csrf" value="{{ layout.csrf }}"><button type="button" class="btn" data-dialog="ban-lift-{{ b.id }}">{{ layout.t.msg("Lift") }}</button></form>
           <dialog class="bf-dialog" id="ban-lift-{{ b.id }}" aria-labelledby="ban-lift-{{ b.id }}-title">
     <header class="bf-dialog-head">

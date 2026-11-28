@@ -16,7 +16,7 @@ use bf_core::html::esc;
 use bf_core::perms::Perms;
 use bf_core::slug::topic_path;
 use bf_db::community::events::{self, Event};
-use chrono::{NaiveDate, Utc};
+use chrono::{NaiveDate, NaiveDateTime, Utc};
 use serde::Deserialize;
 
 pub fn router() -> Router<AppState> {
@@ -135,7 +135,10 @@ pub(crate) async fn check_event(state: &AppState, v: &Viewer, f: &EventInput<'_>
     let location: String = f.location.chars().filter(|c| !c.is_control()).collect();
     let location = match location.trim() {
         "" => None,
-        l => Some(crate::moderation::gate::words(state, v, &l.chars().take(200).collect::<String>()).await?.text),
+        l => {
+            let l: String = l.chars().take(200).collect();
+            Some(crate::community::polls::published_words(state, v, &l).await?)
+        }
     };
     Ok(CheckedEvent {
         date,
@@ -588,6 +591,88 @@ fn fold(line: &str) -> String {
     out
 }
 
+/// The zone whose wall clock a repeating timed event follows, when it is not UTC. A rule on a UTC
+/// start would move the event by an hour across daylight saving.
+fn feed_zone(e: &Event) -> Option<&str> {
+    (e.recurrence != "none" && !e.all_day && !matches!(e.timezone.as_str(), "UTC" | "Etc/UTC"))
+        .then_some(e.timezone.as_str())
+}
+
+fn wall_clock(local: &str) -> Option<NaiveDateTime> {
+    NaiveDateTime::parse_from_str(local, "%Y-%m-%d %H:%M").ok()
+}
+
+/// The `RRULE` of a repeating event.
+fn rrule(e: &Event) -> String {
+    use chrono::Datelike;
+    let mut rule = format!("RRULE:FREQ={}", e.recurrence.to_uppercase());
+    // A day some months lack falls on their last one. iCalendar would skip those months, so ask
+    // for the last of the candidate days there are.
+    let (month, day) = (e.anchor_local.month(), e.anchor_local.day());
+    if e.recurrence == "monthly" && day > 28 {
+        let days: Vec<String> = (28..=day).map(|d| d.to_string()).collect();
+        rule.push_str(&format!(";BYMONTHDAY={};BYSETPOS=-1", days.join(",")));
+    } else if e.recurrence == "yearly" && month == 2 && day == 29 {
+        rule.push_str(";BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1");
+    }
+    if let Some(u) = e.repeat_until {
+        // UNTIL has the type of DTSTART: a date for an all-day event, else a UTC time.
+        if e.all_day {
+            rule.push_str(&format!(";UNTIL={}", u.format("%Y%m%d")));
+        } else {
+            let end = e.until_utc.clone().unwrap_or_else(|| format!("{}T235959Z", u.format("%Y%m%d")));
+            rule.push_str(&format!(";UNTIL={end}"));
+        }
+    }
+    rule
+}
+
+/// `+0100`, as iCalendar writes an offset from UTC.
+fn utc_offset(seconds: i32) -> String {
+    let (sign, s) = (if seconds < 0 { '-' } else { '+' }, seconds.unsigned_abs());
+    let extra = if s % 60 == 0 { String::new() } else { format!("{:02}", s % 60) };
+    format!("{sign}{:02}{:02}{extra}", s / 3600, s / 60 % 60)
+}
+
+/// The `VTIMEZONE` for a zone's offsets (the first entry is the one in force at the start).
+fn vtimezone(zone: &str, changes: &[events::ZoneChange]) -> String {
+    let mut lines = vec!["BEGIN:VTIMEZONE".to_owned(), format!("TZID:{zone}")];
+    for c in changes {
+        let kind = if c.to > c.from { "DAYLIGHT" } else { "STANDARD" };
+        lines.push(format!("BEGIN:{kind}"));
+        lines.push(format!("DTSTART:{}", c.onset.format("%Y%m%dT%H%M%S")));
+        lines.push(format!("TZOFFSETFROM:{}", utc_offset(c.from)));
+        lines.push(format!("TZOFFSETTO:{}", utc_offset(c.to)));
+        lines.push(format!("END:{kind}"));
+    }
+    lines.push("END:VTIMEZONE".to_owned());
+    lines.iter().map(|l| fold(l)).collect()
+}
+
+/// Every zone the events name, defined once: from the year before the first of them to ten years on.
+async fn timezones(pool: &sqlx::PgPool, listed: &[&Event]) -> Result<String, AppError> {
+    use chrono::Datelike;
+    let mut zones: std::collections::BTreeMap<&str, (i32, i32)> = std::collections::BTreeMap::new();
+    let this_year = Utc::now().year();
+    for e in listed {
+        if let Some(zone) = feed_zone(e) {
+            let year = e.on_date.year();
+            let span = zones.entry(zone).or_insert((year, this_year));
+            *span = (span.0.min(year), span.1.max(year));
+        }
+    }
+    let mut out = String::new();
+    for (zone, (first, last)) in zones {
+        let (Some(from), Some(to)) =
+            (NaiveDate::from_ymd_opt(first - 1, 1, 1), NaiveDate::from_ymd_opt(last + 10, 1, 1))
+        else {
+            continue;
+        };
+        out.push_str(&vtimezone(zone, &events::zone_changes(pool, zone, from, to).await.db()?));
+    }
+    Ok(out)
+}
+
 fn vevent(base: &str, host: &str, e: &Event, slug: &str, title: &str) -> String {
     let url = format!("{base}{}", topic_path(e.item_id, slug));
     let stamp = Utc::now().format("%Y%m%dT%H%M%SZ");
@@ -597,6 +682,14 @@ fn vevent(base: &str, host: &str, e: &Event, slug: &str, title: &str) -> String 
         let d = NaiveDate::parse_from_str(&e.local_start[..10], "%Y-%m-%d").unwrap_or(e.on_date);
         lines.push(format!("DTSTART;VALUE=DATE:{}", d.format("%Y%m%d")));
         lines.push(format!("DTEND;VALUE=DATE:{}", (d + chrono::Duration::days(1)).format("%Y%m%d")));
+    } else if let (Some(zone), Some(start)) = (feed_zone(e), wall_clock(&e.local_start)) {
+        // The first occurrence's time of day: this one's may have been pushed on by a spring
+        // gap, which must not carry into the repeats.
+        let first = start.date().and_time(e.anchor_local.time());
+        lines.push(format!("DTSTART;TZID={zone}:{}", first.format("%Y%m%dT%H%M%S")));
+        if let Some(end) = e.local_end.as_deref().and_then(wall_clock) {
+            lines.push(format!("DTEND;TZID={zone}:{}", (first + (end - start)).format("%Y%m%dT%H%M%S")));
+        }
     } else {
         lines.push(format!("DTSTART:{}", e.starts_at.format("%Y%m%dT%H%M%SZ")));
         if let Some(end) = e.ends_at {
@@ -604,11 +697,7 @@ fn vevent(base: &str, host: &str, e: &Event, slug: &str, title: &str) -> String 
         }
     }
     if e.recurrence != "none" {
-        let mut rule = format!("RRULE:FREQ={}", e.recurrence.to_uppercase());
-        if let Some(u) = e.repeat_until {
-            rule.push_str(&format!(";UNTIL={}T235959Z", u.format("%Y%m%d")));
-        }
-        lines.push(rule);
+        lines.push(rrule(e));
     }
     lines.push(format!("SUMMARY:{}", ics_text(title)));
     if let Some(l) = &e.location {
@@ -646,7 +735,9 @@ fn host(state: &AppState) -> String {
 async fn event_ics(State(state): State<AppState>, v: Viewer, Path(id): Path<i64>) -> Result<Response, AppError> {
     let (t, _, _) = readable_topic(&state, &v, id).await?;
     let e = events::event(state.db()?, id).await.db()?.ok_or(AppError::NotFound)?;
-    Ok(calendar_response(&state, &vevent(&base_url(&state), &host(&state), &e, &t.slug, &t.title)))
+    let mut body = timezones(state.db()?, &[&e]).await?;
+    body.push_str(&vevent(&base_url(&state), &host(&state), &e, &t.slug, &t.title));
+    Ok(calendar_response(&state, &body))
 }
 
 /// Everything this viewer can read; a calendar app subscribing has no session, so it sees the
@@ -656,7 +747,9 @@ async fn calendar_ics(State(state): State<AppState>, v: Viewer) -> Result<Respon
     let tree = state.forum.get(pool).await?;
     let rows = events::events(pool, &tree.readable(&v.actor)).await.db()?;
     let (base, host) = (base_url(&state), host(&state));
-    let body: String = rows.iter().map(|(e, slug, title)| vevent(&base, &host, e, slug, title)).collect();
+    let listed: Vec<&Event> = rows.iter().map(|r| &r.0).collect();
+    let mut body = timezones(pool, &listed).await?;
+    body.extend(rows.iter().map(|(e, slug, title)| vevent(&base, &host, e, slug, title)));
     Ok(calendar_response(&state, &body))
 }
 
@@ -688,10 +781,64 @@ mod tests {
             capacity: None,
             local_start: "2030-01-01 00:00".into(),
             local_end: None,
+            anchor_local: wall_clock("2030-01-01 00:00").unwrap(),
+            until_utc: Some("20300301T225959Z".into()),
             going: 0,
             maybe: 0,
         };
         // No catalog entry for these in the test locale: the English text, placeholders filled.
         assert_eq!(when(&e, bf_core::i18n::T::new("en")), "2030-01-01, repeats weekly until 2030-03-01");
+    }
+
+    fn repeating(all_day: bool, recurrence: &str, first: &str) -> Event {
+        let first = wall_clock(first).unwrap();
+        Event {
+            item_id: 1,
+            on_date: first.date(),
+            starts_at: first.and_utc(),
+            ends_at: None,
+            timezone: "Europe/Warsaw".into(),
+            all_day,
+            location: None,
+            recurrence: recurrence.into(),
+            repeat_until: NaiveDate::from_ymd_opt(2030, 12, 31),
+            capacity: None,
+            local_start: first.format("%Y-%m-%d %H:%M").to_string(),
+            local_end: Some((first + chrono::Duration::hours(2)).format("%Y-%m-%d %H:%M").to_string()),
+            anchor_local: first,
+            until_utc: Some("20301231T225959Z".into()),
+            going: 0,
+            maybe: 0,
+        }
+    }
+
+    #[test]
+    fn repeating_events_follow_their_zone_in_the_feed() {
+        let ics = vevent("https://f.test", "f.test", &repeating(false, "weekly", "2030-07-01 18:00"), "s", "t");
+        assert!(ics.contains("DTSTART;TZID=Europe/Warsaw:20300701T180000\r\n"), "{ics}");
+        assert!(ics.contains("DTEND;TZID=Europe/Warsaw:20300701T200000\r\n"), "{ics}");
+        assert!(ics.contains("RRULE:FREQ=WEEKLY;UNTIL=20301231T225959Z\r\n"), "{ics}");
+    }
+
+    #[test]
+    fn all_day_repeats_end_on_a_date() {
+        assert_eq!(rrule(&repeating(true, "weekly", "2030-01-01 00:00")), "RRULE:FREQ=WEEKLY;UNTIL=20301231");
+    }
+
+    #[test]
+    fn month_end_repeats_fall_on_the_last_day_of_short_months() {
+        assert!(rrule(&repeating(true, "monthly", "2030-01-31 00:00")).contains(";BYMONTHDAY=28,29,30,31;BYSETPOS=-1"));
+        assert!(rrule(&repeating(true, "yearly", "2028-02-29 00:00")).contains(";BYMONTH=2;BYMONTHDAY=28,29;"));
+        assert!(!rrule(&repeating(true, "monthly", "2030-01-15 00:00")).contains("BYMONTHDAY"));
+    }
+
+    #[test]
+    fn zone_offsets_are_written_as_hours_and_minutes() {
+        let change = events::ZoneChange { onset: wall_clock("2030-03-31 02:00").unwrap(), from: 3600, to: 7200 };
+        let ics = vtimezone("Europe/Warsaw", &[change]);
+        assert!(
+            ics.contains("BEGIN:DAYLIGHT\r\nDTSTART:20300331T020000\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0200\r\n")
+        );
+        assert_eq!(utc_offset(-12_600), "-0330");
     }
 }

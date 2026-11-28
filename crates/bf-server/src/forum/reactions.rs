@@ -48,6 +48,30 @@ async fn check_reaction_limits(
     Ok(())
 }
 
+/// `reaction.changed` for plugins. `reaction` is always text: see `reactions::hook_name`.
+fn fire_reaction(state: &AppState, user: i64, post: i64, reaction: &str, on: bool) {
+    crate::platform::webhooks::fire(
+        state,
+        "reaction.changed",
+        json!({ "user_id": user, "post_id": post, "reaction": reaction, "on": on }),
+    );
+}
+
+/// [`fire_reaction`] for the reaction with this id: the one given, or the one taken away.
+async fn tell_plugins(
+    state: &AppState,
+    pool: &sqlx::PgPool,
+    user: i64,
+    post: i64,
+    reaction: i64,
+    on: bool,
+) -> Result<(), AppError> {
+    if let Some(name) = reactions::hook_name(pool, reaction).await.db()? {
+        fire_reaction(state, user, post, &name, on);
+    }
+    Ok(())
+}
+
 /// Toggles a like. Returns JSON for scripts and a redirect for plain forms.
 async fn like(
     State(state): State<AppState>,
@@ -72,27 +96,26 @@ async fn like(
         return Err(AppError::Validation("You cannot like your own post.".into()));
     }
     // A like is a reaction: the same daily limit and change window apply.
-    let adding = reactions::reacted_at(pool, id, user.id.get()).await.db()?.is_none();
-    check_reaction_limits(&state, pool, id, user.id.get(), adding).await?;
+    let earlier = reactions::reacted_at(pool, id, user.id.get()).await.db()?;
+    check_reaction_limits(&state, pool, id, user.id.get(), earlier.is_none()).await?;
+    // The like button takes away whichever reaction is there.
+    let had = reactions::reaction_of(pool, id, user.id.get()).await.db()?;
     let (liked, count) =
         reactions::toggle_like_capped(pool, id, user.id.get(), Some(state.settings().int("reactions_per_day")))
             .await
             .db()?
             .ok_or_else(|| AppError::Validation("You have used all your reactions for today.".into()))?;
-    crate::federation::reaction_changed(&state, id, user.id.get(), liked).await;
-    crate::platform::webhooks::fire(
-        &state,
-        "reaction.changed",
-        json!({ "user_id": user.id.get(), "post_id": id, "reaction": "like", "on": liked }),
-    );
+    crate::federation::reaction_changed(&state, id, user.id.get(), liked, earlier).await;
+    match had {
+        Some(taken) if !liked => tell_plugins(&state, pool, user.id.get(), id, taken, false).await?,
+        _ => fire_reaction(&state, user.id.get(), id, "like", liked),
+    }
     if let (true, Some(author)) = (liked, p.author_id) {
         let url = crate::forum::topics::post_url(&state, t.id, &t.slug, p.post_number);
-        if bf_db::community::notifications::like(pool, author, &user.username, user.id.get(), id, &t.title, &url)
+        let (name, liker) = (user.username.as_str(), user.id.get());
+        crate::community::notifications::liked(&state, pool, author, name, liker, id, t.node_id, &t.title, &url)
             .await
-            .db()?
-        {
-            state.hub.publish(&format!("user:{author}"), "notification", json!({ "kind": "like" }));
-        }
+            .db()?;
     }
     state.microcache.clear();
     let wants_json =
@@ -154,28 +177,27 @@ pub(crate) async fn react(
     }
     let earlier = reactions::reacted_at(pool, id, user.id.get()).await.db()?;
     check_reaction_limits(&state, pool, id, user.id.get(), earlier.is_none() && choice.is_some()).await?;
+    let had = reactions::reaction_of(pool, id, user.id.get()).await.db()?;
     reactions::set_reaction_capped(pool, id, user.id.get(), choice, Some(state.settings().int("reactions_per_day")))
         .await
         .db()?
         .ok_or_else(|| AppError::Validation("You have used all your reactions for today.".into()))?;
-    crate::federation::reaction_changed(&state, id, user.id.get(), choice.is_some()).await;
-    crate::platform::webhooks::fire(
-        &state,
-        "reaction.changed",
-        json!({ "user_id": user.id.get(), "post_id": id, "reaction": choice, "on": choice.is_some() }),
-    );
+    crate::federation::reaction_changed(&state, id, user.id.get(), choice.is_some(), earlier).await;
+    // Removing a reaction that was never there changes nothing.
+    if let Some(r) = choice.or(had) {
+        tell_plugins(&state, pool, user.id.get(), id, r, choice.is_some()).await?;
+    }
     let url = crate::forum::topics::post_url(&state, t.id, &t.slug, p.post_number);
     // Only a reaction that counts for the author (a positive score) is a "like" notification.
     let positive = match choice {
         Some(r) => reactions::reactions(pool).await.db()?.iter().any(|x| x.id == r && x.score > 0),
         None => false,
     };
-    if let (true, true, Some(author)) = (earlier.is_none(), positive, p.author_id)
-        && bf_db::community::notifications::like(pool, author, &user.username, user.id.get(), id, &t.title, &url)
+    if let (true, true, Some(author)) = (earlier.is_none(), positive, p.author_id) {
+        let (name, liker) = (user.username.as_str(), user.id.get());
+        crate::community::notifications::liked(&state, pool, author, name, liker, id, t.node_id, &t.title, &url)
             .await
-            .db()?
-    {
-        state.hub.publish(&format!("user:{author}"), "notification", json!({ "kind": "like" }));
+            .db()?;
     }
     state.microcache.clear();
     let wants_json =

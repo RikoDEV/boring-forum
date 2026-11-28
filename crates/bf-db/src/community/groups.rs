@@ -28,6 +28,15 @@ pub async fn add_members(tx: &mut PgConnection, users: &[i64], group: i64, grant
     .bind(group)
     .fetch_all(&mut *tx)
     .await;
+    // A member has nothing left to ask for: a request still pending would put them back in after
+    // they leave, if it were approved then.
+    if added.is_ok() {
+        sqlx::query("DELETE FROM group_requests WHERE group_id = $2 AND user_id = ANY($1)")
+            .bind(users)
+            .bind(group)
+            .execute(&mut *tx)
+            .await?;
+    }
     // Only for the insert above, not for whatever the transaction does next. (After a failed insert
     // the transaction is aborted anyway, and the real error is the one to return.)
     if grant == Grant::Staff && added.is_ok() {
@@ -41,7 +50,7 @@ pub async fn group_members(pool: &PgPool, slug: &str, limit: i64) -> Result<Vec<
     sqlx::query_scalar(
         "SELECT DISTINCT u.id FROM users u LEFT JOIN user_secondary_groups s ON s.user_id = u.id
          LEFT JOIN groups g ON g.id = u.primary_group_id OR g.id = s.group_id
-         WHERE ($1 = 'staff' AND u.primary_group_id IN (3, 4)) OR ($1 <> 'staff' AND g.slug = $1)
+         WHERE ($1 = 'staff' AND (u.primary_group_id IN (3, 4) OR s.group_id IN (3, 4))) OR ($1 <> 'staff' AND g.slug = $1)
          ORDER BY u.id LIMIT $2",
     )
     .bind(slug)

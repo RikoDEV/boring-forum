@@ -40,7 +40,8 @@ pub async fn due_digests(pool: &PgPool, limit: i64) -> Result<Vec<DigestUser>, E
          WHERE u.id = due.id
          RETURNING u.id, u.username, u.email,
                 array_prepend(u.primary_group_id, coalesce((SELECT array_agg(group_id) FROM user_secondary_groups WHERE user_id = u.id), '{}')) AS groups,
-                due.since, (u.primary_group_id = 4) AS is_admin, u.digest",
+                due.since, (u.primary_group_id = 4 OR EXISTS
+                  (SELECT 1 FROM user_secondary_groups s WHERE s.user_id = u.id AND s.group_id = 4)) AS is_admin, u.digest",
     )
     .bind(limit)
     .fetch_all(pool)
@@ -102,6 +103,7 @@ pub async fn digest_popular(
            AND i.node_id NOT IN (SELECT id FROM muted)
            AND NOT EXISTS (SELECT 1 FROM follows f WHERE f.user_id = $4 AND f.level = 'mute'
                            AND f.target_type = 'item' AND f.target_id = i.id)
+           AND NOT EXISTS (SELECT 1 FROM ignored_users g WHERE g.user_id = $4 AND g.ignored_user_id = i.author_id)
          GROUP BY i.id
          ORDER BY (count(*) + 2 * coalesce(sum(p.like_count), 0)) DESC, i.last_posted_at DESC LIMIT $3",
     )

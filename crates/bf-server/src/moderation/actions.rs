@@ -148,6 +148,8 @@ async fn apply_action(
     }
     let pool = state.db()?;
     let a = tools::mod_action(pool, action).await.db()?.ok_or(AppError::NotFound)?;
+    // Where the topic is now: a reply after a move belongs to the new forum's counters.
+    let mut node = t.node_id;
     for s in &a.steps {
         let value = s.value.as_deref().unwrap_or_default();
         match s.kind.as_str() {
@@ -163,6 +165,9 @@ async fn apply_action(
                     return Err(AppError::Forbidden);
                 }
                 bf_db::moderation::topics::move_topic(pool, id, to, user.id.get()).await.db()?;
+                node = to;
+                // The notifications of a later reply read the forum from the tree.
+                state.forum.invalidate();
             }
             "reply" => {
                 // A canned reply is still text a plugin may filter; a refusal skips the step.
@@ -180,7 +185,19 @@ async fn apply_action(
                     ip: None,
                     pending: false,
                 };
-                bf_db::forum::posts::create_reply(pool, id, t.node_id, &post).await.db()?;
+                let number = bf_db::forum::posts::create_reply(pool, id, node, &post).await.db()?;
+                // Watchers, open pages, webhooks and the fediverse hear it like any reply.
+                crate::forum::posting::after_system_post(
+                    &state,
+                    user.id.get(),
+                    &user.username,
+                    &t.title,
+                    &t.slug,
+                    id,
+                    node,
+                    number,
+                )
+                .await;
             }
             _ => {}
         }

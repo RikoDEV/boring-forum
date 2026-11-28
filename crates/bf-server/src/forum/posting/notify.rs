@@ -114,6 +114,9 @@ pub(super) async fn after_post(
     )
     .await;
     crate::moderation::spam::after_post(state, author, topic_id, number, raw).await;
+    // A rule may have moved the topic: what the AI may be sent, and where it answers, goes by the
+    // forum it is in now.
+    let Some(node_id) = crate::platform::automation::forum_of(state, topic_id).await else { return };
     crate::ai::on_post(
         state,
         crate::ai::moderation::NewPost {
@@ -122,9 +125,58 @@ pub(super) async fn after_post(
             number,
             title: topic_title.to_owned(),
             author_id: author.id.get(),
+            member_id: author.id.get(),
             author: author.username.clone(),
             trust_level: author.trust_level,
             is_admin: author.is_admin,
+            raw: raw.to_owned(),
+        },
+    );
+}
+
+/// The automation, spam and AI checks of `after_post` for a public anonymous reply. `member`
+/// wrote it, so their trust level and standing count; wherever a name or account goes into the
+/// post's surroundings, it is the shared account `shown_id`'s.
+#[allow(clippy::too_many_arguments)]
+pub(super) async fn check_anonymous_post(
+    state: &AppState,
+    member: &users::User,
+    shown_id: i64,
+    topic_id: i64,
+    node_id: i64,
+    number: i32,
+    title: &str,
+    raw: &str,
+) {
+    let shown = bf_core::i18n::en("Anonymous");
+    crate::platform::automation::on_post(
+        state,
+        crate::platform::automation::PostEvent {
+            author: shown,
+            trust_level: member.trust_level,
+            topic_id,
+            node_id,
+            number,
+            title,
+            raw,
+        },
+    )
+    .await;
+    crate::moderation::spam::after_post(state, member, topic_id, number, raw).await;
+    // As in `after_post`: a rule may have moved the topic.
+    let Some(node_id) = crate::platform::automation::forum_of(state, topic_id).await else { return };
+    crate::ai::moderate_post(
+        state,
+        crate::ai::moderation::NewPost {
+            topic_id,
+            node_id,
+            number,
+            title: title.to_owned(),
+            author_id: shown_id,
+            member_id: member.id.get(),
+            author: shown.to_owned(),
+            trust_level: member.trust_level,
+            is_admin: member.is_admin,
             raw: raw.to_owned(),
         },
     );

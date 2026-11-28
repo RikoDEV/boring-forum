@@ -98,10 +98,9 @@ async fn send(
             &[("n", &ids.len()), ("max", &MAX_RECIPIENTS)],
         ));
     }
-    let job =
-        mail::start_mass_message(pool, who, &subject, &body, &b.audience, (b.notice, b.conversation), ids.len() as i32)
-            .await
-            .db()?;
+    let job = mail::start_mass_message(pool, who, &subject, &body, &b.audience, (b.notice, b.conversation), &ids)
+        .await
+        .db()?;
     let details = json!({ "recipients": ids.len(), "job": job, "notice": b.notice, "conversation": b.conversation });
     crate::admin::api::audit_log(pool, who, "mail.bulk", &subject, details).await?;
     let total = ids.len();
@@ -122,14 +121,21 @@ pub(crate) async fn resume_stalled(state: &AppState) {
             return;
         }
     };
-    for (job, sender, subject, body, audience, notice, conversation, delivered) in jobs {
+    for (job, sender, subject, body, audience, notice, conversation, delivered, recipients) in jobs {
         let Some(sender) = sender else { continue };
         let name = match bf_db::accounts::users::user_by_id(pool, sender.into()).await {
             Ok(Some(u)) => u.username,
             _ => continue,
         };
-        let audience: Audience = serde_json::from_value(audience).unwrap_or_default();
-        let Ok(ids) = mail::audience_ids(pool, &audience).await else { continue };
+        // The list fixed at send time: filtering again would shift the members past `delivered`.
+        // Only a job from before the list was recorded has to be worked out again.
+        let ids = if let Some(ids) = recipients {
+            ids
+        } else {
+            let audience: Audience = serde_json::from_value(audience).unwrap_or_default();
+            let Ok(ids) = mail::audience_ids(pool, &audience).await else { continue };
+            ids
+        };
         let rest: Vec<i64> = ids.into_iter().skip(usize::try_from(delivered).unwrap_or(0)).collect();
         tracing::info!(job, left = rest.len(), "resuming a mass message");
         let state = state.clone();
@@ -156,12 +162,21 @@ async fn deliver(
     let mut done = already;
     let mut failed = false;
     for chunk in ids.chunks(200) {
+        // `done` counts along the whole list; only the sending skips who has since dropped out.
+        let reachable = match mail::still_reachable(pool, chunk).await {
+            Ok(r) => r,
+            Err(e) => {
+                tracing::error!(error = %e, job, "mass message delivery failed");
+                failed = true;
+                break;
+            }
+        };
         if notice {
             let sent = bf_db::community::notifications::deliver(
                 pool,
                 &state.config.base_url,
                 sender.0,
-                chunk,
+                &reachable,
                 "bulk",
                 &json!({ "message": subject, "url": "/notifications" }),
                 &subject,
@@ -176,7 +191,7 @@ async fn deliver(
             }
         }
         if conversation {
-            for id in chunk.iter().filter(|id| **id != sender.0) {
+            for id in reachable.iter().filter(|id| **id != sender.0) {
                 if let Err(e) =
                     crate::community::messages::deliver_new(&state, (sender.0, &sender.1), &subject, &body, &[*id])
                         .await

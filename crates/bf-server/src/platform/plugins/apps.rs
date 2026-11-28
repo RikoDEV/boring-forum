@@ -174,22 +174,21 @@ enum Hit<'a> {
 
 fn match_route<'a>(routes: &'a [RouteDecl], rest: &str, method: &str) -> Hit<'a> {
     let rest = rest.strip_suffix('/').unwrap_or(rest);
-    let mut path = rest.to_owned();
-    let mut format = FeedFormat::Rss;
+    // The address as asked for, and, for `.atom` and `.json`, the feed they stand beside.
+    let mut asked = vec![(rest.to_owned(), FeedFormat::Rss)];
     for (ext, f) in [(".atom", FeedFormat::Atom), (".json", FeedFormat::Json)] {
         if let Some(stem) = rest.strip_suffix(ext) {
-            path = format!("{stem}.rss");
-            format = f;
+            asked.push((format!("{stem}.rss"), f));
         }
     }
-    let given: Vec<&str> = if path.is_empty() { vec![] } else { path.split('/').collect() };
-    let mut best: Option<(usize, &RouteDecl, Map<String, Value>)> = None;
+    let mut best: Option<(usize, &RouteDecl, Map<String, Value>, FeedFormat)> = None;
     let mut other_methods: Vec<String> = Vec::new();
-    for r in routes {
+    for ((path, format), r) in asked.iter().flat_map(move |a| routes.iter().map(move |r| (a, r))) {
         // `.atom` and `.json` belong to feeds only.
-        if format != FeedFormat::Rss && r.kind != "feed" {
+        if *format != FeedFormat::Rss && r.kind != "feed" {
             continue;
         }
+        let given: Vec<&str> = if path.is_empty() { vec![] } else { path.split('/').collect() };
         let Ok(segs) = segments(&r.path) else { continue };
         if segs.len() != given.len() {
             continue;
@@ -216,12 +215,13 @@ fn match_route<'a>(routes: &'a [RouteDecl], rest: &str, method: &str) -> Hit<'a>
             other_methods.extend(r.methods.iter().cloned());
             continue;
         }
+        // On a tie the address as asked for wins: it comes first.
         if best.as_ref().is_none_or(|(n, ..)| literals > *n) {
-            best = Some((literals, r, params));
+            best = Some((literals, r, params, *format));
         }
     }
     match best {
-        Some((_, route, params)) => Hit::Found { route, params, format },
+        Some((_, route, params, format)) => Hit::Found { route, params, format },
         None if !other_methods.is_empty() => Hit::Method(other_methods),
         None => Hit::None,
     }
@@ -601,6 +601,26 @@ mod tests {
         private.kind = "feed".into();
         private.login = true;
         assert!(validate_routes(&[private], &caps(), &[]).is_err());
+    }
+
+    #[test]
+    fn page_routes_may_end_in_atom_or_json() {
+        let mut feed = route("feed", "feed.rss", &["GET"]);
+        feed.kind = "feed".into();
+        let routes = vec![
+            route("data", "data.json", &["GET"]),
+            route("file", "files/{name}", &["GET"]),
+            route("any", "{slug}", &["GET"]),
+            feed,
+        ];
+        let key = |path: &str| match match_route(&routes, path, "GET") {
+            Hit::Found { route, format, .. } => (route.key.clone(), format),
+            _ => panic!("no match for {path}"),
+        };
+        assert_eq!(key("data.json"), ("data".into(), FeedFormat::Rss));
+        assert_eq!(key("files/report.json"), ("file".into(), FeedFormat::Rss));
+        assert_eq!(key("other.atom"), ("any".into(), FeedFormat::Rss));
+        assert_eq!(key("feed.atom"), ("feed".into(), FeedFormat::Atom), "a literal beats a parameter");
     }
 
     #[test]

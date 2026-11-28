@@ -51,6 +51,52 @@ struct ListQuery {
     show: String,
     #[serde(default)]
     q: String,
+    /// Which page of the list; the first when missing or unreadable.
+    #[serde(default)]
+    page: String,
+    /// Which page of the members of `club`, in its owner's tools.
+    #[serde(default)]
+    members: String,
+    #[serde(default)]
+    club: String,
+}
+
+/// Members listed at a time in a club owner's tools.
+const MEMBERS_PER_PAGE: i64 = 100;
+
+/// A page number as a query gives it, from 1.
+fn page_number(text: &str) -> i64 {
+    text.parse::<i64>().unwrap_or(1).clamp(1, 1_000_000)
+}
+
+/// "Previous" and "Next" between the pages of a list; nothing when there is only one.
+fn pager(page: i64, has_next: bool, url: impl Fn(i64) -> String) -> String {
+    if page <= 1 && !has_next {
+        return String::new();
+    }
+    let link = |n: i64, label: String| format!("<a href=\"{}\">{label}</a>", esc(&url(n)));
+    let mut html = format!("<nav class=\"bf-segments small\" aria-label=\"{}\">", trh("Pages"));
+    if page > 1 {
+        html.push_str(&link(page - 1, trh("Previous")));
+    }
+    if has_next {
+        html.push_str(&link(page + 1, trh("Next")));
+    }
+    html.push_str("</nav>");
+    html
+}
+
+/// The address of a page of the clubs list, keeping the tab and the search.
+fn list_url(mine_only: bool, search: &str, page: i64) -> String {
+    let mut query = url::form_urlencoded::Serializer::new(String::new());
+    if mine_only {
+        query.append_pair("show", "mine");
+    }
+    if !search.is_empty() {
+        query.append_pair("q", search);
+    }
+    query.append_pair("page", &page.to_string());
+    format!("/clubs?{}", query.finish())
 }
 
 /// A small coloured mark with the club's first letter; the colour follows the name.
@@ -98,6 +144,8 @@ fn card(
     token: &str,
     requests: &[(i64, i64, String)],
     people: &[(i64, String)],
+    // The page of members shown, from 1.
+    members_page: i64,
 ) -> String {
     let name = esc(&c.name);
     let visible = c.open || c.joined || c.owner_id == viewer && viewer.is_some();
@@ -160,10 +208,13 @@ fn card(
                 tr1 = trh("Remove"),
                 tr2 = trh("Ban"))));
         }
-        let ppl = if ppl.is_empty() {
+        let pages = pager(members_page, members_page * MEMBERS_PER_PAGE < c.members, |n| {
+            format!("/clubs?show=mine&club={id}&members={n}#club-{id}", id = c.id)
+        });
+        let ppl = if ppl.is_empty() && pages.is_empty() {
             String::new()
         } else {
-            format!("<h4>{tr1}</h4><ul class=\"bf-people bf-club-people\">{ppl}</ul>", tr1 = trh("Members"))
+            format!("<h4>{tr1}</h4><ul class=\"bf-people bf-club-people\">{ppl}</ul>{pages}", tr1 = trh("Members"))
         };
         let own = format!(
             "<form method=\"post\" action=\"/clubs/{id}/transfer\" class=\"bf-club-inline-form\" data-confirm=\"{c1}\">{h}<label class=\"bf-field\"><input name=\"username\" placeholder=\" \" autocomplete=\"off\" required data-people-input data-max=\"1\"><span class=\"bf-field-label\">{t1}</span></label><button class=\"btn\">{t2}</button></form>\
@@ -182,7 +233,7 @@ fn card(
             "<details class=\"bf-club-manage bf-disclosure\"{}><summary>{trm}{}</summary>{req}{ppl}
              <form method=\"post\" action=\"/clubs/{id}/invite\" class=\"bf-club-inline-form\">{h}<label class=\"bf-field\"><input name=\"username\" placeholder=\" \" autocomplete=\"off\" required data-people-input data-max=\"1\"><span class=\"bf-field-label\">{tr1}</span></label><button class=\"btn\">{tr2}</button></form>
              <form method=\"post\" action=\"/clubs/{id}/describe\" class=\"stack\">{h}<label class=\"bf-field\"><textarea name=\"description\" rows=\"2\" maxlength=\"300\" placeholder=\" \">{desc}</textarea><span class=\"bf-field-label\">{tr3}</span></label><button class=\"btn\">{tr4}</button></form>{own}</details>",
-            if waiting.is_empty() { "" } else { " open" },
+            if waiting.is_empty() && members_page == 1 { "" } else { " open" },
             if waiting.is_empty() { String::new() } else { format!(" <span class=\"bf-badge is-bad\">{}</span>", waiting.len()) },
             id = c.id,
             h = hidden_csrf(token),
@@ -207,27 +258,29 @@ async fn list(
     state.require_feature("clubs_enabled")?;
     let pool = state.db()?;
     let viewer = v.user.as_ref().map(|u| u.id);
-    let rows = clubs::clubs(pool, viewer.map(bf_core::ids::UserId::get)).await.db()?;
+    let mine_only = q.show == "mine" && viewer.is_some();
+    let needle = q.q.trim();
+    let page = page_number(&q.page);
+    let per_page = clubs::CLUBS_PER_PAGE;
+    let mut rows = clubs::clubs(pool, viewer.map(bf_core::ids::UserId::get), mine_only, needle, (page - 1) * per_page)
+        .await
+        .db()?;
+    let has_next = rows.len() as i64 > per_page;
+    rows.truncate(per_page as usize);
+    let invites = match viewer {
+        Some(id) => clubs::invitations(pool, id.get()).await.db()?,
+        None => vec![],
+    };
     let requests = match viewer {
         Some(id) => clubs::club_requests(pool, id.get()).await.db()?,
         None => vec![],
     };
     let ctx = begin(&state, &v);
     let token = ctx.token.clone();
-    let mine_only = q.show == "mine" && viewer.is_some();
-    let needle = q.q.trim().to_lowercase();
-    let shown: Vec<&clubs::Club> = rows
-        .iter()
-        .filter(|c| !mine_only || c.joined || (viewer.is_some() && c.owner_id == viewer.map(bf_core::ids::UserId::get)))
-        .filter(|c| {
-            !c.archived || c.joined || (viewer.is_some() && c.owner_id == viewer.map(bf_core::ids::UserId::get))
-        })
-        .filter(|c| needle.is_empty() || c.name.to_lowercase().contains(&needle))
-        .collect();
 
     let mut html = String::new();
     // Invitations come first: they are waiting for an answer.
-    html.push_str(&invitations_html(&rows, &token));
+    html.push_str(&invitations_html(&invites, &token));
     if !requests.is_empty() {
         html.push_str(&format!(
             "<p class=\"bf-notice\">{} {tr3} <strong>{tr1}</strong> {tr2}</p>",
@@ -238,7 +291,7 @@ async fn list(
         ));
     }
     html.push_str(&club_bar_html(viewer.is_some(), mine_only, &q.q));
-    if shown.is_empty() {
+    if rows.is_empty() {
         let empty = if !needle.is_empty() {
             tr("No club matches that name.")
         } else if mine_only {
@@ -249,17 +302,20 @@ async fn list(
         html.push_str(&format!("<section class=\"bf-box block\">{}</section>", people::empty("users", &empty)));
     } else {
         html.push_str("<ul class=\"bf-club-grid\">");
-        for c in shown {
+        for c in &rows {
+            let members_page = if q.club.parse() == Ok(c.id) { page_number(&q.members) } else { 1 };
             // Only owners see their members: the list is theirs to manage.
             let people = if c.joined && viewer.is_some() && c.owner_id == viewer.map(bf_core::ids::UserId::get) {
-                clubs::club_members(pool, c.group_id, c.owner_id, 100).await.db()?
+                let offset = (members_page - 1) * MEMBERS_PER_PAGE;
+                clubs::club_members(pool, c.group_id, c.owner_id, MEMBERS_PER_PAGE, offset).await.db()?
             } else {
                 vec![]
             };
-            html.push_str(&card(c, viewer.map(bf_core::ids::UserId::get), &token, &requests, &people));
+            html.push_str(&card(c, viewer.map(bf_core::ids::UserId::get), &token, &requests, &people, members_page));
         }
         html.push_str("</ul>");
     }
+    html.push_str(&pager(page, has_next, |n| list_url(mine_only, needle, n)));
     let (actions, start_notice) = start_club_html(&state, &v, pool, &token).await?;
     html.push_str(&start_notice);
     let shell = Shell {
@@ -440,7 +496,7 @@ async fn create(State(state): State<AppState>, v: Viewer, Form(f): Form<CreateFo
         .await?;
         return Ok(crate::moderation::held::held_page(&state, &v));
     }
-    let id = create_now_capped(&state, user.id.get(), name, open, cap).await?;
+    let id = create_now(&state, user.id.get(), name, open, cap).await?;
     if !about.text.is_empty() {
         describe_now(&state, id, &about.text).await?;
     }
@@ -448,14 +504,10 @@ async fn create(State(state): State<AppState>, v: Viewer, Form(f): Form<CreateFo
 }
 
 /// Creates a club: its group, forum and permissions, run by its owner. Also used when a held
-/// club is approved.
-pub(crate) async fn create_now(state: &AppState, owner: i64, name: &str, open: bool) -> Result<i64, AppError> {
-    create_now_capped(state, owner, name, open, None).await
-}
-
-/// [`create_now`] for a member limited to `cap` clubs. The limit is enforced when the club row is
-/// written, under a per-member lock; a refused club leaves no group or forum behind.
-async fn create_now_capped(
+/// club is approved. `cap` is how many clubs the owner may have (`None` for an administrator).
+/// The limit is enforced when the club row is written, under a per-member lock; a refused club
+/// leaves no group or forum behind.
+pub(crate) async fn create_now(
     state: &AppState,
     owner: i64,
     name: &str,
@@ -465,7 +517,8 @@ async fn create_now_capped(
     let s = state.settings();
     let slug = slugify(name);
     let pool = state.db()?;
-    let group_name = format!("Club: {name}");
+    let group_name = bf_core::i18n::T::new(bf_core::i18n::site_language(state.settings().str("default_locale")))
+        .msgf("Club group: {name}", &[("name", name)]);
     let group = bf_db::admin::members::create_group(pool, &group_name, &format!("club-{slug}"), owner)
         .await
         .map_err(|_| AppError::Validation("That club name is taken.".into()))?;
@@ -550,7 +603,12 @@ async fn describe(
 ) -> Result<Response, AppError> {
     state.require_feature("clubs_enabled")?;
     v.check_csrf(&f.csrf)?;
-    owner_of(&state, &v, id, false).await?;
+    let user = owner_of(&state, &v, id, false).await?.0;
+    // The description is public text, so the same account rules as every other write.
+    if v.actor.silenced {
+        return Err(AppError::Forbidden);
+    }
+    crate::moderation::gate::account_ready(&state, user).map_err(AppError::Validation)?;
     let about = crate::moderation::gate::words(&state, &v, f.description.trim()).await?;
     if about.held {
         return Err(AppError::Validation("That description needs a moderator; please choose other words.".into()));
@@ -795,6 +853,20 @@ async fn delete(
     v.check_csrf(&f.csrf)?;
     let c = owner_of(&state, &v, id, true).await?.1;
     let actor = v.require_user()?.id.get();
+    let limited: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM clubs c JOIN tag_group_nodes t ON t.node_id = c.node_id
+         WHERE c.id = $1 AND NOT EXISTS (SELECT 1 FROM tag_group_nodes o
+                                         WHERE o.group_id = t.group_id AND o.node_id <> c.node_id))",
+    )
+    .bind(c.id)
+    .fetch_one(state.db()?)
+    .await
+    .db()?;
+    if limited {
+        return Err(AppError::Validation(
+            "Some tags are limited to this club's forum only. Ask an administrator to change that first.".into(),
+        ));
+    }
     if !clubs::delete_club(state.db()?, c.id, actor).await.db()? {
         return Err(AppError::Validation("A club with topics cannot be deleted. Archive it instead.".into()));
     }

@@ -80,13 +80,27 @@ fn is_guest_get(req: &Request) -> bool {
     if req.uri().path().starts_with("/uploads/") {
         return false;
     }
-    let has_session = req
-        .headers()
+    let has_session = cookies(req).any(|kv| kv.starts_with(SESSION_COOKIE));
+    !has_session && !has_sort_of_their_own(req)
+}
+
+fn cookies(req: &Request) -> impl Iterator<Item = &str> {
+    req.headers()
         .get_all(header::COOKIE)
         .iter()
         .filter_map(|v| v.to_str().ok())
-        .any(|c| c.split(';').any(|kv| kv.trim_start().starts_with(SESSION_COOKIE)));
-    !has_session
+        .flat_map(|c| c.split(';'))
+        .map(str::trim_start)
+}
+
+/// A guest who chose how a forum is sorted is shown it that way (the `bf_sort_{id}` cookie on
+/// `/c/{slug}/{id}`). Their page is theirs alone: neither answered from a copy made for others,
+/// nor handed to the guests waiting for the same address to be rendered.
+fn has_sort_of_their_own(req: &Request) -> bool {
+    let Some(rest) = req.uri().path().strip_prefix("/c/") else { return false };
+    let Some(id) = rest.split_once('/').and_then(|(_, id)| id.parse::<i64>().ok()) else { return false };
+    let name = format!("bf_sort_{id}=");
+    cookies(req).any(|kv| kv.starts_with(&name))
 }
 
 fn storable(res: &Response) -> bool {
@@ -237,6 +251,37 @@ mod tests {
             assert_eq!(res.unwrap().status(), StatusCode::OK);
         }
         assert_eq!(counter.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn a_guest_with_a_remembered_sort_gets_a_page_of_their_own() {
+        use axum::http::Request;
+        let counter = Arc::new(AtomicUsize::new(0));
+        let c = counter.clone();
+        let app = Router::new()
+            .route(
+                "/c/{slug}/{id}",
+                get(move || {
+                    let c = c.clone();
+                    async move { format!("render {}", c.fetch_add(1, Ordering::SeqCst)) }
+                }),
+            )
+            .layer(middleware::from_fn_with_state(Microcache::new(Duration::from_secs(5)), layer));
+        let ask = |cookie: &'static str| {
+            let mut req = Request::get("/c/general/7");
+            if !cookie.is_empty() {
+                req = req.header(header::COOKIE, cookie);
+            }
+            app.clone().oneshot(req.body(Body::empty()).unwrap())
+        };
+        for cookie in ["", "", "bf_sort_7=newest", "bf_sort_7=newest"] {
+            ask(cookie).await.unwrap();
+        }
+        // One shared render, and one for each request that carries the forum's sort.
+        assert_eq!(counter.load(Ordering::SeqCst), 3);
+        // Another forum's choice changes nothing here.
+        ask("a=1; bf_sort_8=newest").await.unwrap();
+        assert_eq!(counter.load(Ordering::SeqCst), 3);
     }
 
     #[tokio::test]

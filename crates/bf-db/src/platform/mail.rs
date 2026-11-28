@@ -150,11 +150,13 @@ pub async fn skip_mail_to_bad_addresses(pool: &PgPool) -> Result<(), Error> {
     sqlx::query(
         "UPDATE mail_outbox o SET sent_at = now(), last_error = 'skipped: read before sending'
          WHERE o.sent_at IS NULL AND o.unless_read_user IS NOT NULL AND o.not_before <= now() AND EXISTS (
-           SELECT 1 FROM notifications n WHERE n.user_id = o.unless_read_user AND n.read AND n.data->>'url' = o.unless_read_url
-             AND n.created_at >= o.created_at - interval '1 minute')",
+           SELECT 1 FROM notifications n WHERE n.user_id = o.unless_read_user AND n.read AND n.in_app
+             AND n.data->>'url' = o.unless_read_url AND n.created_at >= o.created_at - interval '1 minute')",
     )
     .execute(pool)
     .await?;
+    // Account notices still go out: the one saying a post was hidden is about a hidden post.
+    let account: Vec<&str> = bf_core::notifications::KINDS.iter().filter(|k| k.mandatory).map(|k| k.key).collect();
     // Held notification mail about a post removed since it was queued: it may quote it.
     sqlx::query(
         "UPDATE mail_outbox o SET sent_at = now(), last_error = 'skipped: post no longer visible'
@@ -163,12 +165,14 @@ pub async fn skip_mail_to_bad_addresses(pool: &PgPool) -> Result<(), Error> {
            AND EXISTS (SELECT 1 FROM posts p
                        WHERE p.item_id = substring(o.unless_read_url from '^/t/[^/]+/([0-9]{1,18})')::bigint
                          AND p.post_number = substring(o.unless_read_url from '#post-([0-9]{1,9})$')::int
-                         AND p.state <> 'visible')",
+                         AND p.state <> 'visible')
+           AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.user_id = o.unless_read_user
+                           AND n.data->>'url' = o.unless_read_url AND n.kind = ANY($1))",
     )
+    .bind(&account)
     .execute(pool)
     .await?;
     // Held notification mail about a topic that is gone or hidden since it was queued.
-    let account: Vec<&str> = bf_core::notifications::KINDS.iter().filter(|k| k.mandatory).map(|k| k.key).collect();
     sqlx::query(
         "UPDATE mail_outbox o SET sent_at = now(), last_error = 'skipped: topic no longer visible'
          WHERE o.sent_at IS NULL AND o.unless_read_user IS NOT NULL
@@ -280,6 +284,8 @@ pub struct MassMessage {
     pub finished_at: Option<DateTime<Utc>>,
 }
 
+/// Records a new delivery to `ids`. The list is kept as it is until delivery ends: `delivered`
+/// counts along it, so a resumed delivery carries on where it stopped.
 pub async fn start_mass_message(
     pool: &PgPool,
     sender: Option<i64>,
@@ -287,11 +293,11 @@ pub async fn start_mass_message(
     body: &str,
     audience: &Audience,
     (notice, conversation): (bool, bool),
-    recipients: i32,
+    ids: &[i64],
 ) -> Result<i64, Error> {
     sqlx::query_scalar(
-        "INSERT INTO mass_messages (sender_id, subject, body, audience, notice, conversation, recipients)
-         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id",
+        "INSERT INTO mass_messages (sender_id, subject, body, audience, notice, conversation, recipients, recipient_ids)
+         VALUES ($1, $2, $3, $4, $5, $6, cardinality($7::bigint[]), $7) RETURNING id",
     )
     .bind(sender)
     .bind(subject)
@@ -299,14 +305,29 @@ pub async fn start_mass_message(
     .bind(serde_json::to_value(audience).unwrap_or_default())
     .bind(notice)
     .bind(conversation)
-    .bind(recipients)
+    .bind(ids)
     .fetch_one(pool)
+    .await
+}
+
+/// Those of `ids` that a message can still reach: an account may be suspended, leaving or erased
+/// between the moment a message was sent and the moment its batch goes out.
+pub async fn still_reachable(pool: &PgPool, ids: &[i64]) -> Result<Vec<i64>, Error> {
+    sqlx::query_scalar(
+        "SELECT u.id FROM users u WHERE u.id = ANY($1) AND u.approved AND NOT u.remote AND u.delete_after IS NULL
+           AND NOT u.email_bad AND u.email_lower NOT LIKE '%.invalid'
+           AND (u.suspended_until IS NULL OR u.suspended_until < now())
+         ORDER BY u.id",
+    )
+    .bind(ids)
+    .fetch_all(pool)
     .await
 }
 
 pub async fn mass_message_progress(pool: &PgPool, id: i64, delivered: i32, status: &str) -> Result<(), Error> {
     sqlx::query(
         "UPDATE mass_messages SET delivered = $2, status = $3,
+           recipient_ids = CASE WHEN $3 = 'running' THEN recipient_ids END,
            finished_at = CASE WHEN $3 = 'running' THEN NULL ELSE now() END, updated_at = now() WHERE id = $1",
     )
     .bind(id)
@@ -318,8 +339,9 @@ pub async fn mass_message_progress(pool: &PgPool, id: i64, delivered: i32, statu
 }
 
 /// A job whose delivery stopped with the server: (id, sender, subject, body, audience, notice,
-/// conversation, delivered so far).
-pub type StalledJob = (i64, Option<i64>, String, String, serde_json::Value, bool, bool, i32);
+/// conversation, delivered so far, the recipients fixed at send time; `None` for a job started
+/// before they were recorded).
+pub type StalledJob = (i64, Option<i64>, String, String, serde_json::Value, bool, bool, i32, Option<Vec<i64>>);
 
 /// Claims the deliveries nobody has advanced for five minutes (the server stopped), so each is
 /// resumed by exactly one node; the claim is itself a heartbeat.
@@ -328,7 +350,7 @@ pub async fn claim_stalled_mass_messages(pool: &PgPool) -> Result<Vec<StalledJob
         "UPDATE mass_messages SET updated_at = now()
          WHERE status = 'running' AND updated_at < now() - interval '5 minutes'
            AND created_at > now() - interval '2 hours'
-         RETURNING id, sender_id, subject, body, audience, notice, conversation, delivered",
+         RETURNING id, sender_id, subject, body, audience, notice, conversation, delivered, recipient_ids",
     )
     .fetch_all(pool)
     .await
@@ -337,7 +359,7 @@ pub async fn claim_stalled_mass_messages(pool: &PgPool) -> Result<Vec<StalledJob
 /// A delivery that kept stalling for two hours will not finish: say so.
 pub async fn fail_stale_mass_messages(pool: &PgPool) -> Result<u64, Error> {
     Ok(sqlx::query(
-        "UPDATE mass_messages SET status = 'failed', finished_at = now()
+        "UPDATE mass_messages SET status = 'failed', finished_at = now(), recipient_ids = NULL
          WHERE status = 'running' AND created_at < now() - interval '2 hours'",
     )
     .execute(pool)

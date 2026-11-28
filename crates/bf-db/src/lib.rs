@@ -82,7 +82,16 @@ pub async fn connect(url: &str, max_connections: u32) -> Result<PgPool, Error> {
 }
 
 pub async fn migrate(pool: &PgPool) -> Result<(), sqlx::migrate::MigrateError> {
-    MIGRATOR.run(pool).await
+    // A migration may rewrite or index a large table, which takes longer than a page may wait for
+    // a query. The connection leaves the pool and is closed afterwards, so nothing else runs
+    // without the limit (closing it also lets go of the migration lock if a migration failed).
+    let mut conn = pool.acquire().await?.detach();
+    sqlx::query("SET statement_timeout = 0").execute(&mut conn).await?;
+    // `run_direct` is `run` on a connection already in hand.
+    let done = MIGRATOR.run_direct(None, &mut conn, false).await;
+    // Whatever closing says, the migrations are in or `done` holds why not.
+    let _ = sqlx::Connection::close(conn).await;
+    done
 }
 
 /// Whether every migration this binary embeds has been applied (readiness).

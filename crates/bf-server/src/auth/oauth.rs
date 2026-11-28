@@ -113,7 +113,7 @@ fn providers(s: &Settings) -> Vec<Configured> {
         match Provider::oidc(&a, &t, &u) {
             Ok(provider) => out.push(Configured {
                 provider,
-                label: value(s, "login_oidc_name").unwrap_or_else(|| "Single sign-on".into()),
+                label: value(s, "login_oidc_name").unwrap_or_else(|| crate::http::i18n::tr("Single sign-on")),
                 client_id: id,
                 client_secret: secret,
                 apple: None,
@@ -447,6 +447,23 @@ pub(crate) fn username_base(name: &str) -> String {
     clean_username(name).unwrap_or_else(|| format!("member{}", &bf_core::auth::random_token()[..6]))
 }
 
+/// A name nobody chose, for an account whose own cannot be used, as long as the site's length
+/// settings (`min_username_length` to `max_username_length`) allow.
+fn generated_name(min: i64, max: i64) -> String {
+    let min = min.clamp(3, 20);
+    let len = 12.clamp(min, max.clamp(min, 20)) as usize;
+    // A short limit leaves no room for the word and enough random characters after it.
+    let word = if len >= 10 { "member" } else { "u" };
+    format!("{word}{}", bf_core::auth::random_token()).chars().take(len).collect()
+}
+
+/// Whether a name nobody typed into the sign-up form may be given to a new account: the
+/// reserved names and lengths of the site, and no name a member gave up in the last year.
+async fn name_refused(state: &AppState, pool: &sqlx::PgPool, name: &str) -> Result<bool, AppError> {
+    Ok(crate::auth::username_problem(state, name).is_some()
+        || bf_db::accounts::users::name_reserved(pool, name).await.db()?)
+}
+
 async fn callback(
     State(state): State<AppState>,
     v: Viewer,
@@ -617,19 +634,27 @@ pub(crate) async fn sign_in_external(
             if bf_db::accounts::users::email_alias_owner(pool, &alias_local, &alias_domain).await.db()?.is_some() {
                 return Err(AppError::Validation("That email address cannot be used here.".into()));
             }
+            let (shortest, longest) = (s.int("min_username_length"), s.int("max_username_length"));
             let mut base = chosen.map_or_else(|| username_base(&ext.name), str::to_owned);
             if !crate::moderation::gate::username_ok(&state.forum.get(pool).await?.words, &base)
                 || bf_db::accounts::users::skeleton_taken(pool, &bf_core::auth::username_skeleton(&base), None)
                     .await
                     .db()?
+                || name_refused(state, pool, &base).await?
             {
-                base = format!("member{}", &bf_core::auth::random_token()[..6]);
+                base = generated_name(shortest, longest);
             }
-            let id = security::create_external_user(pool, &base, &email, ext.email_verified).await.db()?;
+            let mut id = security::create_external_user(pool, &base, &email, ext.email_verified).await.db()?;
             // The name is only final once the account exists (a taken base gets a number), so the
             // plugins' `user.before_register` sees that name; a refusal removes the new account.
-            let final_name =
+            let mut final_name =
                 bf_db::accounts::users::user_by_id(pool, id).await.db()?.map_or_else(|| base.clone(), |u| u.username);
+            // The numbered name meets the same rules: it may be too long, reserved or given up.
+            if final_name != base && name_refused(state, pool, &final_name).await? {
+                sqlx::query("DELETE FROM users WHERE id = $1").bind(id).execute(pool).await.db()?;
+                final_name = generated_name(shortest, longest);
+                id = security::create_external_user(pool, &final_name, &email, ext.email_verified).await.db()?;
+            }
             // The registration fields a provider cannot collect are skipped; plugins' sign-up
             // validation (`signup.validate`) still runs, with no answers.
             let mut refusal = crate::platform::plugins::registration_refused(state, &final_name, &email).await;
@@ -682,5 +707,16 @@ mod tests {
         assert_eq!(username_base("octo-cat"), "octo-cat");
         assert!(username_base("李").starts_with("member"));
         assert!(username_base("admin").starts_with("member"), "reserved names are not taken");
+    }
+
+    #[test]
+    fn generated_names_keep_to_the_length_settings() {
+        for (min, max) in [(3, 20), (3, 3), (3, 6), (3, 9), (15, 20), (20, 20), (12, 5)] {
+            let name = generated_name(min, max);
+            let len = name.len() as i64;
+            assert!(len >= min && len <= max.max(min), "{name} for {min}..{max}");
+            assert!(bf_core::auth::validate_username(&name).is_ok(), "{name}");
+        }
+        assert!(generated_name(3, 20).starts_with("member"));
     }
 }

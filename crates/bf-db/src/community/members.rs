@@ -22,11 +22,14 @@ pub async fn members(pool: &PgPool, by_reputation: bool, limit: i64) -> Result<V
     .await
 }
 
-/// Staff directory: (username, group name). Primary groups 3 (moderators) and 4 (admins).
+/// Staff directory: (username, group name). Members of group 3 (moderators) or 4 (admins), as
+/// their primary or another group, each under the higher of the two.
 pub async fn staff(pool: &PgPool) -> Result<Vec<(String, String)>, Error> {
     sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT u.username, g.name FROM users u JOIN groups g ON g.id = u.primary_group_id
-         WHERE {REAL} AND u.primary_group_id IN (3, 4) ORDER BY u.primary_group_id DESC, u.username LIMIT 200"
+        "SELECT u.username, g.name FROM users u JOIN groups g ON g.id =
+           (SELECT max(x) FROM unnest(array_prepend(u.primary_group_id, ARRAY(
+                SELECT s.group_id FROM user_secondary_groups s WHERE s.user_id = u.id))) x WHERE x IN (3, 4))
+         WHERE {REAL} ORDER BY g.id DESC, u.username LIMIT 200"
     )))
     .fetch_all(pool)
     .await

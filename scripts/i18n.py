@@ -260,7 +260,9 @@ def setting_labels(seen):
     src = ''.join(open(os.path.join(defs_dir, f), encoding='utf-8').read() for f in sorted(os.listdir(defs_dir)) if f.endswith('.rs'))
     page = open(os.path.join(ROOT, 'web', 'admin', 'src', 'lib', 'settings-meta.js'), encoding='utf-8').read()
     labelled = set(re.findall(r'\b([a-z0-9_]+): tr\(', page))
-    for key in re.findall(r'\b(?:def|int)\(\s*"([a-z0-9_]+)"', src):
+    # Every way a setting is written in defs/: a helper's first argument, or a struct's `key:`.
+    pattern = r'(?:\b(?:def|int|text|flag|switch|number)\(\s*|\bkey: )"([a-z][a-z0-9_]+)"'
+    for key in re.findall(pattern, src):
         if key not in labelled:
             text = key[0].upper() + key[1:].replace('_', ' ')
             seen.setdefault(msg_key(text, 'admin'), text)

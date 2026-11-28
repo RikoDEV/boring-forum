@@ -478,8 +478,8 @@ fn draw(c: &Card) -> Option<Vec<u8>> {
 }
 
 /// The words for each kind of page, in the site's language.
-fn kind_label(state: &AppState, kind: &str) -> String {
-    let t = bf_core::i18n::T::new(bf_core::i18n::site_language(state.settings().str("default_locale")));
+fn kind_label(style: &Style, kind: &str) -> String {
+    let t = bf_core::i18n::T::new(&style.language);
     match kind {
         "topic" => t.msg("Topic"),
         "forum" => t.msg("Forum"),
@@ -491,10 +491,9 @@ fn kind_label(state: &AppState, kind: &str) -> String {
 }
 
 /// The logo for this background: the dark-scheme logo on a dark background when there is one.
-fn logo_path(state: &AppState, style: &Style) -> String {
-    let s = state.settings();
+fn logo_path(style: &Style) -> String {
     let dark = style.template == "poster" || luminance(&style.background) < 0.5;
-    let (main, alt) = (s.str("logo_url"), s.str("logo_dark_url"));
+    let (main, alt) = (style.logo_light.as_str(), style.logo_dark.as_str());
     if dark && !alt.is_empty() {
         alt.to_owned()
     } else if !main.is_empty() {
@@ -511,14 +510,13 @@ async fn build(
     title: String,
     description: String,
 ) -> Result<axum::body::Bytes, AppError> {
-    let s = state.settings();
     let wants_background = style.template == "poster" && !style.background_image.is_empty();
     let card = Card {
         style: style.clone(),
-        kind_label: kind_label(state, kind),
+        kind_label: kind_label(style, kind),
         title,
         description,
-        site_name: s.str("site_name").to_owned(),
+        site_name: style.name.clone(),
         footer: if style.footer.is_empty() {
             state
                 .config
@@ -528,7 +526,7 @@ async fn build(
         } else {
             style.footer.clone()
         },
-        logo: if style.logo { asset(&logo_path(state, style), false).await } else { None },
+        logo: if style.logo { asset(&logo_path(style), false).await } else { None },
         background: if wants_background { asset(&style.background_image, true).await } else { None },
     };
     let permit = tokio::time::timeout(Duration::from_secs(5), DRAWING.clone().acquire_owned())

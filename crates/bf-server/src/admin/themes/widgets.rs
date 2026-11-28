@@ -318,7 +318,7 @@ fn presence_html(title: &str, names: &[String], members: i64, guests: i64, bot_c
                 "<li><span class=\"bf-browsing-chip is-bot\" data-tip=\"{}\"><span class=\"bf-browsing-avatar bf-browsing-bot\">{}</span><span class=\"bf-browsing-name\">{}</span></span></li>",
                 trh("A crawler, not a person"),
                 icon("cpu"),
-                esc(b)
+                esc(&crate::http::i18n::lang().stored(b))
             ));
         }
         html.push_str("</ul>");
@@ -425,7 +425,9 @@ pub(super) async fn render_widget(state: &AppState, w: &themes::Widget) -> Resul
         }
         "stats" => {
             let s = bf_db::admin::maintenance::index_stats(pool).await.db()?;
-            format!("<p class=\"small\">{} topics · {} posts · {} members</p>", s.topics, s.posts, s.members)
+            let t = crate::http::i18n::lang();
+            let line = [t.n("count.topics", s.topics), t.n("count.posts", s.posts), t.n("count.members", s.members)];
+            format!("<p class=\"small\">{}</p>", esc(&line.join(" · ")))
         }
         // Your own HTML, through the same allow-list as posts: markup and links, no scripts or styles.
         "html" => bf_cook::sanitize(w.config.get("html").and_then(Value::as_str).unwrap_or_default()),
@@ -455,9 +457,12 @@ pub(super) async fn render_widget(state: &AppState, w: &themes::Widget) -> Resul
                 bf_db::community::events::events_between(pool, &public, today, today + chrono::Duration::days(90))
                     .await
                     .db()?;
+            let mut listed = std::collections::HashSet::new();
             let items: String = rows
                 .iter()
                 .filter(|(e, _, _)| e.starts_at >= chrono::Utc::now() - chrono::Duration::hours(3))
+                // A repeating event is listed once, at its next occurrence.
+                .filter(|(e, _, _)| listed.insert(e.item_id))
                 .take(limit as usize)
                 .map(|(e, slug, title)| {
                     format!(
@@ -535,9 +540,11 @@ pub(super) async fn render_widget(state: &AppState, w: &themes::Widget) -> Resul
                 html.push_str("</tr>");
             }
             html.push_str("</tbody></table>");
+            let mut listed = std::collections::HashSet::new();
             let soon: Vec<_> = rows
                 .iter()
                 .filter(|(e, _, _)| e.starts_at >= chrono::Utc::now() - chrono::Duration::hours(3))
+                .filter(|(e, _, _)| listed.insert(e.item_id))
                 .take(limit as usize)
                 .collect();
             if soon.is_empty() {

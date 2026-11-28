@@ -93,6 +93,39 @@ pub struct Due {
 /// Pushes give up after this many sends.
 pub const MAX_ATTEMPTS: i32 = 6;
 
+/// The locks of transactions that are writing to `notifications`.
+macro_rules! writing {
+    () => {
+        "FROM pg_locks WHERE locktype = 'relation' AND relation = 'notifications'::regclass
+         AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
+         AND mode = 'RowExclusiveLock' AND granted AND pid <> pg_backend_pid()"
+    };
+}
+
+/// Waits, about a second at most, until the transactions writing to `notifications` now have
+/// ended; false if one has not. After it every id handed out before the call is either committed
+/// or gone, since a writer locks the table before it takes an id. It only watches: unlike a table
+/// lock it holds up no writer. Ones that start meanwhile get higher ids and are not waited for.
+async fn writers_finished(conn: &mut sqlx::PgConnection) -> Result<bool, Error> {
+    let writers: Vec<String> =
+        sqlx::query_scalar(concat!("SELECT virtualtransaction ", writing!())).fetch_all(&mut *conn).await?;
+    if writers.is_empty() {
+        return Ok(true);
+    }
+    for _ in 0..20 {
+        sqlx::query("SELECT pg_sleep(0.05)").execute(&mut *conn).await?;
+        let busy: bool =
+            sqlx::query_scalar(concat!("SELECT EXISTS (SELECT 1 ", writing!(), " AND virtualtransaction = ANY($1))"))
+                .bind(&writers)
+                .fetch_one(&mut *conn)
+                .await?;
+        if !busy {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 /// Turns the next `limit` new notifications (by notification, not by device) into queue rows,
 /// one per subscribed device, and moves the cursor past them in the same transaction. Members in
 /// do-not-disturb are skipped: push interrupts, just as email does. Only one node does this at a
@@ -113,6 +146,11 @@ pub async fn fan_out(pool: &PgPool, limit: i64) -> Result<i64, Error> {
             .fetch_one(&mut *tx)
             .await?;
     let Some(upto) = upto else { return Ok(0) };
+    // Ids are handed out before their rows commit: a lower one than `upto` may still be on its
+    // way, and the cursor must not pass it.
+    if !writers_finished(&mut tx).await? {
+        return Ok(0);
+    }
     sqlx::query(
         "INSERT INTO push_queue (notification_id, endpoint)
          SELECT n.id, s.endpoint FROM notifications n

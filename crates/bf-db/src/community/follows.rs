@@ -151,7 +151,7 @@ pub async fn followers(pool: &PgPool, user: i64, limit: i64) -> Result<(i64, Vec
     sqlx::query_as(
         "SELECT (SELECT count(*) FROM user_follows WHERE target_id = $1),
                 coalesce(ARRAY(SELECT u.username FROM user_follows f JOIN users u ON u.id = f.user_id
-                               WHERE f.target_id = $1 ORDER BY f.user_id DESC LIMIT $2), '{}')",
+                               WHERE f.target_id = $1 ORDER BY f.created_at DESC, f.user_id DESC LIMIT $2), '{}')",
     )
     .bind(user)
     .bind(limit)

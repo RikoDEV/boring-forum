@@ -151,7 +151,11 @@ pub(super) async fn settings_page_ex(
                 created: ago(s.created_at),
                 last_used: ago(s.last_used_at),
                 ip: s.ip.map(|i| i.ip().to_string()),
-                device: s.user_agent.as_deref().map(bf_core::auth::device_label),
+                device: s.user_agent.as_deref().map(|ua| {
+                    let (browser, system) = bf_core::auth::device_parts(ua);
+                    let t = v.t();
+                    t.msgf("{browser} on {system}", &[("browser", &t.msg(browser)), ("system", &t.msg(system))])
+                }),
                 country: s.country.map(|c| c.to_lowercase()).filter(|c| bf_web::assets::flag(c).is_some()),
             })
             .collect(),
@@ -167,7 +171,9 @@ pub(super) async fn settings(
     settings_page_ex(&state, &v, q.setup.as_deref() == Some("2fa"), None, None, None, None, q.unmuted).await
 }
 
-/// The profile fields the admin defined, each with this member's answer.
+/// The profile fields the admin defined, each with this member's answer. A plugin's own
+/// (not editable) are left out: saving ignores them, and a required empty one would stop the
+/// browser from sending the form at all.
 async fn custom_field_inputs(
     pool: &sqlx::PgPool,
     v: &Viewer,
@@ -178,6 +184,7 @@ async fn custom_field_inputs(
         .await
         .db()?
         .into_iter()
+        .filter(|f| f.editable)
         .map(|f| {
             let value = values.iter().find(|(id, _)| *id == f.id).map(|(_, v)| v.clone()).unwrap_or_default();
             let hint = f.hint(&v.t());

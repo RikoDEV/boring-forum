@@ -113,8 +113,8 @@ pub async fn forum_tree(State(state): State<AppState>, v: Viewer) -> Result<Resp
                 topic_count: n.topic_count,
                 post_count: n.post_count,
                 last_activity_at: n.last_activity_at,
-                can_create: perms.has(Perms::CREATE),
-                can_reply: perms.has(Perms::REPLY),
+                can_create: n.kind == "forum" && perms.has(Perms::CREATE),
+                can_reply: perms.has(Perms::REPLY) && (n.kind != "archive" || perms.has(Perms::MODERATE)),
                 can_moderate: perms.has(Perms::MODERATE),
             })
         })
@@ -213,7 +213,8 @@ pub async fn topic_detail(
     Path(id): Path<i64>,
     Query(q): Query<PostsQuery>,
 ) -> Result<Response, AppError> {
-    let (t, _, perms) = readable_topic(&state, &v, id).await?;
+    let (t, tree, perms) = readable_topic(&state, &v, id).await?;
+    let archive_forum = tree.node(t.node_id).is_some_and(|n| n.kind == "archive");
     let viewer = v.user.as_ref().map(|u| u.id.get());
     let rows =
         posts::topic_posts(state.db()?, id, q.from.max(1), q.count.clamp(1, 50), perms.has(Perms::MODERATE), viewer)
@@ -236,7 +237,10 @@ pub async fn topic_detail(
         tags: t.tag_pairs.iter().filter_map(|p| p.split('|').next()).map(str::to_owned).collect(),
         created_at: t.created_at,
         last_posted_at: t.last_posted_at,
-        can_reply: perms.has(Perms::REPLY) && !t.locked && !t.archived,
+        can_reply: perms.has(Perms::REPLY)
+            && !t.locked
+            && !t.archived
+            && (!archive_forum || perms.has(Perms::MODERATE)),
         can_moderate: perms.has(Perms::MODERATE),
         posts: rows.iter().map(post_json).collect(),
     })

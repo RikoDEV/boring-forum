@@ -222,12 +222,15 @@ pub fn excerpt(html: &str, max: usize) -> String {
             _ => {}
         }
     }
+    // `&amp;` goes last, so an escaped entity (`&amp;lt;`) stays the text `&lt;`.
     let text = text
-        .replace("&amp;", "&")
         .replace("&lt;", "<")
         .replace("&gt;", ">")
         .replace("&quot;", "\"")
-        .replace("&#39;", "'");
+        .replace("&#34;", "\"")
+        .replace("&#39;", "'")
+        .replace("&nbsp;", " ")
+        .replace("&amp;", "&");
     let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
     if words.chars().count() <= max {
         return words;
@@ -503,6 +506,12 @@ mod tests {
     fn excerpt_strips_tags_and_truncates_on_word() {
         assert_eq!(excerpt("<p>Hello <b>big</b> world &amp; more</p>", 160), "Hello big world & more");
         assert_eq!(excerpt("<p>one two three</p>", 9), "one two…");
+    }
+
+    #[test]
+    fn excerpt_decodes_each_entity_once() {
+        assert_eq!(excerpt("<p>one&nbsp;two&nbsp;&nbsp;three</p>", 160), "one two three");
+        assert_eq!(excerpt("<p>type &amp;lt; or &amp;nbsp;</p>", 160), "type &lt; or &nbsp;");
     }
 
     #[test]

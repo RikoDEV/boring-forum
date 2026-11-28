@@ -38,7 +38,7 @@ pub fn cached_pages() -> Router<AppState> {
 /// Topic tag rules from tag groups. Staff follow them too, so forums stay consistent.
 pub(crate) async fn check_tag_rules(state: &AppState, item: i64, slugs: &[String]) -> Result<(), AppError> {
     match tags::tag_rule_problem(state.db()?, item, slugs).await.db()? {
-        Some(problem) => Err(AppError::Validation(problem)),
+        Some((rule, name)) => Err(AppError::invalid(rule, &[("name", &name)])),
         None => Ok(()),
     }
 }
@@ -121,8 +121,9 @@ async fn edit_tags(
     }
     crate::moderation::gate::account_ready(&state, user).map_err(AppError::Validation)?;
     // A forum that requires a tag does not let a topic end up with none.
+    let create = crate::forum::posting::may_create_tags(&state, &v.actor, moderator);
     if tree.node(t.node_id).is_some_and(|n| n.require_tag)
-        && !f.tags.split(',').any(|x| crate::forum::posting::clean_tag(&state, x).is_some())
+        && crate::forum::posting::usable_tags(&state, &f.tags, create).await?.is_empty()
     {
         return Err(AppError::Validation("Topics in this forum need at least one tag.".into()));
     }

@@ -428,6 +428,10 @@ fn unpack(archive: &Path, work: &Path) -> Result<Manifest> {
         r.read_body(entry.size, &mut out)?;
         out.flush()?;
     }
+    // Every table is emptied before any is loaded: one without its file would stay empty.
+    if let Some(t) = manifest.tables.iter().find(|t| !db::table_path(&work.join("db"), &t.name).is_file()) {
+        return fail(format!("the backup is incomplete: the table {} is missing from it", t.name));
+    }
     Ok(manifest)
 }
 
@@ -480,7 +484,6 @@ pub async fn restore(pool: &PgPool, archive: &Path, uploads_to: &Path) -> Result
             table: Table { name: t.name.clone(), columns: t.columns.clone() },
             path: db::table_path(&work.join("db"), &t.name),
         })
-        .filter(|f| f.path.is_file())
         .collect();
     db::restore(pool, &files, &manifest.sequences).await?;
 
@@ -514,6 +517,34 @@ mod tests {
             out.push((t.name, n, h));
         }
         out
+    }
+
+    #[test]
+    fn an_archive_missing_a_table_it_lists_is_refused() {
+        let root = std::env::temp_dir().join(format!("bf-backup-missing-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).expect("folder");
+        let table = |name: &str| TableEntry { name: name.into(), columns: vec!["id".into()], rows: 0 };
+        let manifest = Manifest {
+            format: FORMAT,
+            app_version: "test".into(),
+            schema_version: 1,
+            created_at: "2026-01-01T00:00:00Z".into(),
+            trigger: "test".into(),
+            uploads: false,
+            tables: vec![table("here"), table("gone")],
+            sequences: vec![],
+        };
+        // Well formed to its end, but one table's file never made it in.
+        let archive = root.join("a.tar.gz");
+        let out = File::create(&archive).expect("archive");
+        let mut w = tar::Writer::new(GzEncoder::new(out, Compression::default()));
+        w.append_bytes("manifest.json", &serde_json::to_vec(&manifest).expect("json"), 0).expect("manifest");
+        w.append_bytes(&db::entry_name("here"), b"", 0).expect("table");
+        w.finish().expect("tar").finish().expect("gzip");
+        let refused = unpack(&archive, &root.join("work")).expect_err("a table is missing");
+        assert!(refused.0.contains("gone"), "{refused}");
+        let _ = fs::remove_dir_all(&root);
     }
 
     /// A backup of a real database restores to exactly the same rows, and a restore undoes

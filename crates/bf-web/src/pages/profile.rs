@@ -131,7 +131,7 @@ pub struct NotificationsPage {
     pub layout: Layout,
     pub items: Vec<NotificationView>,
     /// (label, url, active)
-    pub tabs: Vec<(&'static str, String, bool)>,
+    pub tabs: Vec<(String, String, bool)>,
 }
 
 #[cfg(test)]

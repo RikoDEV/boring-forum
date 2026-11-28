@@ -274,6 +274,9 @@ async fn run_restore(state: &AppState, pool: &sqlx::PgPool, path: &std::path::Pa
             // Everything kept in memory came from the data that was just replaced.
             state.reload_settings().await;
             state.forum.invalidate();
+            // The backup carries its own Web Push key, which the restored subscriptions need.
+            state.reload_push_key().await;
+            crate::platform::cluster::notify("push_key");
             state.reload_site_data().await;
             state.microcache.clear();
             Ok(())

@@ -34,10 +34,23 @@ pub fn set_math(on: bool) {
     MATH.store(on, Ordering::Relaxed);
 }
 
+/// Finds the words the site links by itself in a run of plain text: where each is (byte ranges,
+/// in order and not overlapping) and the address it goes to.
+pub type Linker = std::sync::Arc<dyn Fn(&str) -> Vec<(std::ops::Range<usize>, String)> + Send + Sync>;
+
+static LINKER: std::sync::RwLock<Option<Linker>> = std::sync::RwLock::new(None);
+
+/// Sets (or, with `None`, removes) the words every later cook turns into links.
+pub fn set_linker(linker: Option<Linker>) {
+    *LINKER.write().unwrap_or_else(std::sync::PoisonError::into_inner) = linker;
+}
+
 /// Bump when the output format changes so stored posts can be re-cooked by a job. 6: the re-cook also
 /// records each post's links, which imported posts never had (link previews need them). 7: `<address>`
-/// in angle brackets stays a plain link (no preview card).
-pub const COOK_VERSION: i32 = 7;
+/// in angle brackets stays a plain link (no preview card). 8: repairs posts whose `[hide]` marker was
+/// lost in a spoiler or grid, whose `C++` became underline, whose BBCode broke around code or nesting
+/// and whose custom emoji were stored as text; records the links inside spoilers and grids.
+pub const COOK_VERSION: i32 = 8;
 
 #[derive(Debug, Default, PartialEq)]
 pub struct Cooked {
@@ -46,9 +59,19 @@ pub struct Cooked {
     pub mentions: Vec<String>,
     /// Absolute link targets, for link limits and duplicate-link warnings.
     pub links: Vec<String>,
+    /// The link targets inside `[hide]` blocks. They count toward link limits, but are never
+    /// recorded or listed with the others, which everyone can see.
+    pub hidden_links: Vec<String>,
     /// Text a plugin's `callback` cook rules wait for: (rule name, text). Each stands in `html` as
     /// `PLACEHOLDER_OPEN`, its index, `PLACEHOLDER_CLOSE` until the answer replaces it.
     pub callbacks: Vec<(String, String)>,
+}
+
+impl Cooked {
+    /// How many links the post puts in front of a reader, hidden ones too: what link limits count.
+    pub fn link_count(&self) -> usize {
+        self.links.len() + self.hidden_links.len()
+    }
 }
 
 fn options() -> Options<'static> {
@@ -160,7 +183,7 @@ pub fn mail_post(raw: &str, max: usize) -> MailPost {
             text.push(' ');
         } else if BREAKS.contains(&name) {
             text.push('\n');
-        } else if name == "img" && inside == 0 && image.is_none() && !tag.contains("emoji") {
+        } else if name == "img" && inside == 0 && image.is_none() && !tag.contains("emoji") && !is_custom_emoji(tag) {
             image = tag
                 .split_once(" src=\"")
                 .and_then(|(_, after)| after.split(['"', '#', '?']).next())
@@ -212,30 +235,93 @@ fn unescape(text: &str) -> String {
         .replace("&amp;", "&")
 }
 
-/// The stored HTML with each marker replaced by its block, cooked.
-pub fn reveal_hidden(cooked: &str, raw: &str) -> String {
-    let (_, blocks) = split_hidden(raw);
-    let mut html = cooked.to_owned();
-    for block in blocks {
-        let shown = format!("<blockquote>{}</blockquote>", cook(&block).html);
-        html = html.replacen(HIDDEN_MARKER, &shown, 1);
+/// Whether a cooked `<img …>` tag is a custom emoji: its `alt` is the `:name:` it was written as.
+/// Such a picture is a letter of the text, never the picture a card shows for a post.
+pub fn is_custom_emoji(tag: &str) -> bool {
+    tag.split_once(" alt=\":").and_then(|(_, after)| after.split_once('"')).is_some_and(|(name, _)| name.ends_with(':'))
+}
+
+/// The source of each block a post's stored HTML marks, in the order of the markers.
+pub fn hidden_blocks(raw: &str) -> Vec<String> {
+    split_hidden(&raw.replace(HIDDEN_MARKER, "")).1
+}
+
+/// The stored HTML with the first marker replaced by the first block's HTML, and so on.
+pub fn fill_hidden(cooked: &str, blocks: &[String]) -> String {
+    // Cut apart first, so nothing a block shows can be taken for the next block's place.
+    let mut parts = cooked.split(HIDDEN_MARKER);
+    let mut html = parts.next().unwrap_or_default().to_owned();
+    let mut blocks = blocks.iter();
+    for part in parts {
+        match blocks.next() {
+            Some(block) => {
+                html.push_str("<blockquote>");
+                html.push_str(block);
+                html.push_str("</blockquote>");
+            }
+            None => html.push_str(HIDDEN_MARKER),
+        }
+        html.push_str(part);
     }
     // The marker may sit inside an attribute; the result is only safe once parsed again.
     sanitize(&html)
 }
 
+/// The stored HTML with each marker replaced by its block, cooked. Text a plugin's callback rule
+/// waits for stays as it was written: a server with plugins cooks each of [`hidden_blocks`] itself.
+pub fn reveal_hidden(cooked: &str, raw: &str) -> String {
+    let blocks: Vec<String> = hidden_blocks(raw)
+        .iter()
+        .map(|block| {
+            let made = cook(block);
+            let mut html = made.html;
+            for (i, (_, text)) in made.callbacks.iter().enumerate() {
+                let mut written = String::new();
+                // Writing into a String cannot fail.
+                let _ = highlight::escape(&mut written, text);
+                let marker = format!("{}{i}{}", extension::PLACEHOLDER_OPEN, extension::PLACEHOLDER_CLOSE);
+                html = html.replacen(&marker, &written, 1);
+            }
+            html
+        })
+        .collect();
+    fill_hidden(cooked, &blocks)
+}
+
 pub fn cook(raw: &str) -> Cooked {
-    // Nested cooks (spoilers) add to the outermost post's callback list.
-    let outermost = SPOILER_DEPTH.with(std::cell::Cell::get) == 0;
-    if outermost {
-        extension::begin();
+    // A spoiler's or grid's own text: the markers in it are the outermost cook's, which stay.
+    if SPOILER_DEPTH.with(std::cell::Cell::get) > 0 {
+        return render(raw);
     }
+    // The hidden-content marker is the cooker's own: a typed one would take the place of a
+    // real block when it is shown.
+    let (public, hidden) = split_hidden(&raw.replace(HIDDEN_MARKER, ""));
+    let hidden_links = hidden.iter().filter(|b| !b.is_empty()).flat_map(|b| cook_whole(b).links).collect();
+    let mut cooked = cook_whole(&public);
+    cooked.hidden_links = hidden_links;
+    cooked
+}
+
+/// One whole text, with what its spoilers and grids hold gathered with its own: callbacks, links
+/// and mentions.
+fn cook_whole(source: &str) -> Cooked {
+    extension::begin();
+    NESTED.with(std::cell::RefCell::take);
+    let mut cooked = render(source);
+    cooked.callbacks = extension::take();
+    let (links, mentions) = NESTED.with(std::cell::RefCell::take);
+    cooked.links.extend(links);
+    cooked.links.dedup();
+    cooked.mentions.extend(mentions);
+    cooked.mentions.sort();
+    cooked.mentions.dedup();
+    cooked
+}
+
+fn render(raw: &str) -> Cooked {
     // The callback placeholder's characters never come from a writer: a typed one would be taken
     // for the cooker's own, and a plugin's answer would land wherever it was typed (an attribute).
-    // The hidden-content marker is the cooker's own too: a typed one would take the place of a
-    // real block when it is shown.
-    let raw = strip_hidden(&raw.replace(HIDDEN_MARKER, ""))
-        .replace([extension::PLACEHOLDER_OPEN, extension::PLACEHOLDER_CLOSE], "");
+    let raw = raw.replace([extension::PLACEHOLDER_OPEN, extension::PLACEHOLDER_CLOSE], "");
     let arena = Arena::new();
     let opts = options();
     let raw = grid_fences(&bbcode::to_markdown(&limit_quote_depth(&raw)));
@@ -245,6 +331,8 @@ pub fn cook(raw: &str) -> Cooked {
     let links = collect_links(root);
     oneboxes(&arena, root);
     extension::apply(&arena, root);
+    // Last, so these links are not counted as the writer's own (`links`).
+    link_words(&arena, root);
 
     let mut plugins = Plugins::default();
     plugins.render.codefence_syntax_highlighter = Some(&highlight::Highlighter);
@@ -253,12 +341,11 @@ pub fn cook(raw: &str) -> Cooked {
     let mut html = String::new();
     #[expect(clippy::expect_used, reason = "the formatter only fails when the writer does, and a String never does")]
     format_html_with_plugins(root, &opts, &mut html, &plugins).expect("formatting into a String cannot fail");
-    let callbacks = if outermost { extension::take() } else { Vec::new() };
     Cooked {
         html: sanitize(&inline_styles(&images(&html))),
         mentions: mentions.into_iter().collect(),
         links,
-        callbacks,
+        ..Cooked::default()
     }
 }
 
@@ -340,15 +427,12 @@ impl comrak::adapters::CodefenceRendererAdapter for Grid {
         code: &str,
         _pos: Option<comrak::nodes::Sourcepos>,
     ) -> std::fmt::Result {
-        let depth = SPOILER_DEPTH.with(std::cell::Cell::get);
-        if depth >= MAX_SPOILER_DEPTH {
+        if SPOILER_DEPTH.with(std::cell::Cell::get) >= MAX_SPOILER_DEPTH {
             out.write_str("<pre>")?;
             highlight::escape(out, code)?;
             return out.write_str("</pre>");
         }
-        SPOILER_DEPTH.with(|d| d.set(depth + 1));
-        let inner = cook(code).html;
-        SPOILER_DEPTH.with(|d| d.set(depth));
+        let inner = cook_inside(code);
         // The number of columns, when the writer chose one.
         match meta.trim().parse::<u8>().ok().filter(|n| (2..=6).contains(n)) {
             Some(n) => write!(out, "<div class=\"bf-grid bf-grid-{n}\">{inner}</div>"),
@@ -367,6 +451,39 @@ const MAX_SPOILER_DEPTH: usize = 8;
 
 thread_local! {
     static SPOILER_DEPTH: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    /// The links and mentions found inside spoilers and grids, for the whole text's lists.
+    static NESTED: std::cell::RefCell<(Vec<String>, Vec<String>)> = const {
+        std::cell::RefCell::new((Vec::new(), Vec::new()))
+    };
+}
+
+/// One level deeper for as long as it lives. A panic gives the level back too: a thread left
+/// "inside a spoiler" would stop taking `[hide]` blocks out of the posts it cooks next.
+struct Deeper;
+
+impl Deeper {
+    fn enter() -> Self {
+        SPOILER_DEPTH.with(|d| d.set(d.get() + 1));
+        Deeper
+    }
+}
+
+impl Drop for Deeper {
+    fn drop(&mut self) {
+        SPOILER_DEPTH.with(|d| d.set(d.get().saturating_sub(1)));
+    }
+}
+
+/// The HTML of the text inside a spoiler or grid.
+fn cook_inside(code: &str) -> String {
+    let _deeper = Deeper::enter();
+    let inner = cook(code);
+    NESTED.with(|found| {
+        let mut found = found.borrow_mut();
+        found.0.extend(inner.links);
+        found.1.extend(inner.mentions);
+    });
+    inner.html
 }
 
 impl comrak::adapters::CodefenceRendererAdapter for Spoiler {
@@ -378,15 +495,12 @@ impl comrak::adapters::CodefenceRendererAdapter for Spoiler {
         code: &str,
         _pos: Option<comrak::nodes::Sourcepos>,
     ) -> std::fmt::Result {
-        let depth = SPOILER_DEPTH.with(std::cell::Cell::get);
-        if depth >= MAX_SPOILER_DEPTH {
+        if SPOILER_DEPTH.with(std::cell::Cell::get) >= MAX_SPOILER_DEPTH {
             out.write_str("<pre>")?;
             highlight::escape(out, code)?;
             return out.write_str("</pre>");
         }
-        SPOILER_DEPTH.with(|d| d.set(depth + 1));
-        let inner = cook(code).html;
-        SPOILER_DEPTH.with(|d| d.set(depth));
+        let inner = cook_inside(code);
         write!(out, "<details><summary>Spoiler</summary>{inner}</details>")
     }
 }
@@ -413,7 +527,9 @@ fn split_mentions(text: &str) -> Vec<(bool, &str)> {
             let len = text[start..].find(|c: char| !is_name_char(c)).unwrap_or(text.len() - start);
             // Names may not end with punctuation: "@bob." mentions "bob".
             let name = text[start..start + len].trim_end_matches(['.', '-']);
-            if (2..=30).contains(&name.len()) {
+            // Characters, not bytes: a Cyrillic or CJK name takes two or three bytes a letter,
+            // up to the 60 bytes a username may have.
+            if (2..=30).contains(&name.chars().count()) && name.len() <= 60 {
                 if last < i {
                     out.push((false, &text[last..i]));
                 }
@@ -464,6 +580,41 @@ fn link_mentions<'a>(arena: &'a Arena<'a>, root: &'a AstNode<'a>) -> BTreeSet<St
         node.detach();
     }
     found
+}
+
+/// Links the site's own words (`set_linker`) in plain text. Code is not a text node, and what is
+/// already inside a link or a picture is left alone, so a link never nests or changes address.
+fn link_words<'a>(arena: &'a Arena<'a>, root: &'a AstNode<'a>) {
+    let Some(linker) = LINKER.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone() else { return };
+    let texts: Vec<_> = root
+        .descendants()
+        .filter(|n| matches!(n.data.borrow().value, NodeValue::Text(_)))
+        .filter(|n| !inside_link(n))
+        .collect();
+    for node in texts {
+        let text = match &node.data.borrow().value {
+            NodeValue::Text(t) => t.to_string(),
+            _ => continue,
+        };
+        let found = linker(&text);
+        if found.is_empty() {
+            continue;
+        }
+        let mut done = 0;
+        for (at, url) in found {
+            if at.start > done {
+                node.insert_before(extension::text_node(arena, &text[done..at.start]));
+            }
+            let link: &AstNode = arena.alloc(NodeValue::Link(Box::new(NodeLink { url, title: String::new() })).into());
+            link.append(extension::text_node(arena, &text[at.clone()]));
+            node.insert_before(link);
+            done = at.end;
+        }
+        if done < text.len() {
+            node.insert_before(extension::text_node(arena, &text[done..]));
+        }
+        node.detach();
+    }
 }
 
 /// The 11-character id of a YouTube watch or short link.

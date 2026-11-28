@@ -29,7 +29,7 @@ async fn topic_summary(State(state): State<AppState>, v: Viewer, Path(id): Path<
     let links = summary::topic_shared_links(pool, id).await.db()?;
     let node = tree.node(t.node_id).ok_or(AppError::NotFound)?;
     let topic_url = topic_path(t.id, &t.slug);
-    let title = format!("Top replies: {}", t.title);
+    let title = v.t().msgf("Top replies: {title}", &[("title", &t.title)]);
     let (mut l, set) = layout(&state, &v, Some(&title));
     l.noindex = true;
     let body = bf_web::pages::TopicSummaryPage {
@@ -113,8 +113,11 @@ async fn topic_card(State(state): State<AppState>, v: Viewer, Path(id): Path<i64
 
 /// The first picture of a post, when it is one of the site's own uploads.
 fn first_upload_image(cooked: &str) -> Option<String> {
-    let at = cooked.find("<img")?;
-    let rest = &cooked[at..];
+    // Custom emoji are uploads too, but letters of the text rather than the post's picture.
+    let rest = cooked
+        .split("<img")
+        .skip(1)
+        .find(|rest| !bf_cook::is_custom_emoji(rest.split('>').next().unwrap_or_default()))?;
     let src = rest.split("src=\"").nth(1)?.split('"').next()?;
     (src.starts_with("/uploads/") && !src.contains(['<', '>', '\'', ' '])).then(|| src.to_owned())
 }

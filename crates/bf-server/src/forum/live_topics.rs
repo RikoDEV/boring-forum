@@ -425,11 +425,11 @@ async fn list(
     let mut html = String::from("<section class=\"bf-box\"><ul class=\"bf-rows\">");
     for (id, title, slug, starts, ends) in &rows {
         let when_txt = if now < *starts {
-            format!("starts {}", when(*starts))
+            trf("Starts {when}", &[("when", &when(*starts))])
         } else if now < *ends {
             format!("<strong>{tr1}</strong>", tr1 = trh("live now"))
         } else {
-            format!("ended {}", when(*ends))
+            trf("Ended {when}", &[("when", &when(*ends))])
         };
         html.push_str(&format!(
             "<li><a href=\"{}#live\">{}</a> <span class=\"small muted\">{when_txt}</span></li>",

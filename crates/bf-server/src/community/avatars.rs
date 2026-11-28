@@ -16,6 +16,10 @@ pub fn router() -> Router<AppState> {
 /// sees the cached one at once while the browser asks again.
 const AVATAR_CACHE: &str = "public, max-age=300, stale-while-revalidate=604800";
 
+/// The longest username there is, in characters: another server's member (`name@domain`, as
+/// `ensure_shadow_user` cuts it). Names chosen here are shorter, though not always in bytes.
+const MAX_NAME_CHARS: usize = 60;
+
 /// Muted, readable colours (white text passes WCAG AA on each).
 const PALETTE: [&str; 8] = ["#2f5d8a", "#6b4c9a", "#a23b5f", "#9a5b13", "#2d7a4f", "#3d6b7a", "#7a4a3d", "#55606e"];
 
@@ -25,7 +29,7 @@ fn escape(s: &str) -> String {
 
 /// `GET /avatar/{name}.svg`: a deterministic letter avatar ("generated letter avatars").
 async fn letter_avatar(State(state): State<AppState>, Path(file): Path<String>) -> Response {
-    let Some(name) = file.strip_suffix(".svg").filter(|n| n.len() <= 40) else {
+    let Some(name) = file.strip_suffix(".svg").filter(|n| n.chars().count() <= MAX_NAME_CHARS) else {
         return StatusCode::NOT_FOUND.into_response();
     };
     // Anything that lost its author still gets a picture.

@@ -141,7 +141,7 @@
         <span class="bf-warn-points{% if r.active %} is-active{% endif %}">{{ r.points }}</span>
         <div>
           <div>{{ r.reason }}</div>
-          <div class="small muted">{{ layout.t.t("forum.last_by") }} {{ layout.user_link(r.by)|safe }}, {{ r.when }}</div>
+          <div class="small muted">{{ layout.t.t("forum.last_by") }} {% if r.by.is_empty() %}{{ layout.t.msg("staff") }}{% else %}{{ layout.user_link(r.by)|safe }}{% endif %}, {{ r.when }}</div>
           <div class="small muted">{% if r.active %}{{ layout.t.t("profile.points_active") }}{% else %}{{ layout.t.t("profile.points_inactive") }}{% endif %}</div>
         </div>
       </li>
