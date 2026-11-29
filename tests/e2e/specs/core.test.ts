@@ -237,7 +237,11 @@ describe("topic moderation", () => {
         const h = (await guest.get(IMG)).headers;
         expect(h.get("content-type")).toBe("image/png");
         expect(h.get("x-content-type-options")).toBe("nosniff");
-        expect(h.get("content-security-policy")).toContain("sandbox");
+        // A sniffed raster image runs nothing; it is not sandboxed, so a browser tab can style it.
+        const csp = h.get("content-security-policy")!;
+        expect(csp).toMatch(/^default-src 'none';/);
+        expect(csp).not.toContain("script-src");
+        expect(csp).not.toContain("sandbox");
       });
       it("refuses bad uploads", async () => {
         expect((await bob.multipart("/api/v1/uploads", { file: svg })).status).toBe(422);
@@ -247,7 +251,10 @@ describe("topic moderation", () => {
       });
       it("files are attachments; unknown paths 404", async () => {
         const txt = (await bob.multipart("/api/v1/uploads", { file: notes })).text.match(/\/uploads\/[0-9a-f]{64}\.txt/)![0];
-        expect((await guest.get(txt, { headers: { "sec-fetch-mode": "navigate", "sec-fetch-dest": "document" } })).headers.get("content-disposition")).toContain("attachment; filename*=UTF-8''notes.txt");
+        const file = (await guest.get(txt, { headers: { "sec-fetch-mode": "navigate", "sec-fetch-dest": "document" } })).headers;
+        expect(file.get("content-disposition")).toContain("attachment; filename*=UTF-8''notes.txt");
+        // Anything that is not a picture stays sandboxed.
+        expect(file.get("content-security-policy")).toContain("sandbox");
         expect((await guest.get(`/uploads/${"b".repeat(64)}.png`)).status).toBe(404);
         expect((await guest.get("/uploads/..%2f..%2fCargo.toml")).status).toBe(404);
       });
