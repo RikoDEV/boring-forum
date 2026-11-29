@@ -3535,6 +3535,8 @@ msg-confirm_it_s_you = أكّد أنك أنت
 msg-confirm = تأكيد
 # This account has no password. Sign out and sign in again to continue.
 msg-this_account_has_no_password_sign_out_and_sign_in_again = هذا الحساب بلا كلمة مرور. سجّل الخروج ثم الدخول مجددًا للمتابعة.
+# You are viewing the site as a member. Confirm with your own password, as the administrator.
+msg-you_are_viewing_the_site_as_a_member_confirm_with_your = أنت تتصفح الموقع بصفة عضو. أكّد بكلمة مرورك أنت، بصفتك المسؤول.
 # Too many failed attempts. Try again later.
 msg-too_many_failed_attempts_try_again_later = محاولات فاشلة كثيرة. حاول مرة أخرى لاحقًا.
 # That is not correct.
@@ -6188,6 +6190,8 @@ js-confirm = تأكيد
 js-this_account_signs_in_without_a_password_sign_out_and = هذا الحساب يسجّل الدخول بلا كلمة مرور. سجّل الخروج ثم الدخول مجددًا، ثم حاول مرة أخرى.
 # For your security, confirm it's you before changing this. You won't be asked again for a while.
 js-for_your_security_confirm_it_s_you_before_changing_this = لأمانك، أكّد أنك أنت قبل إجراء هذا التغيير. لن نسألك مجددًا لبعض الوقت.
+# You are viewing the site as a member. Confirm with your own password, as the administrator.
+js-you_are_viewing_the_site_as_a_member_confirm_with_your = أنت تتصفح الموقع بصفة عضو. أكّد بكلمة مرورك أنت، بصفتك المسؤول.
 # Confirm it's you
 js-confirm_it_s_you = أكّد أنك أنت
 # Names

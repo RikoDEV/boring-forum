@@ -44,6 +44,21 @@ fn sudo_target(next: &str) -> &str {
     if crate::platform::plugins::local_path(next) { next } else { "/settings" }
 }
 
+/// Whose credentials confirm this session: the member's own, or, for an administrator viewing the
+/// site as a member, the administrator's. Refused when that administrator no longer is one.
+async fn confirmer(state: &AppState, v: &Viewer) -> Result<bf_db::accounts::users::User, AppError> {
+    let user = v.require_user()?;
+    if !v.impersonating {
+        return Ok(user.clone());
+    }
+    let admin = v.impersonator().ok_or(AppError::Forbidden)?;
+    let admin = bf_db::accounts::users::user_by_id(state.db()?, admin.into()).await.db()?.ok_or(AppError::Forbidden)?;
+    if !admin.is_admin {
+        return Err(AppError::Forbidden);
+    }
+    Ok(admin)
+}
+
 async fn sudo_page(
     state: &AppState,
     v: &Viewer,
@@ -51,8 +66,8 @@ async fn sudo_page(
     error: Option<String>,
     status: StatusCode,
 ) -> Result<Response, AppError> {
-    let user = v.require_user()?;
-    let acct = security::account(state.db()?, user.id).await.db()?.ok_or(AppError::NotFound)?;
+    let who = confirmer(state, v).await?;
+    let acct = security::account(state.db()?, who.id).await.db()?.ok_or(AppError::NotFound)?;
     let mut fields = Vec::new();
     if acct.password_hash.is_some() {
         fields.push(field("password", en("Password"), "password", "current-password"));
@@ -66,9 +81,18 @@ async fn sudo_page(
         action: format!("/sudo?next={action}"),
         fields,
         button: if can_confirm { en("Confirm") } else { "" },
-        // Signed in by passkey or a provider only: signing in again is the proof.
-        message: (!can_confirm)
-            .then(|| en("This account has no password. Sign out and sign in again to continue.").to_owned()),
+        // Signed in by passkey or a provider only: signing in again is the proof. Viewing as a
+        // member, the administrator confirms with their own password, and is told so.
+        message: if !can_confirm {
+            Some(en("This account has no password. Sign out and sign in again to continue.").to_owned())
+        } else if v.impersonating {
+            Some(
+                en("You are viewing the site as a member. Confirm with your own password, as the administrator.")
+                    .to_owned(),
+            )
+        } else {
+            None
+        },
         error,
         links: vec![],
     };
@@ -89,14 +113,12 @@ async fn confirm(
 ) -> Result<Result<axum::http::HeaderValue, &'static str>, AppError> {
     // The refusals are marked English (`en`) where they are made; the page and the error layer
     // translate them for the viewer.
-    let user = v.require_user()?;
-    if v.impersonating {
-        return Err(AppError::Forbidden);
-    }
+    // Viewing as a member, the administrator's own credentials, failure counters included.
+    let who = confirmer(state, v).await?;
     let pool = state.db()?;
-    let acct = security::account(pool, user.id).await.db()?.ok_or(AppError::NotFound)?;
-    if security::login_blocked_until(pool, Some(user.id), &user.username, v.ip).await.db()?.is_some()
-        || security::mfa_locked(pool, user.id).await.db()?
+    let acct = security::account(pool, who.id).await.db()?.ok_or(AppError::NotFound)?;
+    if security::login_blocked_until(pool, Some(who.id), &who.username, v.ip).await.db()?.is_some()
+        || security::mfa_locked(pool, who.id).await.db()?
     {
         return Ok(Err(en("Too many failed attempts. Try again later.")));
     }
@@ -109,11 +131,11 @@ async fn confirm(
         }
         (None, Some(secret)) => {
             // The attempt is counted before the code is looked at (see `begin_mfa_attempt`).
-            if !security::begin_mfa_attempt(pool, user.id).await.db()? {
+            if !security::begin_mfa_attempt(pool, who.id).await.db()? {
                 return Ok(Err(en("Too many failed attempts. Try again later.")));
             }
             match totp::verify(secret, code, now_unix(), acct.totp_last_step.map(|s| s as u64)) {
-                Some(step) => security::advance_totp_step(pool, user.id, step as i64).await.db()?,
+                Some(step) => security::advance_totp_step(pool, who.id, step as i64).await.db()?,
                 None => false,
             }
         }
@@ -121,16 +143,34 @@ async fn confirm(
     };
     if !ok {
         if acct.password_hash.is_some() {
-            security::record_failed_login(pool, &user.username, Some(user.id), v.ip).await.db()?;
+            security::record_failed_login(pool, &who.username, Some(who.id), v.ip).await.db()?;
         }
         return Ok(Err(en("That is not correct.")));
     }
     if acct.password_hash.is_none() {
-        security::clear_mfa_failures(pool, user.id).await.db()?;
+        security::clear_mfa_failures(pool, who.id).await.db()?;
     }
     let old = v.session_digest.as_deref().ok_or(AppError::Forbidden)?;
     let token = auth::random_token();
-    bf_db::accounts::sessions::confirm_session(pool, old, &auth::token_digest(&token)).await.db()?;
+    let digest = auth::token_digest(&token);
+    if v.impersonating {
+        // Only this administrator's impersonation session, and the cookie keeps its one hour.
+        if !bf_db::accounts::sessions::confirm_impersonation_session(pool, old, &digest, who.id.get()).await.db()? {
+            return Err(AppError::Forbidden);
+        }
+        state.sessions.invalidate(old);
+        let member = v.require_user()?.id.get();
+        crate::admin::api::audit_log(
+            pool,
+            Some(who.id.get()),
+            "user.impersonate_sudo",
+            &format!("user:{member}"),
+            serde_json::json!({ "minutes": bf_db::accounts::sessions::SUDO_MINUTES }),
+        )
+        .await?;
+        return Ok(Ok(crate::auth::login::session_cookie(&token, 3600)));
+    }
+    bf_db::accounts::sessions::confirm_session(pool, old, &digest).await.db()?;
     state.sessions.invalidate(old);
     Ok(Ok(crate::auth::login::session_cookie(&token, 30 * 86_400)))
 }
@@ -157,8 +197,8 @@ async fn sudo(
 /// What the dialog should ask for: `password`, `code` (an account with only an authenticator),
 /// or `none` (passkey or provider sign-in only: signing in again is the proof).
 async fn api_method(State(state): State<AppState>, v: Viewer) -> Result<Response, AppError> {
-    let user = v.require_user()?;
-    let acct = security::account(state.db()?, user.id).await.db()?.ok_or(AppError::NotFound)?;
+    let who = confirmer(&state, &v).await?;
+    let acct = security::account(state.db()?, who.id).await.db()?.ok_or(AppError::NotFound)?;
     let method = if acct.password_hash.is_some() {
         "password"
     } else if acct.totp_secret.is_some() {
@@ -166,7 +206,9 @@ async fn api_method(State(state): State<AppState>, v: Viewer) -> Result<Response
     } else {
         "none"
     };
-    Ok(Json(serde_json::json!({ "method": method, "confirmed": v.has_sudo() })).into_response())
+    // `impersonating`: an administrator viewing as a member, who confirms with their own password.
+    Ok(Json(serde_json::json!({ "method": method, "confirmed": v.has_sudo(), "impersonating": v.impersonating }))
+        .into_response())
 }
 
 #[derive(Deserialize)]

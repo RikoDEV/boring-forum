@@ -8,7 +8,7 @@ import { dialog } from "./dialog.js";
 import { tr } from "./dom.js";
 
 /**
- * @param {{ text: () => Record<"code" | "password" | "confirm" | "cancel" | "none" | "lead" | "title" | "checking" | "failed" | "offline", string>, csrf: () => string }} deps
+ * @param {{ text: () => Record<"code" | "password" | "confirm" | "cancel" | "none" | "lead" | "title" | "checking" | "failed" | "offline", string> & { asAdmin?: string }, csrf: () => string }} deps
  * @returns {{ confirmSudo: () => Promise<boolean> }}
  */
 export function createSudo({ text: getText, csrf }) {
@@ -69,7 +69,8 @@ export function createSudo({ text: getText, csrf }) {
       );
       const confirm = el("button", { type: "submit", class: "btn primary" }, text.confirm);
       const cancel = el("button", { type: "button", class: "btn" }, text.cancel);
-      const lead = method === "none" ? text.none : text.lead;
+      // Viewing as a member, the administrator confirms with their own password: say so.
+      const lead = method === "none" ? text.none : info?.impersonating && text.asAdmin ? text.asAdmin : text.lead;
       const form = el(
         "form",
         {},
@@ -141,6 +142,7 @@ export const siteSudo = (/** @type {() => string} */ csrf) =>
       cancel: tr("Cancel"),
       none: tr("This account signs in without a password. Sign out and sign in again, then try once more."),
       lead: tr("For your security, confirm it's you before changing this. You won't be asked again for a while."),
+      asAdmin: tr("You are viewing the site as a member. Confirm with your own password, as the administrator."),
       title: tr("Confirm it's you"),
       checking: tr("Checking…"),
       failed: tr("That did not work. Try again."),

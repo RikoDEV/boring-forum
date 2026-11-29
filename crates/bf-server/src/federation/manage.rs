@@ -157,7 +157,11 @@ pub(super) async fn move_account(
         return Err(AppError::NotFound);
     }
     let user = v.require_user()?;
-    v.require_sudo()?;
+    // A form, not a script: send the browser to confirm the password and back, as the other
+    // settings forms do, rather than an error page that says to.
+    if let Some(confirm) = v.sudo_redirect("/settings/fediverse") {
+        return Ok(confirm);
+    }
     let target = extended::resolve(&state, &f.target)
         .await
         .map_err(|e| AppError::invalid("Could not find that account: {e}", &[("e", &e)]))?;

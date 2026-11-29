@@ -266,9 +266,10 @@ impl Viewer {
         self.user.as_ref().ok_or(AppError::Forbidden)
     }
 
-    /// Recently proved who they are. An admin viewing the site as someone never counts.
+    /// Recently proved who they are. An administrator viewing the site as a member proves it with
+    /// their own password (auth/sudo.rs), which gives that impersonation session its sudo window.
     pub(crate) fn has_sudo(&self) -> bool {
-        !self.impersonating && self.user.as_ref().is_some_and(|u| u.sudo)
+        self.user.as_ref().is_some_and(|u| u.sudo)
     }
 
     pub(crate) fn require_sudo(&self) -> Result<(), AppError> {

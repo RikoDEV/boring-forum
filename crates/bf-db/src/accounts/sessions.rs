@@ -68,6 +68,23 @@ pub async fn confirm_session(pool: &PgPool, old: &str, new: &str) -> Result<(), 
     .map(|_| ())
 }
 
+/// An administrator viewing the site as a member confirmed their own password: that impersonation
+/// session gets a sudo window and a new token, as `confirm_session` gives a member's own session.
+/// Only a session impersonated by `admin` qualifies; false when there is none.
+pub async fn confirm_impersonation_session(pool: &PgPool, old: &str, new: &str, admin: i64) -> Result<bool, Error> {
+    sqlx::query(
+        "UPDATE sessions SET token_digest = $2, sudo_until = now() + make_interval(mins => $3)
+         WHERE token_digest = $1 AND impersonated AND impersonated_by = $4",
+    )
+    .bind(old)
+    .bind(new)
+    .bind(SUDO_MINUTES)
+    .bind(admin)
+    .execute(pool)
+    .await
+    .map(|r| r.rows_affected() == 1)
+}
+
 /// A new token for the same session, keeping its sudo window, after its rights changed.
 pub async fn rotate_session(pool: &PgPool, old: &str, new: &str) -> Result<(), Error> {
     sqlx::query("UPDATE sessions SET token_digest = $2 WHERE token_digest = $1")
@@ -87,7 +104,7 @@ pub async fn session_user(pool: &PgPool, digest: &str) -> Result<Option<User>, E
 /// extra write is made.
 pub async fn session_user_idle(pool: &PgPool, digest: &str, idle_minutes: i64) -> Result<Option<User>, Error> {
     sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT {USER_COLS}, coalesce(s.sudo_until > now(), false) AND NOT s.impersonated AS sudo,
+        "SELECT {USER_COLS}, coalesce(s.sudo_until > now(), false) AS sudo,
                 s.impersonated, s.impersonated_by FROM sessions s JOIN users u ON u.id = s.user_id
          WHERE s.token_digest = $1 AND s.expires_at > now()
          AND ($2 <= 0 OR s.last_used_at > now() - make_interval(mins => $2::int))
