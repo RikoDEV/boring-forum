@@ -232,6 +232,43 @@ pub fn assert_inert(html: &str, input: &str) {
     );
 }
 
+/// Sanitizes `input`, then sanitizes the output again and again until it stops changing,
+/// asserting that every pass is inert. This guards against mutation XSS: re-parsing sanitized
+/// output must never walk toward something executable.
+///
+/// Strict idempotence is too much to ask. When markup is mis-nested (an `<a>` left open across
+/// headings and lists), each parse closes the formatting element and reopens it one level deeper.
+/// The spec's adoption agency algorithm caps its own iterations, so deep nesting takes one pass
+/// per few levels. The number of passes therefore grows with nesting depth, and no fixed limit
+/// holds. A pass that changes the output moves a reopen at least one element deeper, so the
+/// input's tag count bounds the passes. Reaching that bound, or coming back to an earlier
+/// output (a cycle that would never settle), is a failure.
+///
+/// # Panics
+/// When a pass is not inert, the output cycles, or it keeps changing past the bound.
+pub fn assert_settles(input: &str) {
+    use std::collections::HashSet;
+    use std::hash::{BuildHasher, RandomState};
+
+    let hasher = RandomState::new();
+    let limit = input.matches('<').count() + 8;
+    let mut current = crate::sanitize(input);
+    assert_inert(&current, input);
+    let mut seen = HashSet::from([hasher.hash_one(&current)]);
+    let mut settled = false;
+    for _ in 0..limit {
+        let next = crate::sanitize(&current);
+        assert_inert(&next, input);
+        if next == current {
+            settled = true;
+            break;
+        }
+        assert!(seen.insert(hasher.hash_one(&next)), "sanitize cycles without settling\n  input: {input:?}");
+        current = next;
+    }
+    assert!(settled, "sanitize does not settle in {limit} passes\n  input: {input:?}");
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

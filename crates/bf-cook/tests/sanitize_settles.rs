@@ -1,20 +1,16 @@
-//! Mis-nested markup that the sanitizer needs three passes to settle on (found by the `sanitize`
-//! fuzz target). Every pass must be inert and the output must stop changing within a few passes.
+//! Mis-nested markup that takes the sanitizer several passes to settle (found by the `sanitize`
+//! fuzz target). Every pass must be inert and the output must stop changing.
 
-use bf_cook::{inert::assert_inert, sanitize};
+use bf_cook::inert::assert_settles;
 
 #[test]
 fn mis_nested_headings_and_anchors_settle_and_stay_inert() {
-    let html = std::str::from_utf8(include_bytes!("fixtures/sanitize_settle_crash.html")).expect("utf-8 fixture");
-    let mut current = sanitize(html);
-    assert_inert(&current, html);
-    for _ in 0..8 {
-        let next = sanitize(&current);
-        assert_inert(&next, html);
-        if next == current {
-            return;
-        }
-        current = next;
-    }
-    panic!("the output kept changing for 8 passes");
+    assert_settles(std::str::from_utf8(include_bytes!("fixtures/sanitize_settle_crash.html")).expect("utf-8 fixture"));
+}
+
+/// An `<a>` left open across dozens of nested headings, lists and quotes: each parse reopens it
+/// a few levels deeper, so it takes nine passes, more than the old fixed limit of eight.
+#[test]
+fn an_anchor_open_across_deep_nesting_settles_and_stays_inert() {
+    assert_settles(std::str::from_utf8(include_bytes!("fixtures/sanitize_settle_crash2.html")).expect("utf-8 fixture"));
 }
