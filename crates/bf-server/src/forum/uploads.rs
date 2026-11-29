@@ -72,6 +72,23 @@ pub(crate) fn sniff(bytes: &[u8], filename: &str) -> Option<(&'static str, &'sta
     })
 }
 
+/// The policy a stored file is served with. Anything that is not a picture is sandboxed: it is a
+/// download, and nothing in it may run with the site's origin.
+///
+/// A picture is only ever PNG, JPEG, GIF or WebP (`sniff` takes nothing else, imports included) or
+/// a thumbnail made from one, and `nosniff` stops it being read as anything but an image, so it
+/// cannot carry markup or script. Opened in a tab it is shown by the browser's own image page,
+/// which needs inline styles to centre and scale it; a sandbox would also give that page a `null`
+/// origin, and a CDN's `Speculation-Rules` header (Cloudflare Speed Brain) then fails its CORS check
+/// and is refused as script. So pictures get the inline styles and no sandbox; still no scripts.
+fn file_csp(is_image: bool) -> &'static str {
+    if is_image {
+        "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"
+    } else {
+        "default-src 'none'; img-src 'self'; sandbox"
+    }
+}
+
 /// What a route takes: images only (avatars), or any allowed file (posts).
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Accept {
@@ -637,7 +654,7 @@ async fn serve(
         "cross-origin-resource-policy",
         HeaderValue::from_static(if covered { "same-site" } else { "cross-origin" }),
     );
-    h.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static("default-src 'none'; img-src 'self'; sandbox"));
+    h.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(file_csp(is_image)));
     if is_video {
         h.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
     }
@@ -1020,6 +1037,28 @@ mod tests {
         }
         assert!(check_attach(reader.union(Perms::ATTACH), &old, &[]).is_ok());
         assert!(check_attach(reader.union(Perms::MODERATE), &old, &[]).is_ok());
+    }
+
+    #[test]
+    fn only_pictures_leave_the_sandbox_and_nothing_may_run_scripts() {
+        let picture = super::file_csp(true);
+        let other = super::file_csp(false);
+        assert!(other.ends_with("sandbox"));
+        assert!(!picture.contains("sandbox"));
+        for csp in [picture, other] {
+            assert!(csp.starts_with("default-src 'none';"));
+            assert!(!csp.contains("script-src"));
+        }
+        // Everything `sniff` marks as a picture is a raster format.
+        for (bytes, name) in [
+            (&b"\x89PNG\r\n\x1a\n"[..], "a.png"),
+            (b"\xFF\xD8\xFF\xE0", "a.jpg"),
+            (b"GIF89a", "a.gif"),
+            (b"RIFF\0\0\0\0WEBPVP8 ", "a.webp"),
+        ] {
+            let (mime, _, is_image) = super::sniff(bytes, name).unwrap();
+            assert!(is_image && matches!(mime, "image/png" | "image/jpeg" | "image/gif" | "image/webp"));
+        }
     }
 
     #[test]
