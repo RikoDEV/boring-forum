@@ -15,11 +15,16 @@ COPY themes/ ../themes/
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile && pnpm --filter @bf/islands build && pnpm --filter @bf/admin build && node scripts/size-check.mjs
 
-# rust:1-alpine
-FROM rust:1-alpine@sha256:2cccd8b212b37dad15a555589c1b6787da4ab913fe24d8a9b2d99d3498869409 AS chef
-RUN apk add --no-cache musl-dev ca-certificates \
-    && cargo install cargo-chef --locked --version 0.1.78
+# rust:1.99.1-alpine. The same Rust as rust-toolchain.toml, which every stage below also has: the
+# dependencies (`cook`) and the workspace (`build`) must be compiled by one compiler, or the final
+# build throws the cached dependencies away and compiles them all again. scripts/check-toolchain.sh
+# fails CI when this tag and rust-toolchain.toml disagree.
+FROM rust:1.99.1-alpine@sha256:44819b27be4c97b0e4d7203bd2e02c4820f97700211b6a37fb4c246a2de59383 AS chef
 WORKDIR /src
+COPY rust-toolchain.toml ./
+RUN apk add --no-cache musl-dev ca-certificates \
+    && rustup toolchain install \
+    && cargo install cargo-chef --locked --version 0.1.78
 
 # The dependency recipe: every manifest and the lockfile, nothing else. The workspace crates' own
 # version is set to 0.0.0 first, so a release's version bump does not change the recipe and the

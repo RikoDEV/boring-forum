@@ -72,8 +72,13 @@ links the whole program. Three things keep it short:
   manifests and `Cargo.lock` (cargo-chef), with the workspace's own version blanked so a release's
   version bump does not change it. The release workflow keeps that layer in a registry cache
   (`ghcr.io/rikodev/boring-forum:buildcache`), so a release compiles only the workspace crates.
-- **A warm cache.** `image-cache.yml` rebuilds that layer on `main` whenever `Cargo.lock`, the Dockerfile
-  or the toolchain changes, so the first tag after a dependency update is not the one that pays for it.
+- **One compiler for both.** The build image is `rust:<version>-alpine` for the version in
+  `rust-toolchain.toml`, which every stage also copies. Were they different, the final build would
+  discard the cached dependencies and compile everything again; `scripts/check-toolchain.sh` fails
+  CI when they disagree. Bump both together.
+
+The first release after a dependency update compiles the changed crates and refreshes the cache;
+the ones after it reuse it.
 
 To see where the time goes, run **Build timings** from the Actions tab (once with `thin`, once with
 `fat`) and open the uploaded `cargo-timings` report.
