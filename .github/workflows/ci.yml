@@ -1,13 +1,36 @@
+# The one pipeline for every push to main and every pull request. Everything is built once and
+# handed on as an artifact:
+#
+#   changes ─┬─ lint                                          (no compiling)
+#            ├─ fuzz                                          (when a fuzzed crate changed)
+#            ├─ coverage                                      (bf-core, instrumented)
+#            └─ web ── rust ─┬─ e2e      (HTTP specs, IDOR, SQL budgets)
+#                            ├─ browser  (axe, screenshots, Lighthouse)
+#                            └─ zap      (main only)
+#
+# `web` builds the islands and the admin panel; `rust` compiles the workspace once (clippy, tests,
+# migrations, sqlx, docs, OpenAPI) and uploads the debug server, which the jobs after it run
+# instead of compiling their own. Release-mode builds happen only in release.yml (the image) and
+# nightly.yml (benchmarks, long fuzzing). Supply-chain and CodeQL scans are in security.yml.
+
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      update_snapshots:
+        description: "Record new screenshot baselines for Linux and upload them as an artifact"
+        type: boolean
+        default: false
 
 concurrency:
-  # A newer push supersedes the run still going for the same ref.
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  # A newer push to a pull request supersedes the run still going. Pushes to main are never
+  # cancelled: each run only checks what its own push changed (the `changes` job), so a cancelled
+  # run would leave that change untested.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 permissions:
@@ -15,36 +38,152 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
-  # Debug info is never read in CI and makes every compile, link and cache bigger. The same value
-  # in every job keeps their build artifacts interchangeable (the shared `dev` cache).
+  # Debug info is never read in CI and makes every compile, link and cache bigger.
   CARGO_PROFILE_DEV_DEBUG: "0"
   CARGO_PROFILE_TEST_DEBUG: "0"
 
 jobs:
-  web:
+  # What the push or pull request touched. A change to documentation alone skips the build and
+  # test jobs (lint still runs: it checks the docs against the code); the fuzzers run only when a
+  # crate they exercise changed. Manual runs check everything.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+      fuzz: ${{ steps.diff.outputs.fuzz }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          all=false
+          case "$EVENT" in
+            pull_request) files=$(git diff --name-only "origin/$BASE_REF...HEAD") || all=true ;;
+            push)
+              if [ -z "$BEFORE" ] || [ "$BEFORE" = 0000000000000000000000000000000000000000 ]; then
+                all=true
+              else
+                files=$(git diff --name-only "$BEFORE" HEAD) || all=true
+              fi ;;
+            *) all=true ;;
+          esac
+          if [ "$all" = true ]; then
+            code=true; fuzz=true
+          else
+            printf 'Changed:\n%s\n' "$files"
+            code=false; fuzz=false
+            echo "$files" | grep -qvE '^(docs/.*|.*\.md)$' && code=true
+            echo "$files" | grep -qE '^(crates/bf-cook/|crates/bf-core/|fuzz/|Cargo\.lock$|rust-toolchain\.toml$|scripts/fuzz-all\.sh$)' && fuzz=true
+          fi
+          echo "code=$code fuzz=$fuzz" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "fuzz=$fuzz" >> "$GITHUB_OUTPUT"
+
+  # Checks that compile nothing: scripts, greps and Python.
+  lint:
+    needs: changes
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: One Rust version (rust-toolchain.toml, the Dockerfile, the workflows)
+        run: sh scripts/check-toolchain.sh
+      - name: Translations (catalogs and call sites)
+        run: python3 scripts/i18n.py check && python3 scripts/test_i18n.py
+      - name: Every BF_* variable is documented
+        run: sh scripts/check-env-docs.sh
+      - name: No SQL built with format!
+        # Kept alongside the semgrep rule (security.yml) so the check still runs if semgrep is
+        # unavailable.
+        run: |
+          if grep -rnE 'sqlx::query(_as|_scalar)?\(&?format!' crates --include='*.rs'; then
+            echo "::error::SQL built with format! -- use bind parameters"
+            exit 1
+          fi
+      - name: No new unexplained AssertSqlSafe
+        # A ratchet against a committed baseline; see the script's header.
+        run: bash scripts/assert-sql-safe-baseline.sh
+      - name: unsafe_code is forbidden workspace-wide
+        run: |
+          grep -q 'unsafe_code = "forbid"' Cargo.toml || {
+            echo "::error::the workspace lint table no longer forbids unsafe_code"
+            exit 1
+          }
+          for f in crates/*/Cargo.toml; do
+            # The one recorded exception: the plugin SDK exports `#[unsafe(no_mangle)]` entry points
+            # for WebAssembly. It runs inside the guest, not in the server, and says so in its
+            # Cargo.toml. Anything else must inherit the lints.
+            [ "$f" = crates/bf-plugin-api/Cargo.toml ] && continue
+            grep -qA1 '^\[lints\]' "$f" || { echo "::error::$f does not inherit workspace lints"; exit 1; }
+          done
+      - name: Applied migrations are unchanged
+        # CONTRIBUTING.md: never edit an applied migration. A pull request may only add files.
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          changed=$(git diff --name-status "origin/$BASE_REF"...HEAD -- crates/bf-db/migrations | grep -v '^A' || true)
+          if [ -n "$changed" ]; then
+            echo "Applied migrations must not change:"
+            echo "$changed"
+            exit 1
+          fi
+      - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        with: { tool: cargo-machete }
+      - name: No unused dependencies
+        # Called directly rather than as `cargo machete`, so rustup does not fetch the toolchain
+        # for a check that reads only manifests and sources. A false positive goes in
+        # [package.metadata.cargo-machete] ignored = [...] in that crate, with a comment.
+        run: cargo-machete
+
+  web:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with: { package_json_file: web/package.json, version: 11 }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: 26, cache: pnpm, cache-dependency-path: web/pnpm-lock.yaml }
       - run: pnpm install --frozen-lockfile
         working-directory: web
-      - run: pnpm --filter @bf/islands build && pnpm --filter @bf/admin build
+      - name: ESLint
+        run: pnpm lint
+        working-directory: web
+      - name: Prettier
+        run: pnpm format:check
+        working-directory: web
+      - name: Types (islands with checkJs, admin with svelte-check)
+        run: pnpm check
+        working-directory: web
+      - name: Unit tests
+        run: pnpm test
+        working-directory: web
+      - name: Build
+        run: pnpm build
         working-directory: web
       - name: Asset size budgets
-        run: node scripts/size-check.mjs
+        run: pnpm size
         working-directory: web
+      # The server embeds the islands; the end-to-end and browser jobs serve the admin panel.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: islands, path: web/islands/dist }
-      # The admin panel is served from web/admin/build, which the end-to-end job needs too.
+        with: { name: islands, path: web/islands/dist, retention-days: 3 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: admin, path: web/admin/build }
+        with: { name: admin, path: web/admin/build, retention-days: 3 }
 
+  # The workspace, compiled once: every Rust check, then the debug server for the jobs after it.
   rust:
-    needs: web
+    needs: [changes, web]
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     services:
       postgres:
         image: postgres:18-alpine
@@ -53,24 +192,41 @@ jobs:
         options: --health-cmd "pg_isready -U forum" --health-interval 2s --health-retries 30
     env:
       BF_DATABASE_URL: postgres://forum:forum@localhost:5432/forum
+      PGPASSWORD: forum
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: islands, path: web/islands/dist }
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
         with: { toolchain: "1.99.1", components: "rustfmt, clippy" }
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with: { shared-key: dev }
+        # The one writer of the debug cache, and only from main: pull requests read it.
+        with: { shared-key: dev, save-if: "${{ github.ref == 'refs/heads/main' }}" }
+      - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        with: { tool: nextest }
+      - name: Install sqlx-cli
+        # No prebuilt package with these features; rust-cache keeps ~/.cargo/bin, so this compiles
+        # only when the cache is cold.
+        run: cargo install sqlx-cli --version "^0.9" --locked --no-default-features --features postgres,rustls
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
-      - run: cargo test --locked
+      - name: Tests
+        run: cargo nextest run --locked --workspace --profile ci
+      - name: Doctests
+        # nextest does not run them.
+        run: cargo test --locked --workspace --doc
+      - name: API docs build without warnings
+        run: cargo doc --no-deps --workspace --locked
+        env:
+          RUSTDOCFLAGS: "-D warnings"
       - name: Migrations apply cleanly
+        # The ignored integration tests of bf-db apply every migration to the empty database. The
+        # ignored unit tests in src/ need a hand-made fixture database and are not run here.
         run: cargo test --locked -p bf-db --test '*' -- --ignored --test-threads=1
       - name: Least-privilege roles (deploy/postgres/roles.sql)
-        # The app role must be able to serve the schema but not change it, and the migration
-        # role must be enough to apply it again.
-        env:
-          PGPASSWORD: forum
+        # The app role must be able to serve the schema but not change it, and the migration role
+        # must be enough to apply it again.
         run: |
           psql -h localhost -U forum -d forum -v ON_ERROR_STOP=1 \
             -v app_password="'app'" -v migrate_password="'migrate'" -v readonly_password="'readonly'" \
@@ -80,48 +236,280 @@ jobs:
             echo "forum_app could drop a table"; exit 1
           fi
           BF_DATABASE_URL=postgres://forum_migrate:migrate@localhost:5432/forum \
-            cargo test -p bf-db -- --ignored migrations_are_idempotent
-      - name: Benchmark budgets
-        run: cargo run --release -p bf-bench
-
-  e2e:
-    needs: web
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: islands, path: web/islands/dist }
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: admin, path: web/admin/build }
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
-        with: { toolchain: "1.99.1" }
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with: { shared-key: dev, save-if: false }
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with: { node-version: 26 }
-      - name: End-to-end checks on Postgres in memory
-        # No argument: test.sh passes one straight to vitest as a path filter, and paths are
-        # relative to tests/e2e, so "e2e" matched no spec file and the step ran nothing.
-        run: bash scripts/test.sh
-      - name: SQL statements per page stay within their budgets
+            cargo test --locked -p bf-db -- --ignored migrations_are_idempotent
+      - name: The .sqlx cache matches the queries
+        # On a database of its own: the checked queries are compared against the migrated schema.
+        # To regenerate: DATABASE_URL=postgres://… cargo sqlx prepare --workspace, commit `.sqlx/`.
+        env:
+          DATABASE_URL: postgres://forum:forum@localhost:5432/sqlx_check
         run: |
-          docker compose -f deploy/compose.yml -f deploy/compose.dev.yml up -d --wait db
-          cargo build -p bf-server --bin boring-forum
-          bash scripts/query-count.sh
-
-  openapi:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
-        with: { toolchain: "1.99.1" }
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with: { shared-key: dev, save-if: false }
+          psql -h localhost -U forum -d forum -c "CREATE DATABASE sqlx_check"
+          sqlx migrate run --source crates/bf-db/migrations
+          cargo sqlx prepare --workspace --check
+      - name: Build the server
+        run: |
+          cargo build --locked -p bf-server --bin boring-forum
+          mkdir -p server
+          # Without its symbol table: half the size to upload and download, and nothing reads it.
+          strip -o server/boring-forum target/debug/boring-forum
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with: { package_json_file: web/package.json, version: 11 }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with: { node-version: 26 }
-      - run: pnpm install --frozen-lockfile && pnpm openapi
-        working-directory: web
+        with: { node-version: 26, cache: pnpm, cache-dependency-path: web/pnpm-lock.yaml }
       - name: Generated TS client is up to date
-        run: git diff --exit-code web/api/src/schema.d.ts
+        # What `pnpm openapi` does, with the server built above instead of a second `cargo run`.
+        run: |
+          (cd web && pnpm install --frozen-lockfile)
+          ./server/boring-forum openapi > web/api/openapi.json
+          (cd web/api && pnpm exec openapi-typescript openapi.json -o src/schema.d.ts)
+          git diff --exit-code web/api/src/schema.d.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: server, path: server/boring-forum, retention-days: 3 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: nextest-junit, path: target/nextest/ci/junit.xml, if-no-files-found: ignore }
+
+  # HTTP specs against the built server, one server and database per spec file; then the SQL
+  # statement budgets. Runs on the runner, not in the test container of scripts/test.sh, which
+  # would compile the server again from an empty target directory.
+  e2e:
+    needs: [changes, rust]
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BF_E2E_BIN: ${{ github.workspace }}/server/boring-forum
+      BF_TEST_DB_HOST: 127.0.0.1
+      PGPASSWORD: forum
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: server, path: server }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: admin, path: web/admin/build }
+      - run: chmod +x server/boring-forum
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 26, cache: npm, cache-dependency-path: tests/e2e/package-lock.json }
+      - name: Postgres in memory
+        # As deploy/compose.test.yml runs it: no durability, enough connections for a server per
+        # spec file. A service container cannot be given these flags.
+        run: |
+          docker run -d --name pg -p 5432:5432 --tmpfs /var/lib/postgresql \
+            -e POSTGRES_USER=forum -e POSTGRES_PASSWORD=forum -e POSTGRES_DB=forum \
+            postgres:18-alpine postgres -c fsync=off -c synchronous_commit=off \
+            -c full_page_writes=off -c shared_buffers=256MB -c max_connections=800
+          for i in $(seq 1 60); do docker exec pg pg_isready -U forum -q && exit 0; sleep 1; done
+          echo "Postgres did not start"; docker logs pg; exit 1
+      - name: End-to-end specs (including the IDOR suite)
+        run: npm ci --no-audit --no-fund && npx vitest run
+        working-directory: tests/e2e
+      - name: SQL statements per page stay within their budgets
+        run: |
+          docker rm -f pg
+          docker compose -f deploy/compose.yml -f deploy/compose.dev.yml up -d --wait db
+          bash scripts/query-count.sh
+
+  # Accessibility (axe), screenshot diffs and Lighthouse, in Chromium, against the built server.
+  browser:
+    needs: [changes, rust]
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env: { POSTGRES_USER: forum, POSTGRES_PASSWORD: forum, POSTGRES_DB: forum }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U forum" --health-interval 2s --health-retries 30
+    env:
+      PGPASSWORD: forum
+      BF_TEST_DB_HOST: localhost
+      BF_E2E_BIN: ${{ github.workspace }}/server/boring-forum
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: server, path: server }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: admin, path: web/admin/build }
+      - run: chmod +x server/boring-forum
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 26, cache: npm, cache-dependency-path: tests/e2e/package-lock.json }
+      # Playwright's Chromium is only the browser: the specs drive it through playwright-core.
+      - name: Install Chromium
+        run: npm ci --no-audit --no-fund && npx playwright-core install --with-deps chromium
+        working-directory: tests/e2e
+      - name: Accessibility (axe) and screenshot diffs
+        run: npx vitest run -c vitest.browser.config.ts
+        working-directory: tests/e2e
+        env:
+          CI: "true"
+      - name: Record screenshot baselines (manual run)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.update_snapshots }}
+        run: npx vitest run -c vitest.browser.config.ts browser/visual
+        working-directory: tests/e2e
+        env:
+          UPDATE_SNAPSHOTS: "1"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: browser-results
+          # Diffs and actual images of failed or baseline-less screenshots, and, after a manual
+          # run that records baselines, the new baselines (copy them into the repo).
+          path: |
+            tests/e2e/test-results
+            tests/e2e/browser/__screenshots__/linux
+          if-no-files-found: ignore
+      - name: Lighthouse CI
+        # The home page, a topic and a profile, against a fresh database.
+        run: |
+          psql -h localhost -U forum -d forum -c "CREATE DATABASE bf_lh"
+          npm ci --no-audit --no-fund
+          npx lhci autorun --config=./lighthouserc.cjs
+        working-directory: tests/lighthouse
+        env:
+          BF_BIN: ${{ github.workspace }}/server/boring-forum
+          BF_DATABASE_URL: postgres://forum:forum@localhost:5432/bf_lh?sslmode=disable
+          CHROME_PATH: /usr/bin/google-chrome
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: lighthouse-reports
+          path: tests/lighthouse/.lighthouseci
+          if-no-files-found: ignore
+
+  # Passive DAST scan of a seeded forum, on main only: a pull request is covered by the static
+  # checks. The debug server answers with the same headers and pages as a release build.
+  zap:
+    needs: [changes, rust]
+    if: needs.changes.outputs.code == 'true' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      db:
+        image: postgres:18-alpine
+        env: { POSTGRES_USER: forum, POSTGRES_PASSWORD: forum, POSTGRES_DB: forum }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U forum" --health-interval 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: server, path: server }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: admin, path: web/admin/build }
+      - run: chmod +x server/boring-forum
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 26 }
+      - name: Start it with a seeded forum
+        env:
+          BF_DATABASE_URL: postgres://forum:forum@127.0.0.1:5432/forum
+          BF_BIND: 127.0.0.1:8080
+          BF_BASE_URL: http://127.0.0.1:8080
+          BF_ADMIN_DIR: ${{ github.workspace }}/web/admin/build
+          BF_SECRET_KEY: ${{ secrets.BF_TEST_SECRET_KEY || 'BdQhL1ZB9PJ3YLYOqBsBLQvJx8kqNwgJ1w3fqkqkRnQ' }}
+        run: |
+          set -e
+          ./server/boring-forum &
+          server_pid=$!
+          healthy=0
+          for i in $(seq 1 120); do
+            if curl -sf http://127.0.0.1:8080/readyz; then healthy=1; break; fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          if [ "$healthy" -ne 1 ]; then
+            echo "::error::boring-forum did not become healthy on /readyz"
+            exit 1
+          fi
+          # The first account is the admin, so the seed can create forums and content to scan.
+          BF_URL=http://127.0.0.1:8080 node tools/seed-dev.mjs register
+          BF_URL=http://127.0.0.1:8080 node tools/seed-dev.mjs content
+      - name: ZAP baseline scan
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
+        with:
+          target: http://127.0.0.1:8080
+          # Documented, accepted findings live in the rules file rather than being re-triaged on
+          # every run. Anything not listed there fails the job.
+          rules_file_name: .github/zap-rules.tsv
+          fail_action: true
+          # The job has read-only permissions and cannot open an issue; the findings are in the
+          # job log and the zap_scan artifact.
+          allow_issue_writing: false
+          cmd_options: "-a"
+
+  coverage:
+    # bf-core only: it holds permissions and auth, and builds without the front end. An
+    # instrumented build, so it cannot share the `rust` job's compile.
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    env:
+      # Minimum line coverage of crates/bf-core. Measured 90.6% with `cargo llvm-cov nextest -p
+      # bf-core` on 2026-11-09; the margin of about 2.5 points lets a new untested helper through but
+      # not a deleted test. Raise it as coverage grows.
+      BF_CORE_MIN_LINE_COVERAGE: "88"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with: { toolchain: "1.99.1", components: llvm-tools-preview }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with: { shared-key: coverage, save-if: "${{ github.ref == 'refs/heads/main' }}" }
+      - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        with: { tool: "nextest,cargo-llvm-cov" }
+      - name: Measure
+        run: |
+          cargo llvm-cov nextest --locked -p bf-core --lcov --output-path lcov.info
+          cargo llvm-cov report --summary-only | tee coverage-summary.txt
+      - name: Minimum line coverage
+        run: |
+          cargo llvm-cov report --json --summary-only --output-path cov.json
+          python3 -c '
+          import json, os
+          pct = json.load(open("cov.json"))["data"][0]["totals"]["lines"]["percent"]
+          need = float(os.environ["BF_CORE_MIN_LINE_COVERAGE"])
+          print("bf-core line coverage %.2f%% (minimum %s%%)" % (pct, need))
+          raise SystemExit(0 if pct >= need else 1)
+          '
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: coverage-bf-core
+          path: |
+            lcov.info
+            coverage-summary.txt
+          if-no-files-found: ignore
+
+  # A short pass of every fuzz target, from one build, when a crate they exercise changed. The long
+  # nightly pass is in nightly.yml; both keep one corpus, so each run continues from the last.
+  fuzz:
+    needs: changes
+    if: needs.changes.outputs.fuzz == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # rust-toolchain.toml pins stable for the workspace; sanitizers (-Zsanitizer) need nightly.
+      RUSTUP_TOOLCHAIN: nightly
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with: { toolchain: nightly }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with: { workspaces: fuzz, shared-key: fuzz, save-if: "${{ github.ref == 'refs/heads/main' }}" }
+      - name: Install cargo-fuzz
+        # rust-cache keeps ~/.cargo/bin, so this compiles only when the cache is cold.
+        run: cargo install cargo-fuzz --locked
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: fuzz/corpus
+          key: fuzz-corpus-${{ github.run_id }}
+          restore-keys: fuzz-corpus-
+      - name: Every target for 60 seconds
+        run: bash scripts/fuzz-all.sh 60
+      - name: Upload any crash
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: fuzz-artifacts, path: fuzz/artifacts, if-no-files-found: ignore }

@@ -45,10 +45,10 @@ colours, light mode (`scripts/shot.mjs`); the UI rules in CLAUDE.md (no inline s
 links, dates have their full date on hover) apply to every page.
 
 `scripts/check.sh` runs `cargo nextest` when it is installed (`cargo install cargo-nextest
---locked`), like CI's `quality` workflow, and falls back to `cargo test`. The workflow also
-measures line coverage of `bf-core` (minimum set in `quality.yml`), builds the docs with
-`-D warnings`, runs `cargo machete`, applies the migrations to an empty database, and runs
-mutation testing on the permission code every week.
+--locked`), like CI's `rust` job, and falls back to `cargo test`. CI (`ci.yml`) also measures line
+coverage of `bf-core` (minimum set in its `coverage` job), builds the docs with `-D warnings`, runs
+`cargo machete` and applies the migrations to an empty database; `nightly.yml` runs the benchmark
+budgets and long fuzzing every night and mutation testing on the permission code every week.
 
 Individual checks: `cargo run --release -p bf-bench` (server performance budgets), `scripts/query-count.sh` (at most 3 SQL statements per page), `(cd web && node scripts/size-check.mjs)` (JavaScript and CSS size budgets), `cargo test -p bf-cook --test xss_corpus`, `cargo test -p bf-core --test perms_properties`, `scripts/test.sh idor`, and `fuzz/README.md` for fuzzing.
 

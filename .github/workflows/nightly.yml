@@ -1,0 +1,117 @@
+# The slow checks, off the push path. Nightly: the benchmark budgets (a release build) and a long
+# pass of every fuzz target. Weekly (Mondays): the backup drill and mutation testing. Run by hand
+# from the Actions tab to do all of them now.
+
+name: Nightly
+
+on:
+  schedule:
+    - cron: "0 3 * * *"    # nightly
+    - cron: "17 3 * * 1"   # Mondays, the weekly jobs
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.schedule || github.run_id }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
+
+jobs:
+  bench:
+    # The speed budgets of the release build (crates/bf-bench).
+    if: github.event.schedule != '17 3 * * 1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with: { package_json_file: web/package.json, version: 11 }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 26, cache: pnpm, cache-dependency-path: web/pnpm-lock.yaml }
+      - name: Build the island bundle the server embeds
+        run: pnpm install --frozen-lockfile && pnpm --filter @bf/islands build
+        working-directory: web
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with: { toolchain: "1.99.1" }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with: { shared-key: release }
+      - name: Benchmark budgets
+        run: cargo run --locked --release -p bf-bench
+
+  fuzz:
+    # Every target for 15 minutes, from one build, continuing the corpus the CI passes add to.
+    if: github.event.schedule != '17 3 * * 1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      RUSTUP_TOOLCHAIN: nightly
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with: { toolchain: nightly }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with: { workspaces: fuzz, shared-key: fuzz }
+      - name: Install cargo-fuzz
+        # rust-cache keeps ~/.cargo/bin, so this compiles only when the cache is cold.
+        run: cargo install cargo-fuzz --locked
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: fuzz/corpus
+          key: fuzz-corpus-${{ github.run_id }}
+          restore-keys: fuzz-corpus-
+      - name: Every target for 15 minutes
+        run: bash scripts/fuzz-all.sh 900
+      - name: Upload any crash
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: fuzz-artifacts, path: fuzz/artifacts, if-no-files-found: ignore }
+
+  backup-drill:
+    # Backs up a real, migrated database, changes it, restores the backup and compares every
+    # table's rows (bf-server's backup test).
+    if: github.event.schedule == '17 3 * * 1' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env: { POSTGRES_USER: forum, POSTGRES_PASSWORD: forum, POSTGRES_DB: forum }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U forum" --health-interval 2s --health-retries 30
+    env:
+      BF_DATABASE_URL: postgres://forum:forum@localhost:5432/forum
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with: { toolchain: "1.99.1" }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with: { shared-key: dev, save-if: false }
+      - run: cargo test --locked -p bf-server --lib a_backup_restores_to_the_same_rows -- --ignored
+
+  mutants:
+    # Weekly and non-blocking: surviving mutants are a to-do list for tests, not a failed build.
+    if: github.event.schedule == '17 3 * * 1' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with: { toolchain: "1.99.1" }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with: { shared-key: dev, save-if: false }
+      - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        with: { tool: "nextest,cargo-mutants" }
+      - run: cargo mutants -p bf-core --file crates/bf-core/src/perms.rs --file crates/bf-core/src/auth.rs --test-tool nextest
+        continue-on-error: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: mutants, path: mutants.out, if-no-files-found: ignore }

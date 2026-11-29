@@ -9,5 +9,5 @@ fail-fast = false
 failure-output = "immediate-final"
 
 [profile.ci.junit]
-# target/nextest/ci/junit.xml, uploaded as an artifact by the quality workflow.
+# target/nextest/ci/junit.xml, uploaded as an artifact by the `rust` job of ci.yml.
 path = "junit.xml"

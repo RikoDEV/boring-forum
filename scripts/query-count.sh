@@ -14,7 +14,8 @@ psql() { $W docker compose -f deploy/compose.yml exec -T db psql -q -U forum -d 
 psql forum 'DROP DATABASE IF EXISTS forum_qc WITH (FORCE)'
 psql forum 'CREATE DATABASE forum_qc'
 psql forum "ALTER DATABASE forum_qc SET log_statement = 'all'"
-BIN=$(cargo metadata --format-version 1 --no-deps | sed -n 's/.*"target_directory":"\([^"]*\)".*/\1/p' | sed 's#\\\\#/#g')/debug/boring-forum
+# BF_E2E_BIN: a server built elsewhere (CI downloads one, as the end-to-end suite does).
+BIN=${BF_E2E_BIN:-$(cargo metadata --format-version 1 --no-deps | sed -n 's/.*"target_directory":"\([^"]*\)".*/\1/p' | sed 's#\\\\#/#g')/debug/boring-forum}
 export BF_MAIL_DIR=$(mktemp -d) BF_UPLOAD_DIR=$(mktemp -d)
 BF_BIND=127.0.0.1:18097 BF_DATABASE_URL="postgres://forum:forum@127.0.0.1:5432/forum_qc?sslmode=disable" BF_ADMIN_DIR="$PWD/web/admin/build" BF_MICROCACHE_TTL_MS=0 RUST_LOG=error "$BIN" >/dev/null 2>&1 & P=$!
 B=http://127.0.0.1:18097

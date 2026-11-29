@@ -145,7 +145,7 @@ version (the repository's compose files use 18):
 
 An untested backup is a guess. Restore one on another machine now and then and look at it. CI does
 the same weekly with a scratch database: it backs up a migrated database, changes it, restores the
-backup and compares every table row by row (`quality.yml`, job `backup-drill`; locally,
+backup and compares every table row by row (`nightly.yml`, job `backup-drill`; locally,
 `BF_DATABASE_URL=… cargo test -p bf-server a_backup_restores -- --ignored` against an empty
 disposable database).
 

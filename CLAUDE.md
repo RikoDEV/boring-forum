@@ -62,7 +62,7 @@ committed. Fix failures yourself; never hand the owner a pushed red build.
 | --- | --- |
 | any Rust | `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked` |
 | `Cargo.toml` / `Cargo.lock` (add, remove or bump a crate) | `cargo deny check advisories bans licenses sources` **and** `cargo vet --locked` (a new version needs an exemption in `supply-chain/config.toml`), `cargo machete`, `cargo check --workspace --all-targets` |
-| SQL in `bf-db`, migrations, `sqlx::query!` | `cargo sqlx prepare --workspace --check` (sqlx.yml), the ignored `bf-db` tests on a scratch database |
+| SQL in `bf-db`, migrations, `sqlx::query!` | `cargo sqlx prepare --workspace --check` (ci.yml, `rust` job), the ignored `bf-db` tests on a scratch database |
 | user-facing text, catalogs, `keys.json` | `python scripts/i18n.py check`, `python scripts/test_i18n.py`, then Prettier on both `keys.json` copies (`pnpm format:check`) |
 | `web/**` | `pnpm lint`, `pnpm format:check`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm size` |
 | API types / routes | `pnpm openapi` and `git diff --exit-code web/api/src/schema.d.ts` |
@@ -70,8 +70,11 @@ committed. Fix failures yourself; never hand the owner a pushed red build.
 | `bf-cook` sanitizer, `fuzz/**` | `cargo test -p bf-cook`, plus the `xss_corpus` test |
 | Rust that reads a new `BF_*` / `OTEL_*` variable (even one only a subcommand reads) | `sh scripts/check-env-docs.sh`, then list it in `docs/configuration.md` and `.env.example` |
 | workflows, `.releaserc.json` | read the workflow end to end; check every action input and tool version it names |
+| `rust-toolchain.toml`, the Dockerfile's base image, a workflow's `toolchain:` | `sh scripts/check-toolchain.sh` (one Rust version everywhere, or the release image recompiles every dependency) |
 
-Read `security.yml`, `quality.yml` and `web.yml` for anything not listed: they run on push too.
+Read `ci.yml` and `security.yml` for anything not listed: they run on push too. `nightly.yml` runs
+the benchmark budgets (`cargo run --release -p bf-bench`) and long fuzzing; run the budgets
+yourself after a change that could slow the server.
 If a gate cannot run here (needs Linux-only tooling, nightly, or a network service), say which
 one was skipped and why, instead of calling the work verified.
 
