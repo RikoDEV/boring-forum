@@ -3,17 +3,29 @@
   // same one. `brands` adds the brand logos; `none` offers "no icon".
   import { onMount } from "svelte";
   import { iconPicker } from "../../../islands/src/icon-picker.js";
-  import { BRANDS, ICONS, brandNames, iconHref } from "./icons.js";
+  import { BRANDS, brandNames, iconHref, loadIcons } from "./icons.js";
 
   let { value = $bindable(""), name = "icon", brands = true, none = true } = $props();
   let host;
   let picker = null;
 
   onMount(() => {
+    let gone = false;
+    loadIcons().then((icons) => {
+      if (gone) return;
+      show(icons);
+    });
+    return () => {
+      gone = true;
+      picker?.element.remove();
+    };
+  });
+
+  function show(icons) {
     picker = iconPicker({
       value: value ?? "",
       name,
-      icons: ICONS,
+      icons,
       brands: brands ? BRANDS : [],
       brandNames,
       href: iconHref,
@@ -25,8 +37,7 @@
     host.append(picker.element);
     // Opened inside a dialog that shows just after: a frame later it has a layout to measure.
     picker.reveal();
-    return () => picker.element.remove();
-  });
+  }
   $effect(() => {
     picker?.set(value ?? "");
   });
