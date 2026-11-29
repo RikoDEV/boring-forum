@@ -43,10 +43,25 @@ recovered. List and revoke keys with `GET /api/v1/me/api-keys` and
 - **`expires_days`** is 1 to 365 and defaults to 90. An `admin` key lasts at most 30 days.
 - **`resources`** narrows the key to parts of the API, as `read:<resource>` or
   `write:<resource>`. The resources are `topics`, `posts`, `users`, `search`, `notifications`,
-  `messages`, `chat`, `uploads` and `bookmarks`. A key with none is not narrowed.
+  `messages`, `chat`, `uploads`, `bookmarks` and `logins`. A key with none is not narrowed.
 - **`plugin_scopes`** grants scopes that installed plugins declare, as `plugin:<id>:<key>`.
 
 A key cannot create other keys.
+
+### Finding a member by an outside login
+
+`GET /api/v1/users/by-login/{provider}/{subject}` answers with the profile of the member who signs
+in with that outside login, as `GET /api/v1/users/{name}` does. `provider` is `discord`, `google`,
+`github`, `microsoft`, `twitch`, `x` or `sso`; `subject` is that provider's id for the member (a
+Discord user id, or the `external_id` your single sign-on sends). Accounts linked on the old forum
+come across with an import.
+
+It ties an outside account to a forum member, so it needs a key that holds `read:logins`, or an
+administrator's session. Only an administrator can create a key with `read:logins`; the key is
+otherwise an ordinary one, owned by whichever account made it. A chat bot that looks members up and
+posts as itself, for example, uses a `write` key with `"resources": ["read:logins", "write:posts"]`
+made on the bot's account while that account is an administrator. A key without the scope gets
+`403`; a login nobody uses gets `404`.
 
 ## MCP server
 

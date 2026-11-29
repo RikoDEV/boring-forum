@@ -1588,6 +1588,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/by-login/{provider}/{subject}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The member who signs in with an outside login: `provider` is `discord`, `google`, `github`,
+         *     `microsoft`, `twitch`, `x` or `sso`, and `subject` is that provider's id for them (a Discord
+         *     user id, a single sign-on `external_id`). Answers with their public profile, under the same
+         *     visibility rules. It ties an outside account to a member, so it needs an administrator's
+         *     session or a key holding `read:logins`, which only an administrator can grant.
+         * @description API key: `read`, or `read:logins` when the key is limited to resources.
+         */
+        get: operations["user_by_login"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{name}": {
         parameters: {
             query?: never;
@@ -1857,6 +1881,13 @@ export interface components {
         };
         UserJson: {
             about_html?: string | null;
+            /**
+             * @description The picture the member uploaded; absent for a generated letter avatar
+             *     (`/avatar/{username}.svg`).
+             */
+            avatar?: string | null;
+            /** Format: int64 */
+            badge_count: number;
             cover?: string | null;
             display_name?: string | null;
             group: string;
@@ -1874,6 +1905,8 @@ export interface components {
             location?: string | null;
             /** Format: int32 */
             post_count: number;
+            /** Format: int64 */
+            profile_views: number;
             /** Format: int64 */
             reputation: number;
             /** Format: int64 */
@@ -7984,6 +8017,56 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    user_by_login: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description An `ETag` from an earlier response; answers 304 with no body while the data is unchanged. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                provider: string;
+                subject: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description Validator of the JSON body; send it back as `If-None-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserJson"];
+                };
+            };
+            /** @description Not modified: the `If-None-Match` value is current */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };

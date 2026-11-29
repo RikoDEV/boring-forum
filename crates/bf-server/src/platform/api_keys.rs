@@ -37,11 +37,17 @@ pub async fn me(State(state): State<AppState>, v: Viewer) -> Result<Response, Ap
 
 /// What a key can reach, besides `read`/`write`/`admin`: `read:<resource>` and `write:<resource>`
 /// narrow a key to those parts of the API (`write` implies `read` of the same resource).
-pub const RESOURCES: [&str; 9] =
-    ["topics", "posts", "users", "search", "notifications", "messages", "chat", "uploads", "bookmarks"];
+/// `logins` is only ever `read:logins`: finding a member by an outside login, which only an
+/// administrator may grant (it ties a Discord or Google account to a forum member).
+pub const RESOURCES: [&str; 10] =
+    ["topics", "posts", "users", "search", "notifications", "messages", "chat", "uploads", "bookmarks", "logins"];
+
+/// The scope that may look a member up by an outside login (`/api/v1/users/by-login/…`).
+pub const READ_LOGINS: &str = "read:logins";
 
 fn is_resource_scope(s: &str) -> bool {
-    s.split_once(':').is_some_and(|(mode, r)| matches!(mode, "read" | "write") && RESOURCES.contains(&r))
+    s != "write:logins"
+        && s.split_once(':').is_some_and(|(mode, r)| matches!(mode, "read" | "write") && RESOURCES.contains(&r))
 }
 
 /// The resource a request path belongs to, for the HTML routes and the JSON API alike.
@@ -56,6 +62,7 @@ pub(crate) fn resource_of(path: &str) -> Option<&'static str> {
         "t" if last == "reply" => "posts",
         "t" | "c" | "topics" | "forums" | "tag" | "tags" | "latest" | "top" | "unread" => "topics",
         "post" | "posts" => "posts",
+        "users" if second == "by-login" => "logins",
         "u" | "users" | "g" => "users",
         "search" => "search",
         "notifications" => "notifications",
@@ -148,6 +155,9 @@ pub async fn create_key(
     {
         return Err(AppError::Validation("Unknown or unusable resource scope for this key.".into()));
     }
+    if b.resources.iter().any(|r| r == READ_LOGINS) && !(u.is_admin && !u.needs_2fa) {
+        return Err(AppError::Validation("Only an administrator can give a key the read:logins scope.".into()));
+    }
     let mut extra: Vec<String> = b.resources.clone();
     if !b.plugin_scopes.is_empty() {
         let held = bf_db::platform::registry_content::existing_scopes(state.db()?, &b.plugin_scopes).await.db()?;
@@ -224,5 +234,19 @@ mod tests {
         assert!(!super::resource_allowed(&held, &Method::GET, "/api/v1/users/ann"));
         assert!(super::resource_allowed(&held, &Method::GET, "/api/v1/me"));
         assert!(!super::resource_allowed(&held, &Method::GET, "/api/v1/admin/settings"));
+    }
+
+    #[test]
+    fn finding_a_member_by_login_needs_its_own_scope() {
+        use axum::http::Method;
+        let path = "/api/v1/users/by-login/discord/123";
+        let users = vec!["read:users".to_owned(), "write:posts".to_owned()];
+        assert!(!super::resource_allowed(&users, &Method::GET, path));
+        let logins = vec![super::READ_LOGINS.to_owned(), "write:posts".to_owned()];
+        assert!(super::resource_allowed(&logins, &Method::GET, path));
+        assert!(super::resource_allowed(&logins, &Method::POST, "/t/3/reply"));
+        assert!(!super::resource_allowed(&logins, &Method::GET, "/api/v1/users/ann"));
+        assert!(super::is_resource_scope(super::READ_LOGINS));
+        assert!(!super::is_resource_scope("write:logins"));
     }
 }

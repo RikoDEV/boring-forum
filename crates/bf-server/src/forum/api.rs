@@ -32,6 +32,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/v1/forums", get(forum_tree))
         .route("/api/v1/topics/{id}", get(topic_detail))
         .route("/api/v1/users/{name}", get(user_profile))
+        .route("/api/v1/users/by-login/{provider}/{subject}", get(user_by_login))
         .route("/api/v1/users/{name}/activity", get(user_activity))
         .route("/api/v1/posts/{id}", get(post_detail).put(edit_post).delete(delete_post))
         .route("/api/v1/posts/{id}/react", post(react_post))
@@ -289,6 +290,11 @@ pub struct UserJson {
     likes_received: i64,
     solved_count: i64,
     cover: Option<String>,
+    /// The picture the member uploaded; absent for a generated letter avatar
+    /// (`/avatar/{username}.svg`).
+    avatar: Option<String>,
+    badge_count: i64,
+    profile_views: i64,
     /// Only when the site shows trust levels.
     trust_level: Option<i16>,
 }
@@ -301,12 +307,42 @@ pub async fn user_profile(
     v: Viewer,
     Path(name): Path<String>,
 ) -> Result<Response, AppError> {
+    let id = users::user_id_by_name(state.db()?, &name).await.db()?.ok_or(AppError::NotFound)?;
+    profile_json(&state, &v, id).await
+}
+
+/// The member who signs in with an outside login: `provider` is `discord`, `google`, `github`,
+/// `microsoft`, `twitch`, `x` or `sso`, and `subject` is that provider's id for them (a Discord
+/// user id, a single sign-on `external_id`). Answers with their public profile, under the same
+/// visibility rules. It ties an outside account to a member, so it needs an administrator's
+/// session or a key holding `read:logins`, which only an administrator can grant.
+#[utoipa::path(get, path = "/api/v1/users/by-login/{provider}/{subject}", tag = "users",
+    params(("provider" = String, Path), ("subject" = String, Path)),
+    responses((status = 200, body = UserJson), (status = 403, body = bf_core::error::Problem), (status = 404, body = bf_core::error::Problem)))]
+pub async fn user_by_login(
+    State(state): State<AppState>,
+    v: Viewer,
+    Path((provider, subject)): Path<(String, String)>,
+) -> Result<Response, AppError> {
+    let by_key = v.api_scope.is_some() && v.plugin_scopes.iter().any(|s| s == crate::platform::api_keys::READ_LOGINS);
+    if !(by_key || v.actor.is_admin) {
+        return Err(AppError::Forbidden);
+    }
+    let id = bf_db::accounts::security::identity_user(state.db()?, &provider, &subject)
+        .await
+        .db()?
+        .ok_or(AppError::NotFound)?;
+    profile_json(&state, &v, id).await
+}
+
+async fn profile_json(state: &AppState, v: &Viewer, id: bf_core::ids::UserId) -> Result<Response, AppError> {
     let pool = state.db()?;
-    let id = users::user_id_by_name(pool, &name).await.db()?.ok_or(AppError::NotFound)?;
     let p = users::profile(pool, id).await.db()?.ok_or(AppError::NotFound)?;
-    let (own, staff) = profile_access(pool, &v, id, &p.profile_visibility).await?;
+    let (own, staff) = profile_access(pool, v, id, &p.profile_visibility).await?;
     let seen = p.last_seen_at.filter(|_| !p.hide_last_seen || own || staff);
     let trust = (state.settings().bool("show_trust_levels") || own || staff).then_some(p.trust_level);
+    let avatar = crate::forum::uploads::uploaded_avatar(state, &p.username).await;
+    let badge_count = bf_db::community::badges::badges_of(pool, id.get()).await.db()?.0.len() as i64;
     let mut out = serde_json::to_value(UserJson {
         id: p.id.get(),
         url: profile_path(p.id.get(), &p.username),
@@ -325,10 +361,13 @@ pub async fn user_profile(
         likes_received: p.likes_received,
         solved_count: p.solved_count,
         cover: p.cover_key.map(|k| format!("/uploads/{k}")),
+        avatar,
+        badge_count,
+        profile_views: p.profile_views,
         trust_level: trust,
     })
     .map_err(AppError::internal)?;
-    crate::platform::plugins::add_plugin_fields(&state, "user", id.get(), &mut out).await;
+    crate::platform::plugins::add_plugin_fields(state, "user", id.get(), &mut out).await;
     Ok(Json(out).into_response())
 }
 

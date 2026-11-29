@@ -3115,6 +3115,7 @@ msg-frequency_and_weight_are_1_to_100 = Frequency and weight are 1 to 100.
 msg-the_ad_must_end_after_it_starts = The ad must end after it starts.
 msg-give_the_key_a_name_and_a_scope_you_hold_read_write_or = Give the key a name and a scope you hold: read, write or admin.
 msg-unknown_or_unusable_resource_scope_for_this_key = Unknown or unusable resource scope for this key.
+msg-only_an_administrator_can_give_a_key_the_read_logins = Only an administrator can give a key the read:logins scope.
 msg-unknown_plugin_scope = Unknown plugin scope.
 msg-a_rule_needs_a_name_of_up_to_100_characters = A rule needs a name of up to 100 characters.
 msg-choose_when_the_rule_runs = Choose when the rule runs.

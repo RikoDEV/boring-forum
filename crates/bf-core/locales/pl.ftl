@@ -4931,6 +4931,8 @@ msg-the_ad_must_end_after_it_starts = Reklama musi kończyć się po rozpoczęci
 msg-give_the_key_a_name_and_a_scope_you_hold_read_write_or = Nadaj kluczowi nazwę i zakres, który posiadasz: read, write lub admin.
 # Unknown or unusable resource scope for this key.
 msg-unknown_or_unusable_resource_scope_for_this_key = Nieznany lub nieużyteczny zakres zasobów dla tego klucza.
+# Only an administrator can give a key the read:logins scope.
+msg-only_an_administrator_can_give_a_key_the_read_logins = Tylko administrator może nadać kluczowi zakres read:logins.
 # Unknown plugin scope.
 msg-unknown_plugin_scope = Nieznany zakres wtyczki.
 # A rule needs a name of up to 100 characters.

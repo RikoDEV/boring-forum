@@ -31,6 +31,7 @@ use utoipa::{Modify, OpenApi};
         crate::forum::api::flag_post,
         crate::forum::api::move_topic,
         crate::forum::api::user_profile,
+        crate::forum::api::user_by_login,
         crate::forum::api::user_activity,
         crate::forum::search::search_api,
         crate::community::notifications::recent_notifications,

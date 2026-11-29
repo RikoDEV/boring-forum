@@ -5097,6 +5097,8 @@ msg-the_ad_must_end_after_it_starts = يجب أن ينتهي الإعلان بع
 msg-give_the_key_a_name_and_a_scope_you_hold_read_write_or = أعطِ المفتاح اسمًا ونطاقًا تملكه: read أو write أو admin.
 # Unknown or unusable resource scope for this key.
 msg-unknown_or_unusable_resource_scope_for_this_key = نطاق موارد غير معروف أو غير صالح لهذا المفتاح.
+# Only an administrator can give a key the read:logins scope.
+msg-only_an_administrator_can_give_a_key_the_read_logins = لا يمكن إلا للمسؤول منح المفتاح النطاق read:logins.
 # Unknown plugin scope.
 msg-unknown_plugin_scope = نطاق إضافة غير معروف.
 # A rule needs a name of up to 100 characters.
