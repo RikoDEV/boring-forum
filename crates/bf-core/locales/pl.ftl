@@ -2983,6 +2983,8 @@ msg-that_address_was_not_used_by_this_member = Ten adres nie był używany przez
 msg-that_address_cannot_be_banned = Tego adresu nie można zablokować.
 # unknown kind
 msg-unknown_kind = nieznany rodzaj
+# An administrator's key is made by that administrator, on their own account.
+msg-an_administrator_s_key_is_made_by_that_administrator_on = Klucz administratora tworzy sam administrator, na własnym koncie.
 # Expected a JSON body.
 msg-expected_a_json_body = Oczekiwano treści JSON.
 # Pick an icon, or enter one emoji.
@@ -4927,14 +4929,14 @@ msg-an_ad_network_s_code_cannot_have_a_counted_link_leave = Kod sieci reklamowej
 msg-frequency_and_weight_are_1_to_100 = Częstotliwość i waga muszą wynosić od 1 do 100.
 # The ad must end after it starts.
 msg-the_ad_must_end_after_it_starts = Reklama musi kończyć się po rozpoczęciu.
+# Unknown plugin scope.
+msg-unknown_plugin_scope = Nieznany zakres wtyczki.
 # Give the key a name and a scope you hold: read, write or admin.
 msg-give_the_key_a_name_and_a_scope_you_hold_read_write_or = Nadaj kluczowi nazwę i zakres, który posiadasz: read, write lub admin.
 # Unknown or unusable resource scope for this key.
 msg-unknown_or_unusable_resource_scope_for_this_key = Nieznany lub nieużyteczny zakres zasobów dla tego klucza.
 # Only an administrator can give a key the read:logins scope.
 msg-only_an_administrator_can_give_a_key_the_read_logins = Tylko administrator może nadać kluczowi zakres read:logins.
-# Unknown plugin scope.
-msg-unknown_plugin_scope = Nieznany zakres wtyczki.
 # A rule needs a name of up to 100 characters.
 msg-a_rule_needs_a_name_of_up_to_100_characters = Reguła potrzebuje nazwy do 100 znaków.
 # Choose when the rule runs.
@@ -7372,6 +7374,30 @@ admin-add_a_staff_note = Dodaj notatkę personelu
 admin-note_added = Dodano notatkę
 # Note, only staff see it
 admin-note_only_staff_see_it = Notatka, widzi ją tylko personel
+# Read
+admin-read = Odczyt
+# Read and write
+admin-read_and_write = Odczyt i zapis
+# Key created
+admin-key_created = Klucz utworzony
+# New API key
+admin-new_api_key = Nowy klucz API
+# Create
+admin-create = Utwórz
+# Name
+admin-name = Nazwa
+# Scope
+admin-scope = Zakres
+# Lasts (days, at most 365)
+admin-lasts_days_at_most_365 = Ważny (dni, najwyżej 365)
+# Limit the key to
+admin-limit_the_key_to = Ogranicz klucz do
+# Leave every part at — for a key that reaches everything its scope allows. logins finds a member by a linked sign-in (Discord, Google…), for a bot; only an administrator can give it.
+admin-leave_every_part_at_for_a_key_that_reaches_everything = Zostaw każdą część na —, a klucz sięgnie wszystkiego, na co pozwala jego zakres. logins wyszukuje członka po połączonym logowaniu (Discord, Google…), dla bota; nadać go może tylko administrator.
+# Copy it now; it is not shown again.
+admin-copy_it_now_it_is_not_shown_again = Skopiuj go teraz; nie zostanie pokazany ponownie.
+# Copy
+admin-copy = Kopiuj
 # IP addresses
 admin-ip_addresses = Adresy IP
 # Banned
@@ -7826,8 +7852,6 @@ admin-new_persona = Nowa persona
 admin-edit_name = Edytuj { $name }
 # Add persona
 admin-add_persona = Dodaj personę
-# Name
-admin-name = Nazwa
 # Mention it as @ai-…
 admin-mention_it_as_ai = Wspominaj jako @ai-…
 # Instructions
@@ -8164,8 +8188,6 @@ admin-as_token_and = jako tokenu oraz
 admin-the_others_need_an_incoming_webhook_address = . Pozostałe potrzebują adresu przychodzącego webhooka.
 # Sends to
 admin-sends_to = Wysyła do
-# Scope
-admin-scope = Zakres
 # All forums
 admin-all_forums = Wszystkie fora
 # Test
@@ -8218,8 +8240,6 @@ admin-dark = Ciemny
 admin-palettes_of_base_colours_one_for_light_mode_and_one_for = Palety kolorów podstawowych: jedna dla trybu jasnego i jedna dla ciemnego. Odcienie po najechaniu, jasne tła i ramki są z nich wyliczane. Członkowie wybierają spośród dozwolonych schematów; domyślny jest dla wszystkich pozostałych.
 # New colour scheme
 admin-new_colour_scheme = Nowy schemat kolorów
-# Create
-admin-create = Utwórz
 # Start from
 admin-start_from = Zacznij od
 # Default
@@ -9222,10 +9242,6 @@ admin-tag_name = Nazwa tagu
 admin-add_emoji = Dodaj emoji
 # Invite link
 admin-invite_link = Link zaproszenia
-# Copy it now; it is not shown again.
-admin-copy_it_now_it_is_not_shown_again = Skopiuj go teraz; nie zostanie pokazany ponownie.
-# Copy
-admin-copy = Kopiuj
 # Rename
 admin-rename = Zmień nazwę
 # No tags yet.

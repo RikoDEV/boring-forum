@@ -193,6 +193,7 @@ pub(super) const ROUTES: &[(&str, &str, &str)] = &[
     ("GET", "/api/v1/admin/users", "users"),
     ("DELETE", "/api/v1/admin/users/{id}", "delete_user"),
     ("PATCH", "/api/v1/admin/users/{id}", "update_user"),
+    ("POST", "/api/v1/admin/users/{id}/api-keys", "create_key"),
     ("DELETE", "/api/v1/admin/users/{id}/api-keys/{key}", "revoke_key"),
     ("POST", "/api/v1/admin/users/{id}/ban", "ban"),
     ("POST", "/api/v1/admin/users/{id}/clear-profile", "clear_profile"),

@@ -143,21 +143,8 @@ pub async fn create_key(
         return Err(AppError::Forbidden);
     }
     v.require_sudo()?;
-    let name = b.name.trim();
-    let allowed = matches!(b.scope.as_str(), "read" | "write") || (b.scope == "admin" && u.is_admin && !u.needs_2fa);
-    if name.is_empty() || name.chars().count() > 80 || !allowed {
-        return Err(AppError::Validation("Give the key a name and a scope you hold: read, write or admin.".into()));
-    }
-    // An admin key is for the admin API as a whole, and a read key cannot hold a write scope.
-    if b.resources.iter().any(|r| !is_resource_scope(r))
-        || (!b.resources.is_empty() && b.scope == "admin")
-        || (b.scope == "read" && b.resources.iter().any(|r| r.starts_with("write:")))
-    {
-        return Err(AppError::Validation("Unknown or unusable resource scope for this key.".into()));
-    }
-    if b.resources.iter().any(|r| r == READ_LOGINS) && !(u.is_admin && !u.needs_2fa) {
-        return Err(AppError::Validation("Only an administrator can give a key the read:logins scope.".into()));
-    }
+    let admin = u.is_admin && !u.needs_2fa;
+    check_new_key(&b.name, &b.scope, &b.resources, admin, admin)?;
     let mut extra: Vec<String> = b.resources.clone();
     if !b.plugin_scopes.is_empty() {
         let held = bf_db::platform::registry_content::existing_scopes(state.db()?, &b.plugin_scopes).await.db()?;
@@ -166,24 +153,67 @@ pub async fn create_key(
         }
         extra.extend(held);
     }
-    extra.sort();
-    extra.dedup();
+    let created = issue_key(state.db()?, u.id.get(), &b.name, &b.scope, b.expires_days, extra).await?;
+    Ok((StatusCode::CREATED, Json(created)).into_response())
+}
+
+/// The rules every new key meets, whoever makes it: a name, a base scope the maker may give
+/// (`admin` only when `may_admin`), and resource scopes that exist and fit that scope.
+/// `read:logins` ties outside accounts to members, so only an administrator grants it
+/// (`may_grant_logins`): on their own key, or on a key they issue for a member (admin API).
+pub(crate) fn check_new_key(
+    name: &str,
+    scope: &str,
+    resources: &[String],
+    may_admin: bool,
+    may_grant_logins: bool,
+) -> Result<(), AppError> {
+    let name = name.trim();
+    let allowed = matches!(scope, "read" | "write") || (scope == "admin" && may_admin);
+    if name.is_empty() || name.chars().count() > 80 || !allowed {
+        return Err(AppError::Validation("Give the key a name and a scope you hold: read, write or admin.".into()));
+    }
+    // An admin key is for the admin API as a whole, and a read key cannot hold a write scope.
+    if resources.iter().any(|r| !is_resource_scope(r))
+        || (!resources.is_empty() && scope == "admin")
+        || (scope == "read" && resources.iter().any(|r| r.starts_with("write:")))
+    {
+        return Err(AppError::Validation("Unknown or unusable resource scope for this key.".into()));
+    }
+    if resources.iter().any(|r| r == READ_LOGINS) && !may_grant_logins {
+        return Err(AppError::Validation("Only an administrator can give a key the read:logins scope.".into()));
+    }
+    Ok(())
+}
+
+/// Stores a key for `user` that `check_new_key` accepted. The token is returned once; only its
+/// digest is kept.
+pub(crate) async fn issue_key(
+    pool: &sqlx::PgPool,
+    user: i64,
+    name: &str,
+    scope: &str,
+    expires_days: Option<i32>,
+    mut scopes: Vec<String>,
+) -> Result<CreatedKey, AppError> {
+    scopes.sort();
+    scopes.dedup();
     let token = format!("bf_{}", bf_core::auth::random_token());
     let id = api::create_key(
-        state.db()?,
-        u.id.get(),
-        name,
+        pool,
+        user,
+        name.trim(),
         &bf_core::auth::token_digest(&token),
-        &b.scope,
-        key_lifetime(&b.scope, b.expires_days),
+        scope,
+        key_lifetime(scope, expires_days),
     )
     .await
     .db()?;
     // Resource and plugin scopes share one column; resource scopes never start with `plugin:`.
-    if !extra.is_empty() {
-        api::set_key_scopes(state.db()?, id, &extra).await.db()?;
+    if !scopes.is_empty() {
+        api::set_key_scopes(pool, id, &scopes).await.db()?;
     }
-    Ok((StatusCode::CREATED, Json(CreatedKey { id, token, scopes: extra })).into_response())
+    Ok(CreatedKey { id, token, scopes })
 }
 
 #[utoipa::path(get, path = "/api/v1/me/api-keys", tag = "me",
@@ -234,6 +264,23 @@ mod tests {
         assert!(!super::resource_allowed(&held, &Method::GET, "/api/v1/users/ann"));
         assert!(super::resource_allowed(&held, &Method::GET, "/api/v1/me"));
         assert!(!super::resource_allowed(&held, &Method::GET, "/api/v1/admin/settings"));
+    }
+
+    #[test]
+    fn only_an_administrator_grants_read_logins() {
+        use super::check_new_key;
+        let bot = vec!["read:logins".to_owned(), "write:posts".to_owned()];
+        // A member, on their own key: refused.
+        assert!(check_new_key("bot", "write", &bot, false, false).is_err());
+        // An administrator, on their own key or on one issued for a member: allowed.
+        assert!(check_new_key("bot", "write", &bot, true, true).is_ok());
+        assert!(check_new_key("bot", "write", &bot, false, true).is_ok());
+        // The other rules hold whoever issues it.
+        assert!(check_new_key("  ", "write", &bot, false, true).is_err());
+        assert!(check_new_key("bot", "admin", &[], false, true).is_err());
+        assert!(check_new_key("bot", "read", &bot, false, true).is_err());
+        assert!(check_new_key("bot", "write", &["write:logins".to_owned()], false, true).is_err());
+        assert!(check_new_key("bot", "read", &["read:logins".to_owned()], false, true).is_ok());
     }
 
     #[test]

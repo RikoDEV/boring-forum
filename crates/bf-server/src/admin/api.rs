@@ -81,6 +81,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/v1/admin/users/{id}/notes", axum::routing::post(member::add_note))
         .route("/api/v1/admin/users/{id}/notes/{note}", axum::routing::delete(member::delete_note))
         .route("/api/v1/admin/users/{id}/ban", axum::routing::post(member::ban))
+        .route("/api/v1/admin/users/{id}/api-keys", axum::routing::post(member::create_key))
         .route("/api/v1/admin/users/{id}/api-keys/{key}", axum::routing::delete(member::revoke_key))
         .route("/api/v1/admin/users/{id}/identities/{provider}", axum::routing::delete(member::unlink_identity))
         .route("/api/v1/admin/users/{id}/export", axum::routing::post(member::export))

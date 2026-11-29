@@ -48,6 +48,16 @@ recovered. List and revoke keys with `GET /api/v1/me/api-keys` and
 
 A key cannot create other keys.
 
+### Keys an administrator issues for a member
+
+An administrator can issue a key for another account, typically a bot's own member account: in
+the admin panel, **Members**, the member, **Security**, **New API key**; or
+`POST /api/v1/admin/users/{id}/api-keys` with `name`, `scope` (`read` or `write`), `expires_days`
+and `resources`, as above. The key acts as that member, within its scope and resources; the token is
+shown once. It is never an `admin` key (an administrator makes that for their own account). The
+member sees the key in their settings and can delete it; an administrator can revoke it from the
+same panel. Issuing one is written to the audit log.
+
 ### Finding a member by an outside login
 
 `GET /api/v1/users/by-login/{provider}/{subject}` answers with the profile of the member who signs
@@ -57,11 +67,10 @@ Discord user id, or the `external_id` your single sign-on sends). Accounts linke
 come across with an import.
 
 It ties an outside account to a forum member, so it needs a key that holds `read:logins`, or an
-administrator's session. Only an administrator can create a key with `read:logins`; the key is
-otherwise an ordinary one, owned by whichever account made it. A chat bot that looks members up and
-posts as itself, for example, uses a `write` key with `"resources": ["read:logins", "write:posts"]`
-made on the bot's account while that account is an administrator. A key without the scope gets
-`403`; a login nobody uses gets `404`.
+administrator's session. Only an administrator can give a key `read:logins`: on their own key, or
+on one they issue for a member (above). A chat bot that looks members up and posts as itself, for
+example, gets a `write` key with `read:logins` and `write:posts`, issued for the bot's account. A key
+without the scope gets `403`; a login nobody uses gets `404`.
 
 ## MCP server
 

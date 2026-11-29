@@ -6,6 +6,10 @@
   import { del, post } from "#lib/api.js";
   import UserLink from "#lib/UserLink.svelte";
   import When from "#lib/When.svelte";
+  import Dialog from "#lib/Dialog.svelte";
+  import EditDialog from "#lib/EditDialog.svelte";
+  import Field from "#lib/Field.svelte";
+  import Section from "#lib/Section.svelte";
 
   /** @type {{ id: number, ov: any, refresh: (msg: string) => any }} */
   let { id, ov, refresh } = $props();
@@ -41,7 +45,104 @@
     }
   }
   const agent = (ua) => (ua ?? "").slice(0, 60);
+
+  // A key the administrator issues for this member (a bot's account, say): for each part of the
+  // API, nothing, read, or read and write. The parts mirror RESOURCES in
+  // crates/bf-server/src/platform/api_keys.rs; `logins` is only ever read.
+  const RESOURCES = [
+    "topics",
+    "posts",
+    "users",
+    "search",
+    "notifications",
+    "messages",
+    "chat",
+    "uploads",
+    "bookmarks",
+    "logins",
+  ];
+  const keyStatus = new Status();
+  /** @type {{ name: string, scope: string, expires_days: number, access: Record<string, string> } | null} */
+  let keyDraft = $state(null);
+  let newToken = $state("");
+  const accessChoices = (resource) => [
+    ["", "—"],
+    ["read", tr("Read")],
+    ...(resource !== "logins" && keyDraft?.scope === "write" ? [["write", tr("Read and write")]] : []),
+  ];
+  async function createKey(e) {
+    e.preventDefault();
+    keyStatus.clear();
+    // `write:x` covers reading x too. A read key cannot hold a write scope, so one left over from
+    // switching the key to read becomes a read.
+    const resources = Object.entries(keyDraft.access)
+      .filter(([, level]) => level)
+      .map(([r, level]) => `${level === "write" && keyDraft.scope === "write" ? "write" : "read"}:${r}`);
+    try {
+      const made = await post(`/users/${id}/api-keys`, {
+        name: keyDraft.name,
+        scope: keyDraft.scope,
+        expires_days: Number(keyDraft.expires_days),
+        resources,
+      });
+      keyDraft = null;
+      newToken = made.token;
+      await refresh(tr("Key created"));
+    } catch (err) {
+      keyStatus.fail(err);
+    }
+  }
 </script>
+
+{#if keyDraft}
+  <EditDialog
+    title={tr("New API key")}
+    save={tr("Create")}
+    status={keyStatus}
+    onsubmit={createKey}
+    onclose={() => (keyDraft = null)}
+  >
+    <div class="acp-form">
+      <Field label={tr("Name")} bind:value={keyDraft.name} maxlength="80" required wide />
+      <Field
+        label={tr("Scope")}
+        bind:value={keyDraft.scope}
+        options={[
+          ["read", tr("Read")],
+          ["write", tr("Read and write")],
+        ]}
+      />
+      <Field
+        label={tr("Lasts (days, at most 365)")}
+        type="number"
+        min="1"
+        max="365"
+        bind:value={keyDraft.expires_days}
+      />
+    </div>
+    <Section
+      legend={tr("Limit the key to")}
+      grid
+      hint={tr(
+        "Leave every part at — for a key that reaches everything its scope allows. logins finds a member by a linked sign-in (Discord, Google…), for a bot; only an administrator can give it.",
+      )}
+    >
+      {#each RESOURCES as resource (resource)}
+        <Field label={resource} bind:value={keyDraft.access[resource]} options={accessChoices(resource)} />
+      {/each}
+    </Section>
+  </EditDialog>
+{:else if newToken}
+  <Dialog title={tr("New API key")} onclose={() => (newToken = "")}>
+    <div class="bf-dialog-body">
+      <p class="acp-wrap"><code>{newToken}</code></p>
+      <p class="muted">{tr("Copy it now; it is not shown again.")}</p>
+    </div>
+    <div class="bf-dialog-actions">
+      <button type="button" onclick={() => navigator.clipboard?.writeText(newToken)}>{tr("Copy")}</button>
+    </div>
+  </Dialog>
+{/if}
 
 {#if status.error}<p class="err" role="alert">{status.error}</p>{/if}
 
@@ -101,7 +202,23 @@
 
   <div class="acp-cols">
     <section class="acp-box">
-      <div class="acp-box-head"><h2>{tr("Sign-in connections")}</h2></div>
+      <div class="acp-box-head">
+        <h2>{tr("Sign-in connections")}</h2>
+        <button
+          class="secondary"
+          onclick={() => {
+            keyStatus.clear();
+            keyDraft = {
+              name: "",
+              scope: "write",
+              expires_days: 365,
+              access: Object.fromEntries(RESOURCES.map((r) => [r, ""])),
+            };
+          }}
+        >
+          {tr("New API key")}
+        </button>
+      </div>
       <ul class="acp-rows">
         {#each ov.connections.identities as c (c.provider)}
           <li class="acp-rowitem">
@@ -133,9 +250,10 @@
             <div class="acp-grow">
               <strong>{k.oauth_client ? `${tr("App")}: ${k.oauth_client}` : `${tr("API key")}: ${k.name}`}</strong>
               <br /><small class="muted">
-                {k.scope} · {#if k.last_used_at}{tr("Last used")}: <When iso={k.last_used_at} />{:else}{tr(
-                    "Never used",
-                  )}{/if}
+                {k.scope}{#if k.scopes?.length}
+                  ({k.scopes.join(", ")}){/if} · {#if k.last_used_at}{tr("Last used")}: <When
+                    iso={k.last_used_at}
+                  />{:else}{tr("Never used")}{/if}
               </small>
             </div>
             <button

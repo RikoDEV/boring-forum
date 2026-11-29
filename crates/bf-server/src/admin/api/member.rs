@@ -139,7 +139,7 @@ pub(super) async fn overview(
     .await?;
     let api_keys = rows(
         pool,
-        "SELECT id, name, scope, oauth_client, last_used_at, created_at, expires_at FROM api_keys
+        "SELECT id, name, scope, plugin_scopes AS scopes, oauth_client, last_used_at, created_at, expires_at FROM api_keys
            WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50",
         id,
     )
@@ -436,6 +436,49 @@ pub(super) async fn ban(
     let shown = if b.kind == "email" { super::mask_email(&user.email) } else { super::mask_ip(b.value.trim()) };
     audit(pool, who, "user.ban", id, json!({ "kind": b.kind, "value": shown })).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+pub(super) struct NewKeyBody {
+    name: String,
+    /// `read` or `write`.
+    scope: String,
+    expires_days: Option<i32>,
+    /// `read:topics`, `write:posts`, `read:logins`, ...: limits the key to these parts of the API.
+    #[serde(default)]
+    resources: Vec<String>,
+}
+
+/// `POST /api/v1/admin/users/{id}/api-keys`: issues an API key for a member, such as a bot's own
+/// account. The key acts as that member, within its scope and resources. Here an administrator may
+/// grant `read:logins` (finding a member by an outside login), which no member can give themselves.
+/// Never an `admin` key: that is made by an administrator, for their own account. The token is
+/// answered once; the member sees the key in their settings and can delete it.
+pub(super) async fn create_key(
+    State(state): State<AppState>,
+    Admin(who, ..): AdminWrite,
+    Path(id): Path<i64>,
+    Json(b): Json<NewKeyBody>,
+) -> Result<Response, AppError> {
+    let pool = state.db()?;
+    users::user_by_id(pool, id.into()).await.db()?.ok_or(AppError::NotFound)?;
+    if b.scope == "admin" {
+        return Err(AppError::Validation(
+            "An administrator's key is made by that administrator, on their own account.".into(),
+        ));
+    }
+    crate::platform::api_keys::check_new_key(&b.name, &b.scope, &b.resources, false, true)?;
+    let created =
+        crate::platform::api_keys::issue_key(pool, id, &b.name, &b.scope, b.expires_days, b.resources.clone()).await?;
+    audit(
+        pool,
+        who,
+        "user.create_key",
+        id,
+        json!({ "name": b.name.trim(), "scope": b.scope, "resources": b.resources }),
+    )
+    .await?;
+    Ok((StatusCode::CREATED, Json(created)).into_response())
 }
 
 /// `DELETE /api/v1/admin/users/{id}/api-keys/{key}`: revokes a key or an app's token.

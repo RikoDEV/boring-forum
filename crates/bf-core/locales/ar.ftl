@@ -3149,6 +3149,8 @@ msg-that_address_was_not_used_by_this_member = لم يستخدم هذا العض
 msg-that_address_cannot_be_banned = لا يمكن حظر هذا العنوان.
 # unknown kind
 msg-unknown_kind = نوع غير معروف
+# An administrator's key is made by that administrator, on their own account.
+msg-an_administrator_s_key_is_made_by_that_administrator_on = مفتاح المسؤول ينشئه ذلك المسؤول بنفسه، على حسابه الخاص.
 # Expected a JSON body.
 msg-expected_a_json_body = يُتوقع جسم JSON.
 # Pick an icon, or enter one emoji.
@@ -5093,14 +5095,14 @@ msg-an_ad_network_s_code_cannot_have_a_counted_link_leave = لا يمكن أن �
 msg-frequency_and_weight_are_1_to_100 = التكرار والوزن من 1 إلى 100.
 # The ad must end after it starts.
 msg-the_ad_must_end_after_it_starts = يجب أن ينتهي الإعلان بعد بدايته.
+# Unknown plugin scope.
+msg-unknown_plugin_scope = نطاق إضافة غير معروف.
 # Give the key a name and a scope you hold: read, write or admin.
 msg-give_the_key_a_name_and_a_scope_you_hold_read_write_or = أعطِ المفتاح اسمًا ونطاقًا تملكه: read أو write أو admin.
 # Unknown or unusable resource scope for this key.
 msg-unknown_or_unusable_resource_scope_for_this_key = نطاق موارد غير معروف أو غير صالح لهذا المفتاح.
 # Only an administrator can give a key the read:logins scope.
 msg-only_an_administrator_can_give_a_key_the_read_logins = لا يمكن إلا للمسؤول منح المفتاح النطاق read:logins.
-# Unknown plugin scope.
-msg-unknown_plugin_scope = نطاق إضافة غير معروف.
 # A rule needs a name of up to 100 characters.
 msg-a_rule_needs_a_name_of_up_to_100_characters = تحتاج القاعدة إلى اسم بحد أقصى 100 حرف.
 # Choose when the rule runs.
@@ -7538,6 +7540,30 @@ admin-add_a_staff_note = إضافة ملاحظة للطاقم
 admin-note_added = تمت إضافة الملاحظة
 # Note, only staff see it
 admin-note_only_staff_see_it = ملاحظة لا يراها إلا الطاقم
+# Read
+admin-read = قراءة
+# Read and write
+admin-read_and_write = قراءة وكتابة
+# Key created
+admin-key_created = تم إنشاء المفتاح
+# New API key
+admin-new_api_key = مفتاح API جديد
+# Create
+admin-create = إنشاء
+# Name
+admin-name = الاسم
+# Scope
+admin-scope = النطاق
+# Lasts (days, at most 365)
+admin-lasts_days_at_most_365 = مدة الصلاحية (بالأيام، 365 كحد أقصى)
+# Limit the key to
+admin-limit_the_key_to = قصر المفتاح على
+# Leave every part at — for a key that reaches everything its scope allows. logins finds a member by a linked sign-in (Discord, Google…), for a bot; only an administrator can give it.
+admin-leave_every_part_at_for_a_key_that_reaches_everything = اترك كل جزء على — ليصل المفتاح إلى كل ما يسمح به نطاقه. logins يجد عضوًا من خلال تسجيل دخول مرتبط (Discord، Google…)، لروبوت؛ ولا يمنحه إلا المسؤول.
+# Copy it now; it is not shown again.
+admin-copy_it_now_it_is_not_shown_again = انسخه الآن؛ لن يظهر مرة أخرى.
+# Copy
+admin-copy = نسخ
 # IP addresses
 admin-ip_addresses = عناوين IP
 # Banned
@@ -7992,8 +8018,6 @@ admin-new_persona = شخصية جديدة
 admin-edit_name = تعديل { $name }
 # Add persona
 admin-add_persona = إضافة شخصية
-# Name
-admin-name = الاسم
 # Mention it as @ai-…
 admin-mention_it_as_ai = تُذكر بصيغة @ai-…
 # Instructions
@@ -8330,8 +8354,6 @@ admin-as_token_and = كرمز، و
 admin-the_others_need_an_incoming_webhook_address = . تحتاج الخدمات الأخرى إلى عنوان خطاف ويب وارد.
 # Sends to
 admin-sends_to = يرسل إلى
-# Scope
-admin-scope = النطاق
 # All forums
 admin-all_forums = كل المنتديات
 # Test
@@ -8384,8 +8406,6 @@ admin-dark = داكن
 admin-palettes_of_base_colours_one_for_light_mode_and_one_for = لوحات ألوان أساسية، واحدة للوضع الفاتح وأخرى للداكن. تُشتق منها ظلال التمرير والخلفيات الخفيفة والحدود. يختار الأعضاء من الأنظمة التي تسمح بها، والنظام الافتراضي لمن سواهم.
 # New colour scheme
 admin-new_colour_scheme = نظام ألوان جديد
-# Create
-admin-create = إنشاء
 # Start from
 admin-start_from = البدء من
 # Default
@@ -9388,10 +9408,6 @@ admin-tag_name = اسم الوسم
 admin-add_emoji = إضافة رمز تعبيري
 # Invite link
 admin-invite_link = رابط الدعوة
-# Copy it now; it is not shown again.
-admin-copy_it_now_it_is_not_shown_again = انسخه الآن؛ لن يظهر مرة أخرى.
-# Copy
-admin-copy = نسخ
 # Rename
 admin-rename = إعادة تسمية
 # No tags yet.
