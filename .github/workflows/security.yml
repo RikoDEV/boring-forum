@@ -39,10 +39,14 @@ jobs:
       - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
         with: { tool: "cargo-audit,cargo-vet" }
       - name: RustSec audit of Cargo.lock
-        # The same ignores as deny.toml, so the two tools cannot disagree about what is accepted.
+        # The same ignores as deny.toml, so the two tools cannot disagree about what is accepted, plus
+        # what only this one sees, as it reads every crate Cargo.lock names, compiled or not:
+        # RUSTSEC-2026-0459 is libsqlite3-sys, named through the optional SQLite driver of sqlx. This
+        # project builds sqlx for Postgres only (`cargo tree -i libsqlite3-sys` is empty), and
+        # sqlx-sqlite caps the version below the patched 0.39. Review again by 2027-05-01.
         run: |
           ignores=$(grep -oE 'RUSTSEC-[0-9]{4}-[0-9]{4}' deny.toml | sed 's/^/--ignore /' | tr '\n' ' ')
-          cargo audit --deny warnings $ignores
+          cargo audit --deny warnings $ignores --ignore RUSTSEC-2026-0459
       - name: Every dependency audited or exempted (supply-chain/)
         run: cargo vet --locked
       - name: Front-end dependencies (pnpm-lock.yaml)
