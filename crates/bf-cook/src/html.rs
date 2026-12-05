@@ -200,7 +200,7 @@ fn color_spans(s: &str) -> String {
 }
 
 pub fn sanitize(html: &str) -> String {
-    ammonia::Builder::default()
+    let clean = ammonia::Builder::default()
         .url_schemes(["http", "https", "mailto"].into())
         .link_rel(Some("nofollow ugc noopener"))
         .add_tag_attributes("img", ["loading", "srcset", "sizes"])
@@ -259,5 +259,40 @@ pub fn sanitize(html: &str) -> String {
             _ => Some(value.into()),
         })
         .clean(html)
-        .to_string()
+        .to_string();
+    keep_pre_newlines(clean)
+}
+
+/// A parser drops a newline that directly follows `<pre>`, and ammonia's serializer writes the
+/// text as it is, so one that is part of the text would be lost on the next parse. Writes it twice.
+fn keep_pre_newlines(html: String) -> String {
+    if !html.contains("<pre") {
+        return html;
+    }
+    let mut out = String::with_capacity(html.len() + 8);
+    let mut copied = 0;
+    let mut from = 0;
+    while let Some(lt) = html[from..].find('<').map(|i| from + i) {
+        // To the `>` that ends the tag: in sanitizer output a quote inside a value is escaped.
+        let mut quoted = false;
+        let Some(gt) = html[lt..]
+            .bytes()
+            .position(|b| {
+                quoted ^= b == b'"';
+                b == b'>' && !quoted
+            })
+            .map(|i| lt + i)
+        else {
+            break;
+        };
+        from = gt + 1;
+        let tag = &html[lt..from];
+        if (tag == "<pre>" || tag.starts_with("<pre ")) && html[from..].starts_with('\n') {
+            out.push_str(&html[copied..from]);
+            out.push('\n');
+            copied = from;
+        }
+    }
+    out.push_str(&html[copied..]);
+    out
 }
