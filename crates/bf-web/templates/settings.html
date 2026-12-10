@@ -48,7 +48,7 @@
       </div>
       <div class="bf-field"><input placeholder=" " id="location" name="location" value="{{ location }}" maxlength="100"><label class="bf-field-label" for="location">{{ layout.t.t("settings.location") }}</label></div>
       <div class="bf-field"><input id="website" name="website" type="url" value="{{ website }}" placeholder="https://"><label class="bf-field-label" for="website">{{ layout.t.t("settings.website") }}</label></div>
-      <div class="bf-field"><input id="timezone" name="timezone" value="{{ timezone }}" placeholder="Europe/Warsaw"><label class="bf-field-label" for="timezone">{{ layout.t.t("settings.timezone") }}</label></div>
+      <label class="bf-field"><select id="timezone" name="timezone" data-island="timezone-select"><option value="">{{ layout.t.msg("Automatic (from your browser)") }}</option>{% if !timezone.is_empty() %}<option value="{{ timezone }}" selected>{{ timezone }}</option>{% endif %}</select><span class="bf-field-label">{{ layout.t.t("settings.timezone") }}</span></label>
       {% for q in fields %}{% include "_field_input.html" %}{% endfor %}
       <button class="btn primary">{{ layout.t.t("settings.save_profile") }}</button>
     </form>

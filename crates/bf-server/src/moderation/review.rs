@@ -180,7 +180,7 @@ async fn review(State(state): State<AppState>, v: Viewer, Query(q): Query<Review
         .nodes
         .iter()
         .filter(|n| nodes.contains(&n.id) && n.kind != "category")
-        .map(|n| (n.id, n.title.clone(), forum == Some(n.id)))
+        .map(|n| (n.id, tree.label(&v.t(), n), forum == Some(n.id)))
         .collect();
     let chat_flags = if is_staff(&v) {
         bf_db::community::chat::flags(pool)

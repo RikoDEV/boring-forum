@@ -132,7 +132,8 @@ pub(super) async fn render_topic(
         has_next.then(|| page_url(page_n + 1)).as_deref(),
     );
     l.noindex = !t.listed;
-    add_structured_data(&mut l, &state.config.base_url, &t, node, &rows, &base);
+    let above = tree.crumbs(&bf_core::i18n::T::new("en"), node);
+    add_structured_data(&mut l, &state.config.base_url, &t, node, &above, &rows, &base);
     if t.has_event
         && t.listed
         && let Some(ev) = bf_db::community::events::event(pool, id).await.db()?
@@ -220,7 +221,8 @@ pub(super) async fn render_topic(
         can_tag: moderator || (uid.is_some() && uid == t.author_id.map(Into::into)),
         title: shown_title,
         prefix: t.prefix.clone(),
-        forum_title: node.title.clone(),
+        crumbs: tree.crumbs(&v.t(), node),
+        forum_title: tree.title(&v.t(), node),
         forum_url: forum_path(node.id, &node.slug),
         locked: t.locked,
         archived: t.archived,
@@ -255,7 +257,7 @@ pub(super) async fn render_topic(
             tree.nodes
                 .iter()
                 .filter(|n| n.kind == "forum" && n.id != t.node_id && tree.perms(&v.actor, n.id).has(Perms::MODERATE))
-                .map(|n| (n.id, n.title.clone()))
+                .map(|n| (n.id, tree.label(&v.t(), n)))
                 .collect()
         } else {
             vec![]
@@ -282,6 +284,7 @@ fn add_structured_data(
     base_url: &str,
     t: &TopicRow,
     node: &bf_db::forum::nodes::Node,
+    above: &[(String, String)],
     rows: &[posts::PostRow],
     base: &str,
 ) {
@@ -318,11 +321,13 @@ fn add_structured_data(
             l.json_ld.push(bf_seo::json_ld_script(&posting));
         }
     }
-    l.json_ld.push(bf_seo::json_ld_script(&bf_seo::breadcrumbs(&[
-        ("Forums", &abs("/")),
-        (&node.title, &abs(&forum_path(node.id, &node.slug))),
-        (&t.title, &abs(base)),
-    ])));
+    let home = abs("/");
+    let above: Vec<(String, String)> = above.iter().map(|(name, url)| (name.clone(), abs(url))).collect();
+    let (forum, topic) = (abs(&forum_path(node.id, &node.slug)), abs(base));
+    let mut trail: Vec<(&str, &str)> = vec![("Forums", &home)];
+    trail.extend(above.iter().map(|(n, u)| (n.as_str(), u.as_str())));
+    trail.extend([(node.title.as_str(), forum.as_str()), (t.title.as_str(), topic.as_str())]);
+    l.json_ld.push(bf_seo::json_ld_script(&bf_seo::breadcrumbs(&trail)));
 }
 
 /// The poll, event and live-topic panels. Only topics that have one pay for it, so other pages
@@ -391,7 +396,7 @@ fn stream_with_suggestions(
     let uid = v.user.as_ref().map(|u| u.id);
     let suggest_from = tree.readable(&v.actor);
     let forums: std::collections::HashMap<i64, (String, String)> =
-        tree.nodes.iter().map(|n| (n.id, (n.title.clone(), forum_path(n.id, &n.slug)))).collect();
+        tree.nodes.iter().map(|n| (n.id, (tree.title(&v.t(), n), forum_path(n.id, &n.slug)))).collect();
     let (pool2, locale, settings) = (state.db()?.clone(), v.locale, state.settings());
     let rest = async move {
         let mut out = String::new();

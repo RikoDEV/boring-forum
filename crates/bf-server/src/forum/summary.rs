@@ -35,7 +35,8 @@ async fn topic_summary(State(state): State<AppState>, v: Viewer, Path(id): Path<
     let body = bf_web::pages::TopicSummaryPage {
         layout: l,
         title: t.title.clone(),
-        forum_title: node.title.clone(),
+        crumbs: tree.crumbs(&v.t(), node),
+        forum_title: tree.title(&v.t(), node),
         forum_url: bf_core::slug::forum_path(node.id, &node.slug),
         author: t.author.clone().unwrap_or_else(|| "deleted".into()),
         started: crate::http::render::ago(t.created_at),

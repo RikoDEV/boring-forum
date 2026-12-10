@@ -5584,6 +5584,8 @@ msg-all_posts = Wszystkie posty
 msg-sort_results = Sortuj wyniki
 # Connected logins
 msg-connected_logins = Połączone logowania
+# Automatic (from your browser)
+msg-automatic_from_your_browser = Automatycznie (z przeglądarki)
 # Set by your outside login
 msg-set_by_your_outside_login = Ustawione przez zewnętrzne logowanie
 # Push

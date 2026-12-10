@@ -2,7 +2,7 @@
 {#- A topic: its head (status, votes, tags, byline, actions and the Manage dialog), the posts,
     the reply composer and the progress rail. -#}
 {% block content %}
-<nav class="crumbs small"><a href="/">{{ layout.t.t("nav.forums") }}</a> {{ layout.icon("chevron-right")|safe }} <a href="{{ forum_url }}">{{ forum_title }}</a> {{ layout.icon("chevron-right")|safe }} <span>{{ title }}</span></nav>
+<nav class="crumbs small"><a href="/">{{ layout.t.t("nav.forums") }}</a> {{ layout.icon("chevron-right")|safe }} {% for (name, url) in crumbs %}<a href="{{ url }}">{{ name }}</a> {{ layout.icon("chevron-right")|safe }} {% endfor %}<a href="{{ forum_url }}">{{ forum_title }}</a> {{ layout.icon("chevron-right")|safe }} <span>{{ title }}</span></nav>
 
 <header class="bf-box bf-page-head bf-topic-head">
   <div class="bf-topic-titlerow">

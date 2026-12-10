@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
 {#- A topic's summary: totals, the replies people reacted to most, and who took part. -#}
 {% block content %}
-<nav class="crumbs small"><a href="/">{{ layout.t.t("nav.forums") }}</a> {{ layout.icon("chevron-right")|safe }} <a href="{{ forum_url }}">{{ forum_title }}</a> {{ layout.icon("chevron-right")|safe }} <a href="{{ topic_url }}">{{ title }}</a> {{ layout.icon("chevron-right")|safe }} <span>{{ layout.t.t("topic.top_replies") }}</span></nav>
+<nav class="crumbs small"><a href="/">{{ layout.t.t("nav.forums") }}</a> {{ layout.icon("chevron-right")|safe }} {% for (name, url) in crumbs %}<a href="{{ url }}">{{ name }}</a> {{ layout.icon("chevron-right")|safe }} {% endfor %}<a href="{{ forum_url }}">{{ forum_title }}</a> {{ layout.icon("chevron-right")|safe }} <a href="{{ topic_url }}">{{ title }}</a> {{ layout.icon("chevron-right")|safe }} <span>{{ layout.t.t("topic.top_replies") }}</span></nav>
 <header class="bf-box bf-page-head">
   <h1>{{ title }}</h1>
   <div class="bf-page-meta">

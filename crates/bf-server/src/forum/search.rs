@@ -455,7 +455,7 @@ async fn name_matches(state: &AppState, v: &Viewer, q: &str) -> Result<Vec<(&'st
         .filter(|n| n.kind != "category" && n.title.to_lowercase().contains(&needle))
         .filter(|n| tree.perms(&v.actor, n.id).has(Perms::VIEW))
         .take(3)
-        .map(|n| ("forum", forum_path(n.id, &n.slug), n.title.clone()))
+        .map(|n| ("forum", forum_path(n.id, &n.slug), tree.label(&v.t(), n)))
         .collect();
     for (name, slug) in tags::tags_starting(pool, q, 3, &tree.readable(&v.actor)).await.db()? {
         out.push(("tag", format!("/tag/{slug}"), name));
@@ -556,7 +556,7 @@ async fn search(State(state): State<AppState>, v: Viewer, Query(sq): Query<Searc
         .nodes
         .iter()
         .filter(|n| n.kind == "forum" && tree.perms(&v.actor, n.id).has(Perms::READ))
-        .map(|n| (n.id, n.title.clone(), sq.forum == n.id.to_string()))
+        .map(|n| (n.id, tree.label(&v.t(), n), sq.forum == n.id.to_string()))
         .collect();
     let filtered = sq.scope == "topics"
         || !sq.author.trim().is_empty()
@@ -611,7 +611,7 @@ async fn search(State(state): State<AppState>, v: Viewer, Query(sq): Query<Searc
     let facets_view = SearchFacets {
         forums: facet_links(
             &facets.forums,
-            |f| f.key.parse::<i64>().ok().and_then(|id| tree.node(id)).map(|n| n.title.clone()),
+            |f| f.key.parse::<i64>().ok().and_then(|id| tree.node(id)).map(|n| tree.label(&v.t(), n)),
             |f| sq.forum == f.key,
             |f, on| {
                 let mut p = base.clone();

@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
 {#- A forum: its head, subforums, the topic list with its filters, and the new-topic composer. -#}
 {% block content %}
-<nav class="crumbs small"><a href="/">{{ layout.t.t("nav.forums") }}</a> {{ layout.icon("chevron-right")|safe }} <span>{{ title }}</span></nav>
+<nav class="crumbs small"><a href="/">{{ layout.t.t("nav.forums") }}</a> {{ layout.icon("chevron-right")|safe }} {% for (name, url) in crumbs %}<a href="{{ url }}">{{ name }}</a> {{ layout.icon("chevron-right")|safe }} {% endfor %}<span>{{ title }}</span></nav>
 
 <header class="bf-box bf-page-head bf-forum-head" data-node="{{ forum_id }}">
   <div class="bf-forum-title">

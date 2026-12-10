@@ -75,7 +75,7 @@ fn forum_card(tree: &Tree, actor: &Actor, n: &Node, t: &bf_core::i18n::T) -> For
             .nodes
             .iter()
             .filter(|c| c.parent_id == Some(n.id) && tree.perms(actor, c.id).has(Perms::VIEW))
-            .map(|c| (forum_path(c.id, &c.slug), c.title.clone()))
+            .map(|c| (forum_path(c.id, &c.slug), tree.title(t, c)))
             .collect(),
         last: None,
         unread: false,
@@ -168,7 +168,7 @@ async fn home(State(state): State<AppState>, v: Viewer, headers: HeaderMap) -> R
     let latest = latest
         .iter()
         .map(|t| TopicLine {
-            forum: tree.node(t.node_id).map(|n| (n.title.clone(), forum_path(n.id, &n.slug))),
+            forum: tree.node(t.node_id).map(|n| (tree.title(&v.t(), n), forum_path(n.id, &n.slug))),
             ..topic_line(t)
         })
         .collect();
@@ -324,10 +324,16 @@ async fn forum(
     l.canonical = Some(format!("{}{}", state.config.base_url, forum_url(&base, plain, Some(plain), "all", page_n)));
     // Sorted and filtered views duplicate the default listing; keep them out of the index.
     l.noindex = sort != default_sort || show != "all" || !q.tag.is_empty() || !q.after.is_empty();
-    l.json_ld.push(bf_seo::json_ld_script(&bf_seo::breadcrumbs(&[
-        ("Forums", &format!("{}/", state.config.base_url)),
-        (&node.title, &format!("{}{base}", state.config.base_url)),
-    ])));
+    let (home, forum) = (format!("{}/", state.config.base_url), format!("{}{base}", state.config.base_url));
+    let above: Vec<(String, String)> = tree
+        .crumbs(&bf_core::i18n::T::new("en"), node)
+        .into_iter()
+        .map(|(name, url)| (name, format!("{}{url}", state.config.base_url)))
+        .collect();
+    let mut trail: Vec<(&str, &str)> = vec![("Forums", &home)];
+    trail.extend(above.iter().map(|(n, u)| (n.as_str(), u.as_str())));
+    trail.push((&node.title, &forum));
+    l.json_ld.push(bf_seo::json_ld_script(&bf_seo::breadcrumbs(&trail)));
     if !l.noindex {
         let items: Vec<(String, String)> = topics
             .iter()
@@ -405,6 +411,7 @@ async fn forum(
         moved,
         list_style: node.list_style.clone(),
         forum_id: id,
+        crumbs: tree.crumbs(&v.t(), node),
         stored_title: node.title.clone(),
         title: crate::forum::translations::node_text(&v.t(), node).0,
         description_html: crate::forum::translations::node_text(&v.t(), node).1,
@@ -437,7 +444,7 @@ async fn forum(
             .nodes
             .iter()
             .filter(|n| n.kind == "forum" && n.id != id && tree.perms(&v.actor, n.id).has(Perms::MODERATE))
-            .map(|n| (n.id, n.title.clone()))
+            .map(|n| (n.id, tree.label(&v.t(), n)))
             .collect(),
         follow: follow_key(&state, &v, "node", id).await,
         prefixes: prefixes

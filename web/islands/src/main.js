@@ -1336,6 +1336,7 @@ const islands = {
   "messages-count": messagesCount,
   "chat-count": chatCount,
   autosave,
+  "timezone-select": (select) => import("./timezone-select.js").then((m) => m.timezoneSelect(select)),
   "save-here": (form) => import("./save-here.js").then((m) => m.saveHere(form)),
   chat: (t, p) => import(/* @vite-ignore */ p.editorUrl).then((m) => m.chatApp(t, p)),
 };

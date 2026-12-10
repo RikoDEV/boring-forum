@@ -3444,6 +3444,7 @@ msg-grouped_by_topic = Grouped by topic
 msg-all_posts = All posts
 msg-sort_results = Sort results
 msg-connected_logins = Connected logins
+msg-automatic_from_your_browser = Automatic (from your browser)
 msg-set_by_your_outside_login = Set by your outside login
 msg-push = Push
 msg-remembered_devices_skip_the_code_for_30_days_n = Remembered devices skip the code for 30 days: { $n }

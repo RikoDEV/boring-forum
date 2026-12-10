@@ -124,6 +124,8 @@ pub struct ForumPage {
     pub layout: Layout,
     pub list_style: String,
     pub forum_id: i64,
+    /// The forums above this one, from the top: (title, address).
+    pub crumbs: Vec<(String, String)>,
     /// The name as stored, before translation: what the Site text page is searched for.
     pub stored_title: String,
     pub title: String,
@@ -263,6 +265,8 @@ pub struct TopicPage {
     pub tags_csv: String,
     pub title: String,
     pub prefix: Option<String>,
+    /// The forums above the topic's forum, from the top: (title, address).
+    pub crumbs: Vec<(String, String)>,
     pub forum_title: String,
     pub forum_url: String,
     pub locked: bool,
@@ -452,6 +456,7 @@ pub struct TopicSummaryPage {
     pub layout: Layout,
     pub title: String,
     pub topic_url: String,
+    pub crumbs: Vec<(String, String)>,
     pub forum_title: String,
     pub forum_url: String,
     pub author: String,

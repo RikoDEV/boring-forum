@@ -120,6 +120,33 @@ impl Tree {
         own
     }
 
+    /// A forum's name for a list where forums of different parents meet (a picker, a filter): the
+    /// forums above it and its own title in the reader's language, `Minecraft › Showcases`.
+    pub(crate) fn label(&self, t: &bf_core::i18n::T, node: &Node) -> String {
+        let mut parts: Vec<String> = self.crumbs(t, node).into_iter().map(|(name, _)| name).collect();
+        parts.push(crate::forum::translations::node_text(t, node).0);
+        parts.join(" › ")
+    }
+
+    /// A forum's title in the reader's language.
+    pub(crate) fn title(&self, t: &bf_core::i18n::T, node: &Node) -> String {
+        crate::forum::translations::node_text(t, node).0
+    }
+
+    /// The forums above `node`, from the top: what a breadcrumb shows between "Forums" and the
+    /// forum itself, as (title in the reader's language, address).
+    pub(crate) fn crumbs(&self, t: &bf_core::i18n::T, node: &Node) -> Vec<(String, String)> {
+        let mut above = Vec::new();
+        let mut id = node.parent_id;
+        // The tree has no cycles, but a stored one must not hang a page.
+        while let Some(n) = id.and_then(|i| self.node(i)).filter(|_| above.len() < 16) {
+            above.push((crate::forum::translations::node_text(t, n).0, bf_core::slug::forum_path(n.id, &n.slug)));
+            id = n.parent_id;
+        }
+        above.reverse();
+        above
+    }
+
     pub(crate) fn node(&self, id: i64) -> Option<&Node> {
         self.nodes.iter().find(|n| n.id == id)
     }

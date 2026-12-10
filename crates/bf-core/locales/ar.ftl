@@ -5750,6 +5750,8 @@ msg-all_posts = كل المنشورات
 msg-sort_results = فرز النتائج
 # Connected logins
 msg-connected_logins = تسجيلات الدخول المرتبطة
+# Automatic (from your browser)
+msg-automatic_from_your_browser = تلقائي (من المتصفح)
 # Set by your outside login
 msg-set_by_your_outside_login = محدد من تسجيل الدخول الخارجي
 # Push
