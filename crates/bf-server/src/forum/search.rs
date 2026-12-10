@@ -113,7 +113,14 @@ fn with_descendants(nodes: &[Node], matched: Vec<i64>) -> Vec<i64> {
     out
 }
 
-fn hit_result(state: &AppState, tree: &Tree, h: search::SearchHit, text: &str, by_meaning: bool) -> SearchResult {
+fn hit_result(
+    state: &AppState,
+    tree: &Tree,
+    t: &bf_core::i18n::T,
+    h: search::SearchHit,
+    text: &str,
+    by_meaning: bool,
+) -> SearchResult {
     let node = tree.node(h.node_id);
     SearchResult {
         url: post_url(state, h.item_id, &h.slug, h.post_number),
@@ -123,7 +130,7 @@ fn hit_result(state: &AppState, tree: &Tree, h: search::SearchHit, text: &str, b
         title: h.title,
         snippet: h.snippet,
         author: h.author.unwrap_or_else(|| "deleted".into()),
-        forum: node.map(|n| n.title.clone()).unwrap_or_default(),
+        forum: node.map(|n| tree.label(t, n)).unwrap_or_default(),
         forum_url: node.map(|n| forum_path(n.id, &n.slug)).unwrap_or_default(),
         when: ago(h.created_at),
         number: h.post_number,
@@ -140,7 +147,13 @@ fn topic_search_url(text: &str, topic: i64) -> String {
     format!("/search?{}", u.finish())
 }
 
-fn best_bet_results(state: &AppState, tree: &Tree, bets: &[search::BestBet], text: &str) -> Vec<SearchResult> {
+fn best_bet_results(
+    state: &AppState,
+    tree: &Tree,
+    t: &bf_core::i18n::T,
+    bets: &[search::BestBet],
+    text: &str,
+) -> Vec<SearchResult> {
     bets.iter()
         .map(|b| {
             let node = tree.node(b.node_id);
@@ -152,7 +165,7 @@ fn best_bet_results(state: &AppState, tree: &Tree, bets: &[search::BestBet], tex
                 title: b.title.clone(),
                 snippet: String::new(),
                 author: String::new(),
-                forum: node.map(|n| n.title.clone()).unwrap_or_default(),
+                forum: node.map(|n| tree.label(t, n)).unwrap_or_default(),
                 forum_url: node.map(|n| forum_path(n.id, &n.slug)).unwrap_or_default(),
                 when: ago(b.created_at),
                 number: 1,
@@ -265,7 +278,7 @@ async fn run_search(state: &AppState, v: &Viewer, sq: &SearchQuery, limit: i64, 
     run.fuzzy = o.fuzzy;
     run.suggestion = o.suggestion.as_ref().map(|_| search::apply_corrections(&q, &o.corrections)).filter(|s| *s != q);
     run.facets = o.facets;
-    run.best_bets = best_bet_results(state, &tree, &o.best_bets, &hl);
+    run.best_bets = best_bet_results(state, &tree, &v.t(), &o.best_bets, &hl);
     let mut results: Vec<SearchResult>;
     if fused {
         let keyword: Vec<i64> = o.hits.iter().map(|h| h.item_id).collect();
@@ -283,13 +296,13 @@ async fn run_search(state: &AppState, v: &Viewer, sq: &SearchQuery, limit: i64, 
         results = Vec::new();
         for id in wanted {
             if let Some(h) = by_id.remove(&id) {
-                results.push(hit_result(state, &tree, h, &hl, false));
+                results.push(hit_result(state, &tree, &v.t(), h, &hl, false));
             } else if let Some(c) = cards.iter().find(|c| c.0 == id) {
-                results.push(card_result(state, &tree, c));
+                results.push(card_result(state, &tree, &v.t(), c));
             }
         }
     } else {
-        results = o.hits.into_iter().map(|h| hit_result(state, &tree, h, &hl, false)).collect();
+        results = o.hits.into_iter().map(|h| hit_result(state, &tree, &v.t(), h, &hl, false)).collect();
     }
     if plain && page <= 1 && sq.topic.is_none() {
         let extra = by_plugins(state, v, &parsed.text).await;
@@ -357,6 +370,7 @@ async fn by_meaning(state: &AppState, v: &Viewer, text: &str) -> Vec<i64> {
 fn card_result(
     state: &AppState,
     tree: &Tree,
+    t: &bf_core::i18n::T,
     c: &(i64, String, String, i64, Option<String>, chrono::DateTime<chrono::Utc>, String),
 ) -> SearchResult {
     let (id, slug, title, node_id, author, created, opening) = c;
@@ -369,7 +383,7 @@ fn card_result(
         title: title.clone(),
         snippet: opening.clone(),
         author: author.clone().unwrap_or_else(|| "deleted".into()),
-        forum: node.map(|n| n.title.clone()).unwrap_or_default(),
+        forum: node.map(|n| tree.label(t, n)).unwrap_or_default(),
         forum_url: node.map(|n| forum_path(n.id, &n.slug)).unwrap_or_default(),
         when: ago(*created),
         number: 1,

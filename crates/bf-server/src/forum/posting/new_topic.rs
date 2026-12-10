@@ -23,15 +23,15 @@ use super::{
 };
 
 /// Forums the viewer can start a topic in, grouped by category with subforums indented.
-pub(crate) fn create_targets(tree: &Tree, actor: &Actor) -> Vec<(String, Vec<(i64, String)>)> {
-    fn walk(tree: &Tree, actor: &Actor, parent: i64, depth: usize, out: &mut Vec<(i64, String)>) {
+pub(crate) fn create_targets(tree: &Tree, t: &bf_core::i18n::T, actor: &Actor) -> Vec<(String, Vec<(i64, String)>)> {
+    fn walk(tree: &Tree, t: &bf_core::i18n::T, actor: &Actor, parent: i64, depth: usize, out: &mut Vec<(i64, String)>) {
         for n in tree.nodes.iter().filter(|n| n.parent_id == Some(parent)) {
             if n.kind == "forum" && tree.perms(actor, n.id).has(Perms::CREATE) {
                 let mark =
                     if depth == 0 { String::new() } else { format!("{}↳ ", "\u{a0}\u{a0}\u{a0}".repeat(depth)) };
-                out.push((n.id, format!("{mark}{}", n.title)));
+                out.push((n.id, format!("{mark}{}", tree.title(t, n))));
             }
-            walk(tree, actor, n.id, depth + 1, out);
+            walk(tree, t, actor, n.id, depth + 1, out);
         }
     }
     let mut groups = Vec::new();
@@ -39,15 +39,15 @@ pub(crate) fn create_targets(tree: &Tree, actor: &Actor) -> Vec<(String, Vec<(i6
     for n in tree.nodes.iter().filter(|n| n.parent_id.is_none()) {
         if n.kind == "category" {
             let mut list = Vec::new();
-            walk(tree, actor, n.id, 0, &mut list);
+            walk(tree, t, actor, n.id, 0, &mut list);
             if !list.is_empty() {
-                groups.push((n.title.clone(), list));
+                groups.push((tree.title(t, n), list));
             }
         } else if n.kind == "forum" {
             if tree.perms(actor, n.id).has(Perms::CREATE) {
-                loose.push((n.id, n.title.clone()));
+                loose.push((n.id, tree.title(t, n)));
             }
-            walk(tree, actor, n.id, 1, &mut loose);
+            walk(tree, t, actor, n.id, 1, &mut loose);
         }
     }
     if !loose.is_empty() {

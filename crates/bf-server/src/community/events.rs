@@ -451,7 +451,7 @@ async fn calendar(
     // Members who may start a topic can add an event: it is a topic with a date, so the button
     // leads to the forum's composer with the calendar part open.
     let targets = if v.user.is_some() && !v.actor.silenced {
-        crate::forum::posting::create_targets(&tree, &v.actor)
+        crate::forum::posting::create_targets(&tree, &v.t(), &v.actor)
     } else {
         Vec::new()
     };

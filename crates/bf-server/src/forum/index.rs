@@ -384,7 +384,7 @@ async fn forum(
         )
     });
     let composer = (may_create && !level_short).then(|| TopicComposer {
-        forums: create_targets(&tree, &v.actor),
+        forums: create_targets(&tree, &v.t(), &v.actor),
         prefixes: prefixes.clone(),
         body: node.template_md.clone().unwrap_or_default(),
         event_open: q.event == "1",
