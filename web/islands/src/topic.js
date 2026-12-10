@@ -172,7 +172,7 @@ export function scrubber(target, { highest = 0, base = "", id, first = "", last 
     const here = document.getElementById(`post-${input.value}`);
     dragging = false;
     if (here) here.scrollIntoView();
-    else location.href = `${base}/${input.value}`;
+    else location.href = `${base}/${Number.parseInt(input.value, 10) || 1}`;
   });
   // The address follows the post being read (/t/title/id/number), so a copied link or a reload
   // returns here. Written once scrolling pauses, and only when the post changes.
@@ -310,7 +310,7 @@ function prepareSheet(form, saved, editorUrl) {
     picker.value = forum;
     picker.hidden = false;
     picker.addEventListener("change", () => {
-      form.setAttribute("action", `/c/${picker.value}/new`);
+      form.setAttribute("action", `/c/${encodeURIComponent(picker.value)}/new`);
       form.querySelector("#prefix")?.remove(); // prefixes belong to the previous forum
     });
   }

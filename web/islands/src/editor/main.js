@@ -857,7 +857,7 @@ class TableWidget extends WidgetType {
 
     // Rebuild the GFM source from the live cells.
     const toMarkdown = () => {
-      const cellText = (c) => c.textContent.replace(/\s+/g, " ").trim().replace(/\|/g, "\\|") || " ";
+      const cellText = (c) => c.textContent.replace(/\s+/g, " ").trim().replace(/[\\|]/g, "\\$&") || " ";
       const sepFor = (a) => (a === "center" ? ":---:" : a === "right" ? "---:" : a === "left" ? ":---" : "---");
       const cols = thead.rows[0].cells.length;
       const line = (cells) => `| ${[...cells].map(cellText).join(" | ")} |`;

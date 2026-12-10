@@ -17,7 +17,7 @@ const fromSite = { "sec-fetch-site": "cross-site", "sec-fetch-dest": "image" };
 /** A person following a link: a document is asked for, and may be sent without a signature. */
 const nav = { "sec-fetch-mode": "navigate", "sec-fetch-dest": "document", "sec-fetch-site": "none" };
 /** The first address of a file in a page, signed or not. */
-const linkIn = (html: string, ext: string) => html.match(new RegExp(`/uploads/[0-9a-f]{64}\.${ext}[^"'\s<]*`))![0].replaceAll("&amp;", "&");
+const linkIn = (html: string, ext: string) => html.match(new RegExp(`/uploads/[0-9a-f]{64}\\.${ext}[^"'\\s<]*`))![0].replaceAll("&amp;", "&");
 
 beforeAll(async () => {
   s = await seed(forum);
