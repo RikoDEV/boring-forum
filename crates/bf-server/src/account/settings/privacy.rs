@@ -46,7 +46,11 @@ pub(super) async fn view(
         .into_iter()
         .map(|(key, email, at)| {
             let label = labels.iter().find(|(k, _)| *k == key).map_or_else(|| known_label(&key), |(_, l)| l.clone());
-            LinkedLogin { provider: provider(&key, label), email, linked: crate::http::render::ago(at) }
+            LinkedLogin {
+                provider: provider(&key, label),
+                email: email.as_deref().map(super::page::mask_email),
+                linked: crate::http::render::ago(at),
+            }
         })
         .collect();
     Ok(PrivacyView {

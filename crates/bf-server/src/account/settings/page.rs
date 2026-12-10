@@ -248,15 +248,20 @@ async fn api_key_rows(
         .collect())
 }
 
-/// Hides an address on pages, leaving enough to recognise it: `alice@example.com` becomes
-/// `a•••@e•••.com`. The full address stays out of the HTML, so a screenshot, a shared screen or
-/// an unattended session does not give it away.
-pub(super) fn mask_email(email: &str) -> String {
-    let hide = |part: &str| part.chars().next().map_or_else(String::new, |c| format!("{c}•••"));
-    let Some((local, domain)) = email.rsplit_once('@') else { return hide(email) };
-    match domain.rsplit_once('.') {
-        Some((host, tld)) => format!("{}@{}.{tld}", hide(local), hide(host)),
-        None => format!("{}@{}", hide(local), hide(domain)),
+/// Hides the name of an address on pages, leaving enough to recognise it: `alice@example.com`
+/// becomes `al•••@example.com`. The domain stays, as it says which mailbox it is and names no
+/// one. The full address stays out of the HTML, so a screenshot, a shared screen or an
+/// unattended session does not give it away.
+pub(crate) fn mask_email(email: &str) -> String {
+    // Two letters of a longer name, one of a short one: a short name must not be shown whole.
+    let hide = |part: &str| {
+        let keep = if part.chars().count() > 3 { 2 } else { 1 };
+        let head: String = part.chars().take(keep).collect();
+        if head.is_empty() { head } else { format!("{head}•••") }
+    };
+    match email.rsplit_once('@') {
+        Some((local, domain)) => format!("{}@{domain}", hide(local)),
+        None => hide(email),
     }
 }
 
@@ -309,10 +314,13 @@ mod mask_tests {
 
     #[test]
     fn hides_the_address_but_keeps_it_recognisable() {
-        assert_eq!(mask_email("alice@example.com"), "a•••@e•••.com");
-        assert_eq!(mask_email("ż@mail.example.co"), "ż•••@m•••.co");
-        assert_eq!(mask_email("root@localhost"), "r•••@l•••");
-        assert_eq!(mask_email("nonsense"), "n•••");
+        assert_eq!(mask_email("alice@example.com"), "al•••@example.com");
+        assert_eq!(mask_email("bob@mail.example.co"), "b•••@mail.example.co");
+        assert_eq!(mask_email("ż@mail.example.co"), "ż•••@mail.example.co");
+        assert_eq!(mask_email("żółw@example.pl"), "żó•••@example.pl");
+        assert_eq!(mask_email("root@localhost"), "ro•••@localhost");
+        assert_eq!(mask_email("nonsense"), "no•••");
+        assert_eq!(mask_email(""), "");
         assert!(!mask_email("alice@example.com").contains("alice"));
     }
 }
