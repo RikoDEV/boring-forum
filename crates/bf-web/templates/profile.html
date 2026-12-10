@@ -208,14 +208,14 @@
     </dl>
   </section>
   {% endif %}
-  {% if let Some(a) = about_html %}
-  <section class="bf-box"><div class="bf-box-head"><h2>{{ layout.t.t("profile.about") }}</h2></div><div class="bf-box-body cooked">{{ a|safe }}</div></section>
-  {% endif %}
   {{ layout.slot("profile_sidebar")|safe }}
   {% if records_visitors %}<p class="small muted">{{ layout.t.t("profile.records_visitors") }}</p>{% endif %}
 </aside>
 
 <div>
+  {% if let Some(a) = about_html %}
+  <section class="bf-box"><div class="bf-box-head"><h2>{{ layout.t.t("profile.about") }}</h2></div><div class="bf-box-body cooked">{{ a|safe }}</div></section>
+  {% endif %}
   <section class="bf-box bf-achievements">
     <div class="bf-box-head"><h2>{% if own %}{{ layout.t.t("profile.achievements_own") }}{% else %}{{ layout.t.t("profile.achievements") }}{% endif %}</h2></div>
     <div class="bf-achievements-grid">
