@@ -85,7 +85,7 @@ describe("account security", () => {
     expect((await alice.form(v)).text).toContain("Email verified");
     expect((await alice.get(v)).status).toBe(410);
     expect((await alice.form(v)).status).toBe(410);
-    expect((await alice.get("/settings")).text).toContain("a•••@e•••.com — verified");
+    expect((await alice.get("/settings")).text).toContain("al•••@example.com — verified");
     expect((await alice.get("/settings")).text).not.toContain("alice@example.com");
   });
   it("password reset", async () => {
@@ -98,7 +98,7 @@ describe("account security", () => {
     expect((await g.form(r, { password: "short" })).status).toBe(422);
     expect((await g.form(r, { password: NEW_PW })).status).toBe(303);
     expect((await g.get(r)).status).toBe(410);
-    expect((await g.get("/settings")).text).toContain("b•••@e•••.com");
+    expect((await g.get("/settings")).text).toContain("b•••@example.com");
     expect((await bob.get("/notifications")).status).toBe(403);
   });
   it("login uses the new password", async () => {
@@ -317,7 +317,7 @@ describe("OIDC", () => {
     await nextUser({ sub: "ext-1", email: "dave@example.com", email_verified: true, preferred_username: "dave" });
     const d = forum.client();
     expect((await sso(d)).status).toBe(200);
-    expect((await d.get("/settings")).text).toContain("d•••@e•••.com");
+    expect((await d.get("/settings")).text).toContain("da•••@example.com");
     const d2 = forum.client();
     expect((await sso(d2)).status).toBe(200);
     expect((await d2.get("/")).text).toContain('<strong>dave</strong></div>');
