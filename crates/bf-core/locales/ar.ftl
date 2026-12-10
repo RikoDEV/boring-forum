@@ -5700,6 +5700,8 @@ msg-given_by = صدر عن
 msg-given = تاريخ الإصدار
 # You have no notifications.
 msg-you_have_no_notifications = ليس لديك إشعارات.
+# Username history
+msg-username_history = سجل أسماء المستخدم
 # Trust level {n}
 msg-trust_level_n = مستوى الثقة { $n }
 # staff

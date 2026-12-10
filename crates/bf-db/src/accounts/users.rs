@@ -865,6 +865,17 @@ pub async fn rename(pool: &PgPool, user_id: UserId, new_name: &str) -> Result<bo
     Ok(true)
 }
 
+/// Every rename of a member, oldest first: the name they had, and when it was given up. The name
+/// that replaced it is the next row's, or the member's current one for the last row.
+pub async fn username_history(pool: &PgPool, user_id: UserId) -> Result<Vec<(String, DateTime<Utc>)>, Error> {
+    sqlx::query_as(
+        "SELECT old_username, changed_at FROM username_history WHERE user_id = $1 ORDER BY changed_at, old_lower",
+    )
+    .bind(user_id)
+    .fetch_all(pool)
+    .await
+}
+
 pub async fn last_rename(pool: &PgPool, user_id: UserId) -> Result<Option<DateTime<Utc>>, Error> {
     sqlx::query_scalar("SELECT max(changed_at) FROM username_history WHERE user_id = $1")
         .bind(user_id)

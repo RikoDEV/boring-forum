@@ -35,7 +35,10 @@
       {% endif %}
     </div>
     <div class="bf-profile-name">
-      <h1>{% if let Some(d) = display_name %}{{ d }} <span class="muted small">@{{ username }}</span>{% else %}{{ username }}{% endif %}</h1>
+      <div class="bf-profile-title">
+        <h1>{% if let Some(d) = display_name %}{{ d }} <span class="muted small">@{{ username }}</span>{% else %}{{ username }}{% endif %}</h1>
+        {%- if !name_history.is_empty() %}<button type="button" class="bf-icon-btn" data-dialog="name-history" aria-label="{{ layout.t.msg("Username history") }}">{{ layout.icon("history")|safe }}</button>{% endif %}
+      </div>
       <span class="bf-badge"{% if let Some(c) = group_colour %} data-group-colour="{{ c }}"{% endif %}>
         {%- if let Some(src) = group_image %}<img class="bf-group-image" src="{{ src }}" alt="" width="20" height="20">{% else if let Some(i) = group_icon %}{{ layout.icon(i)|safe }}{% endif %}{{ group -}}
       </span>
@@ -115,6 +118,19 @@
   </div>
 </section>
 
+{% if !name_history.is_empty() %}
+<dialog class="bf-dialog is-narrow" id="name-history" aria-labelledby="name-history-title">
+  <header class="bf-dialog-head">
+    <h2 id="name-history-title">{{ layout.t.msg("Username history") }}</h2>
+    <button type="button" class="bf-icon-btn" data-dialog-close aria-label="{{ layout.t.t("common.close") }}">{{ layout.icon("x")|safe }}</button>
+  </header>
+  <ul class="bf-dialog-body bf-name-history">
+    {%- for (from, to, when) in name_history %}
+    <li><b>{{ when }}</b><span class="muted">{{ from }} {{ layout.icon("chevron-right")|safe }} {{ to }}</span></li>
+    {%- endfor %}
+  </ul>
+</dialog>
+{% endif %}
 <div class="bf-profile-grid">
 <aside aria-label="{{ layout.t.t("profile.about_member") }}">
   <section class="bf-box">

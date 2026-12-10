@@ -3419,6 +3419,7 @@ msg-points = Points
 msg-given_by = Given by
 msg-given = Given
 msg-you_have_no_notifications = You have no notifications.
+msg-username_history = Username history
 msg-trust_level_n = Trust level { $n }
 msg-staff = staff
 msg-text_to_publish_used_with_the_approve_button_the_author = Text to publish (used with the approve button; the author is told it was edited)

@@ -5534,6 +5534,8 @@ msg-given_by = Wydał(a)
 msg-given = Wydano
 # You have no notifications.
 msg-you_have_no_notifications = Nie masz powiadomień.
+# Username history
+msg-username_history = Historia zmian nazwy użytkownika
 # Trust level {n}
 msg-trust_level_n = Poziom zaufania { $n }
 # staff

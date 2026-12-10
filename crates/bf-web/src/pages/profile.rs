@@ -103,6 +103,8 @@ pub struct ProfilePage {
     /// Public custom fields, in the admin's order.
     pub fields: Vec<ProfileFieldView>,
     pub username: String,
+    /// Past names, newest change first: (the name before, the name after, when).
+    pub name_history: Vec<(String, String, crate::ago::Ago)>,
     pub location: Option<String>,
     pub website: Option<String>,
     /// `Some(is_ignored)` when the viewer is another member.
@@ -184,6 +186,7 @@ mod profile_render_tests {
             location: Some("Kraków".into()),
             website: None,
             ignore: None,
+            name_history: vec![],
             title: None,
             group: "Members".into(),
             extra_groups: vec![],

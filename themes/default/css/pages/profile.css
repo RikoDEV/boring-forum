@@ -46,6 +46,35 @@
   }
 }
 
+.bf-profile-title {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-space-2);
+}
+
+.bf-name-history {
+  display: grid;
+  margin: 0;
+  padding-block: 0;
+  list-style: none;
+
+  & li {
+    display: grid;
+    gap: var(--bf-space-1);
+    padding-block: var(--bf-space-3);
+    border-block-start: 1px solid var(--bf-color-border);
+    overflow-wrap: anywhere;
+
+    &:first-child {
+      border-block-start: 0;
+    }
+  }
+
+  & .bf-icon {
+    vertical-align: -0.2em;
+  }
+}
+
 .bf-profile-name h1 {
   margin: 0;
   font-size: var(--bf-text-lg);

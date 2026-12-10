@@ -113,6 +113,7 @@ async fn profile(
     };
     // The Votes tab, where the site has an ideas forum.
     let has_ideas = tree.nodes.iter().any(|n| n.mode == "ideas");
+    let past = bf_db::accounts::users::username_history(pool, p.id).await.db()?;
     let tab: &'static str = match pq.tab.as_str() {
         "topics" => "topics",
         "status" => "status",
@@ -245,6 +246,7 @@ async fn profile(
         location: p.location,
         website: p.website,
         ignore,
+        name_history: name_history(&past, &p.username),
         username: p.username,
         title: p.title,
         group: v.t().group_name(&p.group_name),
@@ -627,4 +629,22 @@ async fn set_visitors(
     v.check_csrf(&f.csrf)?;
     visitors::set_show_visitors(state.db()?, (v.require_user()?.id).get(), f.on == "1").await.db()?;
     Ok(Redirect::to("/settings?saved=1").into_response())
+}
+
+/// The renames of a member as "from, to, when", newest first. Each row of `past` is a name given
+/// up at a moment; the name that took its place is the next row's, and the last one's is `current`.
+fn name_history(
+    past: &[(String, chrono::DateTime<chrono::Utc>)],
+    current: &str,
+) -> Vec<(String, String, bf_web::ago::Ago)> {
+    let mut out: Vec<_> = past
+        .iter()
+        .enumerate()
+        .map(|(i, (from, at))| {
+            let to = past.get(i + 1).map_or(current, |(next, _)| next.as_str());
+            (from.clone(), to.to_owned(), bf_web::ago::Ago::day(*at))
+        })
+        .collect();
+    out.reverse();
+    out
 }
