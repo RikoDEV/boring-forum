@@ -1305,14 +1305,7 @@ const islands = {
     deletedQuotes();
   },
   "local-times": () => localTimes(),
-  // The notice a form leaves after it redirected back (settings saved, a failure): shown as a toast,
-  // wherever the page is scrolled to. A success notice is only the toast; an error stays on the page too.
-  flash: (el) => {
-    toast(el.textContent.trim(), el.dataset.flash === "error");
-    if (el.dataset.flash === "ok") el.remove();
-    const url = new URL(location.href);
-    if (url.searchParams.delete("saved")) history.replaceState(null, "", url);
-  },
+  flash: (el) => import("./save-here.js").then((m) => m.flash(el)),
   // The search form applies a filter as soon as it changes: a scope, forum or date picked, an author typed.
   "search-filters": (form) =>
     form.addEventListener("change", (e) => e.target.closest(".bf-search-filters") && form.requestSubmit()),
@@ -1343,6 +1336,7 @@ const islands = {
   "messages-count": messagesCount,
   "chat-count": chatCount,
   autosave,
+  "save-here": (form) => import("./save-here.js").then((m) => m.saveHere(form)),
   chat: (t, p) => import(/* @vite-ignore */ p.editorUrl).then((m) => m.chatApp(t, p)),
 };
 

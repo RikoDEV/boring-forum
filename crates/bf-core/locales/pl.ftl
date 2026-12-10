@@ -5976,6 +5976,10 @@ js-reactions = Reakcje
 js-all = Wszyscy
 # This could not be loaded.
 js-this_could_not_be_loaded = Nie udało się tego wczytać.
+# Your settings were saved.
+js-your_settings_were_saved = Ustawienia zostały zapisane.
+# Your change is waiting for a moderator to approve it.
+js-your_change_is_waiting_for_a_moderator_to_approve_it = Twoja zmiana czeka na zatwierdzenie przez moderatora.
 # Members
 js-members = Użytkownicy
 # Forums

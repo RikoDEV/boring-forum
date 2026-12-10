@@ -6142,6 +6142,10 @@ js-reactions = التفاعلات
 js-all = الكل
 # This could not be loaded.
 js-this_could_not_be_loaded = تعذّر تحميل هذا.
+# Your settings were saved.
+js-your_settings_were_saved = تم حفظ إعداداتك.
+# Your change is waiting for a moderator to approve it.
+js-your_change_is_waiting_for_a_moderator_to_approve_it = تنتظر تغييراتك موافقة أحد المشرفين.
 # Members
 js-members = الأعضاء
 # Forums
