@@ -133,7 +133,6 @@ pub struct ForumPage {
     pub page: i64,
     pub prev_url: Option<String>,
     pub next_url: Option<String>,
-    pub can_create: bool,
     /// Cooked forum rules.
     pub rules_html: Option<String>,
     pub member: bool,
@@ -240,8 +239,6 @@ pub struct TopicPage {
     pub poll_form: String,
     /// The calendar event with its RSVPs, built from escaped parts by `events::event_html`.
     pub event_html: String,
-    /// Q&A forum: answers are voted and shown best first, on one page.
-    pub qa: bool,
     /// Ideas forum: members vote for topics.
     pub ideas: bool,
     pub topic_votes: i32,
@@ -369,7 +366,6 @@ pub struct SearchPage {
     pub results: Vec<SearchResult>,
     /// Sort choices: (key, label, address, current). Keys: relevance, newest, oldest, likes, replies.
     pub sorts: Vec<(&'static str, String, String, bool)>,
-    pub sort: String,
     /// One result per topic (the default); `group_url` is the same search with it switched.
     pub grouped: bool,
     pub group_url: String,

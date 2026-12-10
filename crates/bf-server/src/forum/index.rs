@@ -430,7 +430,6 @@ async fn forum(
         page: page_n,
         prev_url,
         next_url,
-        can_create: perms.has(Perms::CREATE) && node.kind == "forum",
         rules_html: node.rules_html.clone().filter(|r| !r.is_empty()),
         member: v.user.is_some(),
         moderator: perms.has(Perms::MODERATE),

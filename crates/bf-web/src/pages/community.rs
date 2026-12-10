@@ -7,7 +7,6 @@ use askama::Template;
 #[template(path = "group.html")]
 pub struct GroupPage {
     pub layout: Layout,
-    pub slug: String,
     pub name: String,
     pub members: Vec<String>,
 }

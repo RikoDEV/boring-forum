@@ -687,7 +687,6 @@ async fn search(State(state): State<AppState>, v: Viewer, Query(sq): Query<Searc
         forums,
         results,
         sorts,
-        sort: sort.as_str().to_owned(),
         grouped,
         group_url,
         suggestion,

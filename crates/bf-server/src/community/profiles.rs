@@ -461,7 +461,7 @@ async fn group_page(
     let name = v.t().group_name(&name);
     let (mut l, set) = layout(&state, &v, Some(&name));
     l.area = crate::admin::themes::page_area(&state, &v, "groups", edit).await;
-    Ok(page(render(&GroupPage { layout: l, slug, name, members }), set, v.user.is_none()))
+    Ok(page(render(&GroupPage { layout: l, name, members }), set, v.user.is_none()))
 }
 
 /// `GET /api/v1/users/{name}/card` for hover cards.

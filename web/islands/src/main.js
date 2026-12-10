@@ -214,7 +214,9 @@ function linkCounts(target, { id }) {
         // Posts that arrive later (infinite scroll, a live reply, an edit) get theirs too.
         document.addEventListener("bf:posts-added", (e) => decorate(e.detail.element, counts));
       })
-      .catch(() => {});
+      .catch(() => {
+        // Click counts are a nicety: without them the links just show none.
+      });
   });
 }
 
@@ -305,7 +307,9 @@ function backToPlace({ id }) {
     if (n)
       try {
         sessionStorage.setItem(KEY, n);
-      } catch {}
+      } catch {
+        // Storage is blocked (private mode): the choice is just not remembered.
+      }
   });
 }
 
@@ -352,7 +356,9 @@ function cookieConsent(target) {
   b.addEventListener("click", () => {
     try {
       localStorage.setItem("bf-cookies-ok", "1");
-    } catch {}
+    } catch {
+      // Storage is blocked (private mode): the choice is just not remembered.
+    }
     document.dispatchEvent(new CustomEvent("bf:consent"));
     target.hidden = true;
   });
@@ -408,14 +414,18 @@ function announcement(target, { id }) {
       target.hidden = true;
       return;
     }
-  } catch {}
+  } catch {
+    // Storage is blocked (private mode): the choice is just not remembered.
+  }
   // A cross in the top corner.
   const b = el("button", { type: "button", class: "bf-icon-btn announcement-close", "aria-label": tr("Dismiss") });
   b.append(icon("x"));
   b.addEventListener("click", () => {
     try {
       localStorage.setItem(key, "1");
-    } catch {}
+    } catch {
+      // Storage is blocked (private mode): the choice is just not remembered.
+    }
     target.hidden = true;
   });
   target.append(b);
@@ -439,7 +449,9 @@ function pmTyping(target, { id }) {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: `csrf=${encodeURIComponent(csrf())}`,
-    }).catch(() => {});
+    }).catch(() => {
+      // A missed "is typing" ping is harmless; the next keystroke sends another.
+    });
   });
   let timer;
   const source = new EventSource(`/api/v1/live?channels=conversation:${id}`);
@@ -489,7 +501,9 @@ async function pushPrompt(target) {
   if (Notification.permission !== "default") return;
   try {
     if (localStorage.getItem("bf-push-asked")) return;
-  } catch {}
+  } catch {
+    // Storage is blocked (private mode): the choice is just not remembered.
+  }
   const keyRes = await fetch("/api/v1/push/key").catch(() => null);
   if (!keyRes?.ok) return;
   const { key } = await keyRes.json();
@@ -498,7 +512,9 @@ async function pushPrompt(target) {
   const done = () => {
     try {
       localStorage.setItem("bf-push-asked", "1");
-    } catch {}
+    } catch {
+      // Storage is blocked (private mode): the choice is just not remembered.
+    }
     target.hidden = true;
   };
   const text = el("span", {}, tr("Get notified about replies and mentions, even when this tab is closed?"));
@@ -1571,7 +1587,9 @@ function fillPluginSlots(root = document) {
       .then((html) => {
         if (html) holder.innerHTML = cookedPolicy.createHTML(html);
       })
-      .catch(() => {});
+      .catch(() => {
+        // The slot stays empty: the page works without a plugin's block.
+      });
   }
 }
 fillPluginSlots();
@@ -1597,7 +1615,9 @@ const workerPolicy = window.trustedTypes?.createPolicy("bf-worker", {
   },
 }) ?? { createScriptURL: (u) => u };
 if ("serviceWorker" in navigator)
-  navigator.serviceWorker.register(workerPolicy.createScriptURL("/sw.js")).catch(() => {});
+  navigator.serviceWorker.register(workerPolicy.createScriptURL("/sw.js")).catch(() => {
+    // No offline page without a worker; nothing else depends on it.
+  });
 
 // "Edit layout" (P2, the page builder): admins drag widgets between a page's areas. The
 // button keeps the page's own query (a search, a page number); the editor itself is in the

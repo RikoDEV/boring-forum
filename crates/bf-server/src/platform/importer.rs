@@ -100,8 +100,6 @@ struct Forum {
 
 #[derive(Deserialize)]
 struct UploadRow {
-    #[allow(dead_code)]
-    id: i64,
     /// What posts call this file: Discourse's base62 short name, its SHA-1.
     #[serde(default)]
     refs: Vec<String>,

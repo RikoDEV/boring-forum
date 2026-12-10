@@ -203,7 +203,6 @@ pub(super) async fn render_topic(
             String::new()
         },
         event_html,
-        qa,
         ideas: mode == "ideas",
         topic_votes: t.vote_count,
         voted: t.voted,
