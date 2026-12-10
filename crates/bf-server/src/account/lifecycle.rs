@@ -241,7 +241,7 @@ async fn request_delete(
     );
     let subject = t.msgf("Your account will be deleted - {site}", &[("site", &site)]);
     bf_db::platform::mail::queue_mail(pool, &user.email, &subject, &body).await.db()?;
-    Ok(Redirect::to("/settings").into_response())
+    Ok(Redirect::to("/settings?saved=delete-scheduled").into_response())
 }
 
 async fn cancel_delete(
@@ -252,7 +252,7 @@ async fn cancel_delete(
     v.check_session_csrf(&f.csrf)?;
     let user = v.require_user()?;
     lifecycle::cancel_deletion(state.db()?, user.id.get()).await.db()?;
-    Ok(Redirect::to("/settings").into_response())
+    Ok(Redirect::to("/settings?saved=delete-cancelled").into_response())
 }
 
 /// Runs from the maintenance tick.

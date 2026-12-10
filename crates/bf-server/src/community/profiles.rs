@@ -626,5 +626,5 @@ async fn set_visitors(
 ) -> Result<Response, AppError> {
     v.check_csrf(&f.csrf)?;
     visitors::set_show_visitors(state.db()?, (v.require_user()?.id).get(), f.on == "1").await.db()?;
-    Ok(Redirect::to("/settings").into_response())
+    Ok(Redirect::to("/settings?saved=1").into_response())
 }

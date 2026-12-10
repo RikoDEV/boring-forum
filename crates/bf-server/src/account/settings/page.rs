@@ -17,6 +17,8 @@ pub(super) struct SettingsQuery {
     pub(super) setup: Option<String>,
     /// A member just unmuted from the list: offered an undo.
     pub(super) unmuted: Option<i64>,
+    /// What a form that redirected back here just did: `1` for a save, or the kind of change.
+    pub(super) saved: Option<String>,
 }
 
 pub(super) async fn settings_page(
@@ -168,7 +170,14 @@ pub(super) async fn settings(
     v: Viewer,
     Query(q): Query<SettingsQuery>,
 ) -> Result<Response, AppError> {
-    settings_page_ex(&state, &v, q.setup.as_deref() == Some("2fa"), None, None, None, None, q.unmuted).await
+    let t = v.t();
+    let message = q.saved.as_deref().map(|what| match what {
+        "signed-out" => t.msg("Signed out."),
+        "delete-scheduled" => t.msg("Your account is scheduled for deletion."),
+        "delete-cancelled" => t.msg("Account deletion cancelled."),
+        _ => t.msg("Your settings were saved."),
+    });
+    settings_page_ex(&state, &v, q.setup.as_deref() == Some("2fa"), message, None, None, None, q.unmuted).await
 }
 
 /// The profile fields the admin defined, each with this member's answer. A plugin's own

@@ -2781,6 +2781,14 @@ msg-hours_run_from_0_to_23 = Godziny to liczby od 0 do 23.
 msg-choose_up_to_a_year = Wybierz najwyżej rok.
 # {browser} on {system}
 msg-browser_on_system = { $browser } ({ $system })
+# Signed out.
+msg-signed_out = Wylogowano.
+# Your account is scheduled for deletion.
+msg-your_account_is_scheduled_for_deletion = Twoje konto zostało zaplanowane do usunięcia.
+# Account deletion cancelled.
+msg-account_deletion_cancelled = Usunięcie konta zostało anulowane.
+# Your settings were saved.
+msg-your_settings_were_saved = Ustawienia zostały zapisane.
 # no expiry
 msg-no_expiry = bez wygasania
 # expired

@@ -2,8 +2,8 @@
 {#- A member's account settings: one long page of sections, with a menu beside it. -#}
 {% block content %}
 <h1>{{ layout.t.t("settings.title") }}</h1>
-{% if let Some(m) = message %}<p class="bf-alert is-ok" role="status">{{ layout.icon("circle-check")|safe }} {{ m }}</p>{% endif %}
-{% if let Some(e) = error %}<p class="bf-alert is-error" role="alert">{{ layout.icon("circle-alert")|safe }} {{ e }}</p>{% endif %}
+{% if let Some(m) = message %}<p class="bf-alert is-ok" role="status" data-island="flash" data-flash="ok">{{ layout.icon("circle-check")|safe }} {{ m }}</p>{% endif %}
+{% if let Some(e) = error %}<p class="bf-alert is-error" role="alert" data-island="flash" data-flash="error">{{ layout.icon("circle-alert")|safe }} {{ e }}</p>{% endif %}
 
 <div class="bf-settings">
 <nav class="bf-settings-nav" aria-label="{{ layout.t.t("settings.sections") }}">

@@ -264,7 +264,7 @@ async fn delete(
             "That is your only way to sign in. Set a password or connect an outside login first.".into(),
         )),
         // A passkey already gone is what the form asked for.
-        security::Unlinked::Done | security::Unlinked::Missing => Ok(Redirect::to("/settings").into_response()),
+        security::Unlinked::Done | security::Unlinked::Missing => Ok(Redirect::to("/settings?saved=1").into_response()),
     }
 }
 

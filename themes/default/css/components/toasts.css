@@ -12,12 +12,26 @@
 
 .bf-toast {
   padding: var(--bf-space-3) var(--bf-space-4);
-  border: 1px solid var(--bf-color-danger);
+  border: 1px solid var(--bf-color-success);
   border-radius: var(--bf-radius);
   background: var(--bf-color-surface);
   color: var(--bf-color-text);
   font-size: var(--bf-text-list);
   box-shadow: var(--bf-shadow-menu);
+}
+
+/* A failure interrupts and looks like one. */
+.bf-toast[role="alert"] {
+  border-color: var(--bf-color-danger);
+}
+
+/* On a phone the corner is where the page's own prompts sit: toasts go to the top edge instead. */
+@media (width <= 639px) {
+  .bf-toasts {
+    inset-block: var(--bf-space-3) auto;
+    inset-inline: var(--bf-space-3);
+    max-width: none;
+  }
 }
 
 form.is-busy {

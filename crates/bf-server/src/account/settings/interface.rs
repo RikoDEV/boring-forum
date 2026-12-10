@@ -54,7 +54,7 @@ pub(super) async fn save_interface(
     )
     .await
     .db()?;
-    Ok(Redirect::to("/settings").into_response())
+    Ok(Redirect::to("/settings?saved=1").into_response())
 }
 
 /// `/language/{code}` for visitors: remembers the choice in a cookie.

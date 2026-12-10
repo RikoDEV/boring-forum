@@ -178,7 +178,7 @@ pub(super) async fn save_profile(
         crate::moderation::held::hold(&state, user.id.get(), "profile", None, serde_json::Value::Object(held)).await?;
         return Ok(crate::moderation::held::held_page(&state, &v));
     }
-    Ok(Redirect::to("/settings").into_response())
+    Ok(Redirect::to("/settings?saved=1").into_response())
 }
 
 #[derive(Deserialize)]
@@ -213,5 +213,5 @@ pub(super) async fn save_signature(
     }
     preferences::set_signature(state.db()?, user.id.get(), signature.text.trim(), &cooked.html).await.db()?;
     state.microcache.clear();
-    Ok(Redirect::to("/settings").into_response())
+    Ok(Redirect::to("/settings?saved=1").into_response())
 }

@@ -2947,6 +2947,14 @@ msg-hours_run_from_0_to_23 = الساعات من 0 إلى 23.
 msg-choose_up_to_a_year = اختر سنة واحدة على الأكثر.
 # {browser} on {system}
 msg-browser_on_system = { $browser } على { $system }
+# Signed out.
+msg-signed_out = تم تسجيل الخروج.
+# Your account is scheduled for deletion.
+msg-your_account_is_scheduled_for_deletion = تمت جدولة حسابك للحذف.
+# Account deletion cancelled.
+msg-account_deletion_cancelled = تم إلغاء حذف الحساب.
+# Your settings were saved.
+msg-your_settings_were_saved = تم حفظ إعداداتك.
 # no expiry
 msg-no_expiry = بلا انتهاء
 # expired

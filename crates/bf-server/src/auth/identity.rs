@@ -340,7 +340,7 @@ async fn delete_key_form(
     v.check_session_csrf(&f.csrf)?;
     let u = v.require_user()?;
     api::delete_key(state.db()?, u.id.get(), id).await.db()?;
-    Ok(Redirect::to("/settings").into_response())
+    Ok(Redirect::to("/settings?saved=1").into_response())
 }
 
 // --- DiscourseConnect-style SSO: Settings, Outside logins (the shared secret needs 32+ characters).

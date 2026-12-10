@@ -146,7 +146,7 @@ async fn choose(State(state): State<AppState>, v: Viewer, Form(f): Form<ChooseFo
     }
     themes::set_user_theme(state.db()?, u.id.get(), id).await.db()?;
     themes::set_appearance(state.db()?, u.id.get(), Some(scheme).filter(|x| !x.is_empty())).await.db()?;
-    Ok(Redirect::to("/settings").into_response())
+    Ok(Redirect::to("/settings?saved=1").into_response())
 }
 
 async fn list(State(state): State<AppState>, Admin(..): AdminRead) -> Result<Response, AppError> {

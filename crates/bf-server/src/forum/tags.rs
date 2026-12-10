@@ -180,5 +180,5 @@ async fn save_muted_tags(
     let user = v.require_user()?;
     let slugs: Vec<String> = f.tags.split(',').filter_map(|t| clean_tag(&state, t)).map(|(_, s)| s).collect();
     tags::set_muted_tags(state.db()?, user.id.get(), &slugs).await.db()?;
-    Ok(Redirect::to("/settings").into_response())
+    Ok(Redirect::to("/settings?saved=1").into_response())
 }

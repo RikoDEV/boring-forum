@@ -40,7 +40,7 @@ pub(super) async fn save_notifications(
             | if on("push") { preferences::PUSH } else { 0 };
         notifications::set_notification_pref(pool, user.id.get(), kind, channels).await.db()?;
     }
-    Ok(Redirect::to("/settings").into_response())
+    Ok(Redirect::to("/settings?saved=1").into_response())
 }
 
 /// What members can switch on and off. Notices about their own account are always sent.
@@ -105,7 +105,7 @@ pub(super) async fn set_quiet(
     let (start, end) = (hour(&f.start)?, hour(&f.end)?);
     let (start, end) = if start.is_some() && end.is_some() { (start, end) } else { (None, None) };
     bf_db::accounts::preferences::set_quiet_hours(state.db()?, user.id.get(), start, end).await.db()?;
-    Ok(Redirect::to("/settings#s-notifications").into_response())
+    Ok(Redirect::to("/settings?saved=1#s-notifications").into_response())
 }
 
 pub(super) async fn set_dnd(
@@ -119,5 +119,5 @@ pub(super) async fn set_dnd(
         return Err(AppError::Validation("Choose up to a year.".into()));
     }
     preferences::set_dnd(state.db()?, user.id.get(), f.hours).await.db()?;
-    Ok(Redirect::to("/settings").into_response())
+    Ok(Redirect::to("/settings?saved=1").into_response())
 }

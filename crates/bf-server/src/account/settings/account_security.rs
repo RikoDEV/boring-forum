@@ -105,7 +105,7 @@ pub(super) async fn revoke(
     let user = v.require_user()?;
     sessions::revoke_session(state.db()?, user.id, &f.id).await.db()?;
     crate::http::middleware::forget_sessions_of(&state, user.id.get());
-    Ok(Redirect::to("/settings").into_response())
+    Ok(Redirect::to("/settings?saved=signed-out").into_response())
 }
 
 /// Signs out every session of this user except the one making the request.
@@ -120,7 +120,7 @@ pub(super) async fn revoke_others(
         sessions::revoke_other_sessions(state.db()?, user.id, current).await.db()?;
         crate::http::middleware::forget_sessions_of(&state, user.id.get());
     }
-    Ok(Redirect::to("/settings#s-sessions").into_response())
+    Ok(Redirect::to("/settings?saved=signed-out#s-sessions").into_response())
 }
 
 #[derive(Deserialize)]
@@ -545,5 +545,5 @@ pub(super) async fn change_username(
         Err(e) => return Err(crate::http::render::db_err(e)),
     }
     state.microcache.clear();
-    Ok(Redirect::to("/settings").into_response())
+    Ok(Redirect::to("/settings?saved=1").into_response())
 }
