@@ -6,6 +6,17 @@ use bf_db::accounts::users;
 use bf_db::community::mentions;
 use serde_json::json;
 
+/// Where a post is: its topic, forum and number, and the topic's title and slug. What every
+/// "after a post" step needs to say where the post is, kept as one value.
+#[derive(Clone, Copy)]
+pub(crate) struct PostRef<'a> {
+    pub topic_id: i64,
+    pub node_id: i64,
+    pub number: i32,
+    pub title: &'a str,
+    pub slug: &'a str,
+}
+
 /// After a visible post: auto-follow, notify mentioned users and watchers (in app
 /// and/or email, per their preferences), push the live event and drop guest caches.
 /// A held post has gone public: mentions, watchers and webhooks hear about it only now.
@@ -24,21 +35,18 @@ pub(crate) async fn announce_post(state: &AppState, item: i64, number: i32) {
     let Ok(Some((author, node, title, slug, raw))) = row else { return };
     let Ok(Some(user)) = users::user_by_id(pool, author.into()).await else { return };
     let cooked = crate::platform::plugins::cook(state, &raw).await;
-    after_post(state, &user, item, node, &title, &slug, number, &raw, &cooked.mentions).await;
+    let post = PostRef { topic_id: item, node_id: node, number, title: &title, slug: &slug };
+    after_post(state, &user, post, &raw, &cooked.mentions).await;
 }
 
-#[allow(clippy::too_many_arguments)]
 pub(super) async fn after_post(
     state: &AppState,
     author: &users::User,
-    topic_id: i64,
-    node_id: i64,
-    topic_title: &str,
-    slug: &str,
-    number: i32,
+    post: PostRef<'_>,
     raw: &str,
     mentions: &[String],
 ) {
+    let PostRef { topic_id, node_id, number, title: topic_title, slug } = post;
     let Some(pool) = &state.pool else { return };
     let url = format!("{}#post-{number}", topic_path(topic_id, slug));
     let level =
@@ -89,7 +97,7 @@ pub(super) async fn after_post(
     )
     .await;
     if state.settings().bool("mailing_list_mode") {
-        mail_to_list(state, pool, author, topic_id, node_id, topic_title, number, &url, &abs, &told).await;
+        mail_to_list(state, pool, author, post, &url, &abs, &told).await;
     }
     let event = if number == 1 { "topic.created" } else { "post.created" };
     let payload = json!({ "topic_id": topic_id, "post_number": number, "title": topic_title, "url": abs, "author": author.username, "node_id": node_id });
@@ -137,17 +145,14 @@ pub(super) async fn after_post(
 /// The automation, spam and AI checks of `after_post` for a public anonymous reply. `member`
 /// wrote it, so their trust level and standing count; wherever a name or account goes into the
 /// post's surroundings, it is the shared account `shown_id`'s.
-#[allow(clippy::too_many_arguments)]
 pub(super) async fn check_anonymous_post(
     state: &AppState,
     member: &users::User,
     shown_id: i64,
-    topic_id: i64,
-    node_id: i64,
-    number: i32,
-    title: &str,
+    post: PostRef<'_>,
     raw: &str,
 ) {
+    let PostRef { topic_id, node_id, number, title, .. } = post;
     let shown = bf_core::i18n::en("Anonymous");
     crate::platform::automation::on_post(
         state,
@@ -185,19 +190,16 @@ pub(super) async fn check_anonymous_post(
 /// Mailing-list mode: the whole post to every member who chose it and can read the forum, except
 /// those who already get an email about this post as a mention, quote or reply. It goes out like
 /// notification mail: held for quiet hours and the email delay, in each member's language.
-#[allow(clippy::too_many_arguments)]
 pub(super) async fn mail_to_list(
     state: &AppState,
     pool: &sqlx::PgPool,
     author: &users::User,
-    topic_id: i64,
-    node_id: i64,
-    title: &str,
-    number: i32,
+    post: PostRef<'_>,
     url: &str,
     abs: &str,
     told: &[(&str, Vec<i64>)],
 ) {
+    let PostRef { topic_id, node_id, number, title, .. } = post;
     let mut ids =
         match bf_db::community::notifications::mailing_list_members(pool, author.id.get(), topic_id, node_id).await {
             Ok(ids) if !ids.is_empty() => ids,
@@ -248,13 +250,15 @@ pub(super) async fn mail_to_list(
         if let Err(e) = bf_db::community::notifications::deliver(
             pool,
             &state.config.base_url,
-            author.id.get(),
             &group,
-            "mailing_list",
-            &data,
-            &subject,
-            &body,
-            delay,
+            &bf_db::community::notifications::Notice {
+                from_user: author.id.get(),
+                kind: "mailing_list",
+                data: &data,
+                email_subject: &subject,
+                email_body: &body,
+                email_delay_minutes: delay,
+            },
         )
         .await
         {
@@ -268,47 +272,17 @@ pub(super) async fn mail_to_list(
 /// plugin's reply must not start `post.created` in plugins again (that could loop forever).
 /// Webhooks and federation are told. Posts by anything else (bot, automation, federation,
 /// anonymous replies) use `after_system_post`.
-#[allow(clippy::too_many_arguments)]
-pub(crate) async fn after_plugin_post(
-    state: &AppState,
-    author_id: i64,
-    by: &str,
-    title: &str,
-    slug: &str,
-    topic_id: i64,
-    node_id: i64,
-    number: i32,
-) {
-    announce(state, author_id, by, title, slug, topic_id, node_id, number, false).await;
+pub(crate) async fn after_plugin_post(state: &AppState, author_id: i64, by: &str, post: PostRef<'_>) {
+    announce(state, author_id, by, post, false).await;
 }
 
 /// `after_plugin_post` for a post that did not come from a plugin: plugins hear it too.
-#[allow(clippy::too_many_arguments)]
-pub(crate) async fn after_system_post(
-    state: &AppState,
-    author_id: i64,
-    by: &str,
-    title: &str,
-    slug: &str,
-    topic_id: i64,
-    node_id: i64,
-    number: i32,
-) {
-    announce(state, author_id, by, title, slug, topic_id, node_id, number, true).await;
+pub(crate) async fn after_system_post(state: &AppState, author_id: i64, by: &str, post: PostRef<'_>) {
+    announce(state, author_id, by, post, true).await;
 }
 
-#[allow(clippy::too_many_arguments)]
-async fn announce(
-    state: &AppState,
-    author_id: i64,
-    by: &str,
-    title: &str,
-    slug: &str,
-    topic_id: i64,
-    node_id: i64,
-    number: i32,
-    plugins_too: bool,
-) {
+async fn announce(state: &AppState, author_id: i64, by: &str, post: PostRef<'_>, plugins_too: bool) {
+    let PostRef { topic_id, node_id, number, title, slug } = post;
     let Some(pool) = &state.pool else { return };
     let url = format!("{}#post-{number}", topic_path(topic_id, slug));
     let abs = format!("{}{url}", state.config.base_url);
@@ -347,7 +321,17 @@ async fn announce(
                 None => body,
             };
             match bf_db::community::notifications::deliver(
-                pool, base, author_id, &ids, "reply", &data, &subject, &body, delay,
+                pool,
+                base,
+                &ids,
+                &bf_db::community::notifications::Notice {
+                    from_user: author_id,
+                    kind: "reply",
+                    data: &data,
+                    email_subject: &subject,
+                    email_body: &body,
+                    email_delay_minutes: delay,
+                },
             )
             .await
             {

@@ -146,17 +146,14 @@ async fn answer(state: &AppState, persona: &Persona, post: &NewPost) -> Result<(
     if held {
         crate::community::notifications::tell_reviewers(state, post.node_id, bot_id).await;
     } else {
-        crate::forum::posting::after_system_post(
-            state,
-            bot_id,
-            &bot_name,
-            &post.title,
-            &slug,
-            post.topic_id,
-            post.node_id,
+        let at = crate::forum::posting::PostRef {
+            topic_id: post.topic_id,
+            node_id: post.node_id,
             number,
-        )
-        .await;
+            title: &post.title,
+            slug: &slug,
+        };
+        crate::forum::posting::after_system_post(state, bot_id, &bot_name, at).await;
     }
     state.forum.invalidate();
     Ok(())

@@ -18,8 +18,8 @@ use bf_db::forum::{links, posts, tags, topics};
 use serde::Deserialize;
 
 use super::{
-    Activity, after_post, check_activity_limits, check_content_rules, check_duplicate_title, check_image_limit,
-    check_new_member_links, daily_limit, screen, validate_body, validate_title,
+    Activity, PostRef, Posting, after_post, check_activity_limits, check_content_rules, check_duplicate_title,
+    check_image_limit, check_new_member_links, daily_limit, screen, validate_body, validate_title,
 };
 
 /// Forums the viewer can start a topic in, grouped by category with subforums indented.
@@ -253,12 +253,18 @@ pub(super) async fn new_topic(
         &tree,
         user,
         &v.actor,
-        id,
-        &[f.title.trim(), &f.body],
-        None,
-        posts::approved_post_count(state.db()?, user.id.get(), state.settings().int("approve_first_posts"))
+        &Posting {
+            node_id: id,
+            texts: &[f.title.trim(), &f.body],
+            edit_of: None,
+            approved_posts: posts::approved_post_count(
+                state.db()?,
+                user.id.get(),
+                state.settings().int("approve_first_posts"),
+            )
             .await
             .db()?,
+        },
     ) {
         Ok(c) => c,
         Err(e) => {
@@ -327,7 +333,8 @@ pub(super) async fn new_topic(
         crate::community::notifications::tell_reviewers(&state, id, user.id.get()).await;
         return Ok(awaiting_approval(&state, &v));
     }
-    after_post(&state, user, topic_id, id, title, &slug, 1, body, &cooked.mentions).await;
+    after_post(&state, user, PostRef { topic_id, node_id: id, number: 1, title, slug: &slug }, body, &cooked.mentions)
+        .await;
     Ok(Redirect::to(&topic_path(topic_id, &slug)).into_response())
 }
 

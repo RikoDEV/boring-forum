@@ -16,10 +16,11 @@ use self::compose::{autocomplete, invite_to_topic, preview};
 use self::edit::{change_author, post_raw, post_source};
 pub(crate) use self::edit::{delete, edit};
 use self::new_topic::{new_topic, new_topic_form, pin_options};
+pub(crate) use self::notify::PostRef;
 use self::notify::{after_post, check_anonymous_post};
 use self::replies::{BodyForm, reply};
 use self::rules::{
-    Activity, check_activity_limits, check_content_rules, check_duplicate_title, check_image_limit,
+    Activity, Posting, check_activity_limits, check_content_rules, check_duplicate_title, check_image_limit,
     check_new_member_links, daily_limit, screen, validate_body,
 };
 

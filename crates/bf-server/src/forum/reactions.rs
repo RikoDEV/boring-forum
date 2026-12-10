@@ -113,9 +113,21 @@ async fn like(
     if let (true, Some(author)) = (liked, p.author_id) {
         let url = crate::forum::topics::post_url(&state, t.id, &t.slug, p.post_number);
         let (name, liker) = (user.username.as_str(), user.id.get());
-        crate::community::notifications::liked(&state, pool, author, name, liker, id, t.node_id, &t.title, &url)
-            .await
-            .db()?;
+        crate::community::notifications::liked(
+            &state,
+            pool,
+            &crate::community::notifications::Like {
+                author,
+                liker: name,
+                liker_id: liker,
+                post: id,
+                node: t.node_id,
+                title: &t.title,
+                url: &url,
+            },
+        )
+        .await
+        .db()?;
     }
     state.microcache.clear();
     let wants_json =
@@ -195,9 +207,21 @@ pub(crate) async fn react(
     };
     if let (true, true, Some(author)) = (earlier.is_none(), positive, p.author_id) {
         let (name, liker) = (user.username.as_str(), user.id.get());
-        crate::community::notifications::liked(&state, pool, author, name, liker, id, t.node_id, &t.title, &url)
-            .await
-            .db()?;
+        crate::community::notifications::liked(
+            &state,
+            pool,
+            &crate::community::notifications::Like {
+                author,
+                liker: name,
+                liker_id: liker,
+                post: id,
+                node: t.node_id,
+                title: &t.title,
+                url: &url,
+            },
+        )
+        .await
+        .db()?;
     }
     state.microcache.clear();
     let wants_json =

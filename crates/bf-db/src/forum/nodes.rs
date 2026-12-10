@@ -95,21 +95,23 @@ pub async fn create_node(
     description_html: &str,
     grants: &[(i64, Perms)],
 ) -> Result<i64, Error> {
-    create_node_with_link(pool, parent_id, kind, title, slug, description_html, None, grants).await
+    create_node_with_link(pool, &NewNode { parent_id, kind, title, slug, description_html, redirect_url: None, grants })
+        .await
 }
 
 /// `redirect_url` makes a link forum: it lists like a forum and leads elsewhere.
-#[allow(clippy::too_many_arguments)]
-pub async fn create_node_with_link(
-    pool: &PgPool,
-    parent_id: Option<i64>,
-    kind: &str,
-    title: &str,
-    slug: &str,
-    description_html: &str,
-    redirect_url: Option<&str>,
-    grants: &[(i64, Perms)],
-) -> Result<i64, Error> {
+pub struct NewNode<'a> {
+    pub parent_id: Option<i64>,
+    pub kind: &'a str,
+    pub title: &'a str,
+    pub slug: &'a str,
+    pub description_html: &'a str,
+    pub redirect_url: Option<&'a str>,
+    pub grants: &'a [(i64, Perms)],
+}
+
+pub async fn create_node_with_link(pool: &PgPool, node: &NewNode<'_>) -> Result<i64, Error> {
+    let NewNode { parent_id, kind, title, slug, description_html, redirect_url, grants } = *node;
     let mut tx = pool.begin().await?;
     let id: i64 = sqlx::query_scalar(
         "INSERT INTO nodes (parent_id, kind, title, slug, description_html, redirect_url, position, inherit_perms)

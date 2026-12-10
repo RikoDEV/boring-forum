@@ -262,8 +262,8 @@ async fn create_topic(state: &AppState, plugin: &str, req: &Value) -> Result<Val
     let topic = bf_db::forum::posts::create_topic(pool, node, &title, &slug, &post).await.map_err(failed)?;
     bf_db::forum::links::record_links(pool, topic, 1, &cooked.links).await.map_err(failed)?;
     state.forum.invalidate();
-    crate::forum::posting::after_plugin_post(state, bot, &plugins::bot_username(plugin), &title, &slug, topic, node, 1)
-        .await;
+    let post = crate::forum::posting::PostRef { topic_id: topic, node_id: node, number: 1, title: &title, slug: &slug };
+    crate::forum::posting::after_plugin_post(state, bot, &plugins::bot_username(plugin), post).await;
     Ok(json!({ "id": topic, "slug": slug }))
 }
 

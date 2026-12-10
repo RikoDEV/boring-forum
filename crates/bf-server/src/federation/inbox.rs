@@ -440,8 +440,16 @@ async fn handle_like(state: &AppState, actor: &federation::RemoteActor, a: &Valu
     {
         let url = crate::forum::topics::post_url(state, t.id, &t.slug, p.post_number);
         let liker = format!("{}@{}", actor.username, actor.domain);
-        let told =
-            crate::community::notifications::liked(state, pool, author, &liker, user, post, t.node_id, &t.title, &url);
+        let like = crate::community::notifications::Like {
+            author,
+            liker: &liker,
+            liker_id: user,
+            post,
+            node: t.node_id,
+            title: &t.title,
+            url: &url,
+        };
+        let told = crate::community::notifications::liked(state, pool, &like);
         if let Err(e) = told.await {
             tracing::warn!(error = %e, "like notification failed");
         }
@@ -743,7 +751,14 @@ pub(super) async fn create_reply(
         crate::community::notifications::tell_reviewers(state, t.node_id, user).await;
     } else {
         let by = format!("{}@{}", actor.username, actor.domain);
-        crate::forum::posting::after_system_post(state, user, &by, &t.title, &t.slug, t.id, t.node_id, number).await;
+        let post = crate::forum::posting::PostRef {
+            topic_id: t.id,
+            node_id: t.node_id,
+            number,
+            title: &t.title,
+            slug: &t.slug,
+        };
+        crate::forum::posting::after_system_post(state, user, &by, post).await;
     }
     metrics::counter!("bf_federation_replies_total").increment(1);
     Ok(())

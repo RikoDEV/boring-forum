@@ -518,19 +518,24 @@ pub(crate) fn poll_fields(t: bf_core::i18n::T, edit: Option<(&Poll, &[String])>)
 const VOTERS_SHOWN: i64 = 100;
 
 /// Every poll on a topic page, already escaped. Called only for topics that have one.
-#[allow(clippy::too_many_arguments)]
+/// Who is looking at a topic's polls, and what they may do with them.
+pub(crate) struct PollViewer<'a> {
+    pub viewer: Option<&'a Voter>,
+    pub csrf: &'a str,
+    pub locked: bool,
+    pub moderator: bool,
+    pub can_manage: bool,
+}
+
 pub(crate) async fn poll_html(
     state: &AppState,
     item: i64,
-    viewer: Option<&Voter>,
-    csrf: &str,
-    locked: bool,
-    moderator: bool,
-    can_manage: bool,
+    who: &PollViewer<'_>,
     t: bf_core::i18n::T,
 ) -> Result<String, AppError> {
     // The marker stands for the closing time's <time> element, put in after the words are escaped.
     const WHEN: &str = "\u{e000}";
+    let PollViewer { viewer, csrf, locked, moderator, can_manage } = *who;
     let pool = state.db()?;
     let all = polls::polls_of(pool, item).await.db()?;
     let options = polls::options_of(pool, item, viewer.map(|v| v.id)).await.db()?;
@@ -744,7 +749,13 @@ pub(crate) async fn poll_html(
             .collect();
         html.push_str(&format!("<p class=\"small muted\">{}</p>", meta.join(" · ")));
         if can_manage {
-            html.push_str(&manage_controls(&t, item, p, &rows, locked, closed, &csrf_field, &sprite));
+            html.push_str(&manage_controls(
+                &t,
+                item,
+                p,
+                &rows,
+                &ManageStyle { locked, closed, csrf_field: &csrf_field, sprite: &sprite },
+            ));
         }
         html.push_str("</section>");
     }
@@ -768,17 +779,23 @@ async fn my_ranks(
 }
 
 /// Edit, close or reopen, and remove: what the author or a moderator can do with a poll.
-#[allow(clippy::too_many_arguments)]
+/// How a poll's controls are drawn: whether its topic is locked and it is closed, the CSRF field
+/// of its forms and the icon sprite.
+struct ManageStyle<'a> {
+    locked: bool,
+    closed: bool,
+    csrf_field: &'a str,
+    sprite: &'a str,
+}
+
 fn manage_controls(
     t: &bf_core::i18n::T,
     item: i64,
     p: &Poll,
     rows: &[&(i64, i64, String, i64, bool)],
-    locked: bool,
-    closed: bool,
-    csrf_field: &str,
-    sprite: &str,
+    style: &ManageStyle<'_>,
 ) -> String {
+    let ManageStyle { locked, closed, csrf_field, sprite } = *style;
     let labels: Vec<String> = rows.iter().map(|r| r.2.clone()).collect();
     let id = p.id;
     let mut h = String::from("<div class=\"bf-poll-manage\">");

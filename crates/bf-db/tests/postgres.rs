@@ -469,13 +469,15 @@ async fn event_capacity_rsvp_outcomes_poll_zone_and_held_mail() {
     notifications::deliver(
         &pool,
         "https://x.test",
-        0,
         &users[..2],
-        "mention",
-        &json!({ "url": "/t/1" }),
-        &format!("held{tag}"),
-        "body",
-        0,
+        &notifications::Notice {
+            from_user: 0,
+            kind: "mention",
+            data: &json!({ "url": "/t/1" }),
+            email_subject: &format!("held{tag}"),
+            email_body: "body",
+            email_delay_minutes: 0,
+        },
     )
     .await
     .unwrap();

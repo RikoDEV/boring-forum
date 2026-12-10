@@ -119,7 +119,20 @@ async fn an_edited_title_or_opening_post_makes_the_vector_stale() {
     let (item, _) = topic(&db.pool).await;
     let first = ai::embedding_work(&db.pool, "m", None, 10).await.unwrap().remove(0);
     assert_eq!(first.embedded_hash, None);
-    ai::upsert_embedding(&db.pool, item, first.node_id, "m", &[0; 4], 1, "h1", first.read_at).await.unwrap();
+    ai::upsert_embedding(
+        &db.pool,
+        &ai::Embedding {
+            item,
+            node: first.node_id,
+            model: "m",
+            vec: &[0; 4],
+            dims: 1,
+            hash: "h1",
+            read_at: first.read_at,
+        },
+    )
+    .await
+    .unwrap();
     assert!(ai::embedding_work(&db.pool, "m", None, 10).await.unwrap().is_empty());
     for change in [
         "UPDATE items SET title = 'Another', updated_at = now()",

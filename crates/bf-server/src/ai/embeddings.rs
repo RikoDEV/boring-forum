@@ -273,9 +273,19 @@ pub(crate) async fn run_index(state: &AppState) {
                 continue;
             }
             let (blob, dims) = (encode(vec), vec.len() as i32);
-            if let Err(e) =
-                bf_db::ai::upsert_embedding(pool, w.item_id, w.node_id, &model, &blob, dims, &fnv(text), w.read_at)
-                    .await
+            if let Err(e) = bf_db::ai::upsert_embedding(
+                pool,
+                &bf_db::ai::Embedding {
+                    item: w.item_id,
+                    node: w.node_id,
+                    model: &model,
+                    vec: &blob,
+                    dims,
+                    hash: &fnv(text),
+                    read_at: w.read_at,
+                },
+            )
+            .await
             {
                 tracing::warn!(error = %e, "embedding could not be saved");
                 return;

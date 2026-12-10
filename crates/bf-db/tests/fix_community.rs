@@ -217,8 +217,21 @@ async fn push_works_without_in_app_and_likes_ask_for_mail_once() {
     // Push only.
     notifications::set_notification_pref(&db.pool, to, "mention", 4).await.unwrap();
     let data = serde_json::json!({ "url": "/x", "by": "boss", "title": "t" });
-    let live =
-        notifications::deliver(&db.pool, "https://f.test", from, &[to], "mention", &data, "s", "b", 0).await.unwrap();
+    let live = notifications::deliver(
+        &db.pool,
+        "https://f.test",
+        &[to],
+        &notifications::Notice {
+            from_user: from,
+            kind: "mention",
+            data: &data,
+            email_subject: "s",
+            email_body: "b",
+            email_delay_minutes: 0,
+        },
+    )
+    .await
+    .unwrap();
     assert!(live.is_empty());
     assert!(notifications::list(&db.pool, to, None, 10).await.unwrap().is_empty());
     assert!(notifications::list_unread(&db.pool, to, 10).await.unwrap().is_empty());
@@ -237,7 +250,21 @@ async fn push_works_without_in_app_and_likes_ask_for_mail_once() {
     let again = notifications::like(&db.pool, to, "boss", from, 7, "t", "/x").await.unwrap();
     assert_eq!(again, notifications::Like { in_app: false, mail: false });
     assert!(notifications::list(&db.pool, to, None, 10).await.unwrap().is_empty());
-    notifications::deliver_mail(&db.pool, "https://f.test", from, &[to], "like", &data, "s", "b", 0).await.unwrap();
+    notifications::deliver_mail(
+        &db.pool,
+        "https://f.test",
+        &[to],
+        &notifications::Notice {
+            from_user: from,
+            kind: "like",
+            data: &data,
+            email_subject: "s",
+            email_body: "b",
+            email_delay_minutes: 0,
+        },
+    )
+    .await
+    .unwrap();
     let mails: i64 = sqlx::query_scalar("SELECT count(*) FROM mail_outbox").fetch_one(&db.pool).await.unwrap();
     assert_eq!(mails, 1);
     db.drop_db().await;

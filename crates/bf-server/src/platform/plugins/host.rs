@@ -347,8 +347,14 @@ pub(super) async fn host_request(
             bf_db::forum::links::record_links(pool, topic, number, &cooked.links).await.map_err(failed)?;
             state.forum.invalidate();
             let by = plugins::bot_username(plugin);
-            crate::forum::posting::after_plugin_post(state, bot, &by, &t.title, &t.slug, topic, t.node_id, number)
-                .await;
+            let post = crate::forum::posting::PostRef {
+                topic_id: topic,
+                node_id: t.node_id,
+                number,
+                title: &t.title,
+                slug: &t.slug,
+            };
+            crate::forum::posting::after_plugin_post(state, bot, &by, post).await;
             Ok(json!({ "number": number }))
         }
         "job" => {
@@ -399,9 +405,21 @@ pub(super) async fn host_request(
 "
             );
             let delay = state.settings().int("email_delay_minutes") as i32;
-            let fresh = bf_db::community::notifications::deliver(pool, base, 0, &ids, &kind, &data, text, &body, delay)
-                .await
-                .map_err(failed)?;
+            let fresh = bf_db::community::notifications::deliver(
+                pool,
+                base,
+                &ids,
+                &bf_db::community::notifications::Notice {
+                    from_user: 0,
+                    kind: &kind,
+                    data: &data,
+                    email_subject: text,
+                    email_body: &body,
+                    email_delay_minutes: delay,
+                },
+            )
+            .await
+            .map_err(failed)?;
             for id in fresh {
                 state.hub.publish(&format!("user:{id}"), "notification", data.clone());
             }

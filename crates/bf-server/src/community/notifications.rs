@@ -47,18 +47,18 @@ enum Channels {
 
 /// A like on a post in forum `node`: the author's notification row, a live badge and, when they
 /// ticked Email for likes, the mail.
-#[allow(clippy::too_many_arguments)]
-pub(crate) async fn liked(
-    state: &AppState,
-    pool: &PgPool,
-    author: i64,
-    liker: &str,
-    liker_id: i64,
-    post: i64,
-    node: i64,
-    title: &str,
-    url: &str,
-) -> Result<(), sqlx::Error> {
+pub(crate) struct Like<'a> {
+    pub author: i64,
+    pub liker: &'a str,
+    pub liker_id: i64,
+    pub post: i64,
+    pub node: i64,
+    pub title: &'a str,
+    pub url: &'a str,
+}
+
+pub(crate) async fn liked(state: &AppState, pool: &PgPool, like: &Like<'_>) -> Result<(), sqlx::Error> {
+    let Like { author, liker, liker_id, post, node, title, url } = *like;
     let done = bf_db::community::notifications::like(pool, author, liker, liker_id, post, title, url).await?;
     if done.in_app {
         state.hub.publish(&format!("user:{author}"), "notification", json!({ "kind": "like" }));
@@ -133,11 +133,33 @@ async fn send_quoting(
         let base = &state.config.base_url;
         let delivered = match channels {
             Channels::All => {
-                bf_db::community::notifications::deliver(pool, base, from, &ids, kind, data, &subject, &body, delay)
-                    .await
+                bf_db::community::notifications::deliver(
+                    pool,
+                    base,
+                    &ids,
+                    &bf_db::community::notifications::Notice {
+                        from_user: from,
+                        kind,
+                        data,
+                        email_subject: &subject,
+                        email_body: &body,
+                        email_delay_minutes: delay,
+                    },
+                )
+                .await
             }
             Channels::Mail => bf_db::community::notifications::deliver_mail(
-                pool, base, from, &ids, kind, data, &subject, &body, delay,
+                pool,
+                base,
+                &ids,
+                &bf_db::community::notifications::Notice {
+                    from_user: from,
+                    kind,
+                    data,
+                    email_subject: &subject,
+                    email_body: &body,
+                    email_delay_minutes: delay,
+                },
             )
             .await
             .map(|()| Vec::new()),

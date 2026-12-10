@@ -13,17 +13,18 @@ use serde_json::{Value, json};
 
 use super::*;
 
-#[allow(clippy::too_many_arguments)]
-pub(super) fn actor_doc(
-    state: &AppState,
-    kind: &str,
-    uri: &str,
-    username: &str,
-    name: &str,
-    summary: &str,
-    url: &str,
-    pem: &str,
-) -> Value {
+pub(super) struct Actor<'a> {
+    pub kind: &'a str,
+    pub uri: &'a str,
+    pub username: &'a str,
+    pub name: &'a str,
+    pub summary: &'a str,
+    pub url: &'a str,
+    pub pem: &'a str,
+}
+
+pub(super) fn actor_doc(state: &AppState, actor: &Actor<'_>) -> Value {
+    let Actor { kind, uri, username, name, summary, url, pem } = *actor;
     json!({
         "@context": context(),
         "id": uri,
@@ -51,13 +52,15 @@ pub(super) async fn instance_actor(State(state): State<AppState>) -> Result<Resp
     let s = state.settings();
     let mut doc = actor_doc(
         &state,
-        "Application",
-        &uri,
-        &host(&state),
-        s.str("site_name"),
-        s.str("site_description"),
-        &base(&state),
-        &pem,
+        &Actor {
+            kind: "Application",
+            uri: &uri,
+            username: &host(&state),
+            name: s.str("site_name"),
+            summary: s.str("site_description"),
+            url: &base(&state),
+            pem: &pem,
+        },
     );
     doc["inbox"] = json!(format!("{}/ap/inbox", base(&state)));
     Ok(activity_json(doc))
@@ -73,13 +76,15 @@ pub(super) async fn user_actor(State(state): State<AppState>, Path(id): Path<i64
     let b = base(&state);
     let mut doc = actor_doc(
         &state,
-        "Person",
-        &uri,
-        &u.username,
-        u.display_name.as_deref().unwrap_or(&u.username),
-        &absolute(&state, u.about_html.as_deref().unwrap_or_default()),
-        &format!("{b}{}", profile_path(u.id, &u.username)),
-        &pem,
+        &Actor {
+            kind: "Person",
+            uri: &uri,
+            username: &u.username,
+            name: u.display_name.as_deref().unwrap_or(&u.username),
+            summary: &absolute(&state, u.about_html.as_deref().unwrap_or_default()),
+            url: &format!("{b}{}", profile_path(u.id, &u.username)),
+            pem: &pem,
+        },
     );
     doc["icon"] =
         json!({ "type": "Image", "mediaType": "image/svg+xml", "url": format!("{b}/avatar/{}.svg", u.username) });
@@ -98,13 +103,15 @@ pub(super) async fn forum_actor(State(state): State<AppState>, Path(id): Path<i6
     let uri = actor_uri(&state, "forum", id);
     let mut doc = actor_doc(
         &state,
-        "Group",
-        &uri,
-        &format!("forum.{}", n.slug),
-        &n.title,
-        &absolute(&state, &n.description_html),
-        &format!("{}{}", base(&state), forum_path(n.id, &n.slug)),
-        &pem,
+        &Actor {
+            kind: "Group",
+            uri: &uri,
+            username: &format!("forum.{}", n.slug),
+            name: &n.title,
+            summary: &absolute(&state, &n.description_html),
+            url: &format!("{}{}", base(&state), forum_path(n.id, &n.slug)),
+            pem: &pem,
+        },
     );
     // FEP-1b12: only members of this site post here; remote replies arrive as replies.
     doc["postingRestrictedToMods"] = json!(true);

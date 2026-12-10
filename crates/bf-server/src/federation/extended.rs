@@ -237,7 +237,9 @@ async fn mirror_topic(
         crate::community::notifications::tell_reviewers(state, node, user).await;
     } else {
         let by = format!("{}@{}", author.username, author.domain);
-        crate::forum::posting::after_system_post(state, user, &by, &title, &slug, item, node, 1).await;
+        let post =
+            crate::forum::posting::PostRef { topic_id: item, node_id: node, number: 1, title: &title, slug: &slug };
+        crate::forum::posting::after_system_post(state, user, &by, post).await;
     }
     metrics::counter!("bf_federation_mirrored_total").increment(1);
     Ok(())
@@ -525,17 +527,18 @@ pub(crate) async fn inbound_dm(
 }
 
 /// A direct message as a Note, addressed to the remote people in its conversation.
-#[allow(clippy::too_many_arguments)]
-fn dm_note(
-    state: &AppState,
+struct DmNote<'a> {
     conversation: i64,
     msg: i64,
     author: i64,
-    cooked: &str,
+    cooked: &'a str,
     at: chrono::DateTime<chrono::Utc>,
-    to: &[&str],
-    in_reply_to: Option<&str>,
-) -> Value {
+    to: &'a [&'a str],
+    in_reply_to: Option<&'a str>,
+}
+
+fn dm_note(state: &AppState, note: &DmNote<'_>) -> Value {
+    let DmNote { conversation, msg, author, cooked, at, to, in_reply_to } = *note;
     let mentions: Vec<Value> = to.iter().map(|uri| json!({ "type": "Mention", "href": uri })).collect();
     json!({
         "@context": context(),
@@ -629,7 +632,10 @@ pub(crate) async fn fetch_dm(state: &AppState, id: i64, uri: &Uri, headers: &Hea
         _ => None,
     };
     let to: Vec<&str> = remote.iter().map(|(u, _)| u.as_str()).collect();
-    let mut res = activity_json(dm_note(state, conversation, id, author, &cooked, at, &to, in_reply_to.as_deref()));
+    let mut res = activity_json(dm_note(
+        state,
+        &DmNote { conversation, msg: id, author, cooked: &cooked, at, to: &to, in_reply_to: in_reply_to.as_deref() },
+    ));
     res.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"));
     res
 }
@@ -668,7 +674,10 @@ pub(crate) async fn outbound_dm(state: &AppState, conversation: i64, author: i64
     let me = actor_uri(state, "user", author);
     let to: Vec<&str> = remote.iter().map(|(uri, _)| uri.as_str()).collect();
     let uri = dm_uri(state, msg);
-    let note = dm_note(state, conversation, msg, author, &cooked, at, &to, in_reply_to.as_deref());
+    let note = dm_note(
+        state,
+        &DmNote { conversation, msg, author, cooked: &cooked, at, to: &to, in_reply_to: in_reply_to.as_deref() },
+    );
     let create = json!({
         "@context": context(), "id": format!("{uri}/activity"), "type": "Create", "actor": me,
         "to": to, "cc": [], "published": at.to_rfc3339(), "object": note,

@@ -306,13 +306,37 @@ async fn mandatory_notification_reaches_a_recipient_who_ignores_the_sender() {
         .await
         .unwrap();
     let data = serde_json::json!({});
-    let got = notifications::deliver(&db.pool, "http://x.test", sender, &[recipient], "suspended", &data, "s", "b", 0)
-        .await
-        .unwrap();
+    let got = notifications::deliver(
+        &db.pool,
+        "http://x.test",
+        &[recipient],
+        &notifications::Notice {
+            from_user: sender,
+            kind: "suspended",
+            data: &data,
+            email_subject: "s",
+            email_body: "b",
+            email_delay_minutes: 0,
+        },
+    )
+    .await
+    .unwrap();
     assert_eq!(got, vec![recipient], "a mandatory kind ignores the ignore list");
-    let got = notifications::deliver(&db.pool, "http://x.test", sender, &[recipient], "mention", &data, "s", "b", 0)
-        .await
-        .unwrap();
+    let got = notifications::deliver(
+        &db.pool,
+        "http://x.test",
+        &[recipient],
+        &notifications::Notice {
+            from_user: sender,
+            kind: "mention",
+            data: &data,
+            email_subject: "s",
+            email_body: "b",
+            email_delay_minutes: 0,
+        },
+    )
+    .await
+    .unwrap();
     assert!(got.is_empty(), "an ordinary kind honours the ignore list");
     db.drop_db().await;
 }

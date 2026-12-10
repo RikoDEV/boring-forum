@@ -102,17 +102,8 @@ async fn create_topic(state: &AppState, url: &str, node: i64) -> Result<i64, App
     if !made {
         return Ok(item);
     }
-    crate::forum::posting::after_system_post(
-        state,
-        author,
-        bf_core::i18n::en("Anonymous"),
-        &title,
-        &slug,
-        item,
-        node,
-        1,
-    )
-    .await;
+    let post = crate::forum::posting::PostRef { topic_id: item, node_id: node, number: 1, title: &title, slug: &slug };
+    crate::forum::posting::after_system_post(state, author, bf_core::i18n::en("Anonymous"), post).await;
     state.forum.invalidate();
     Ok(item)
 }

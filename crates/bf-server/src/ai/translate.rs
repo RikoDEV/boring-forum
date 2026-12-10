@@ -81,7 +81,14 @@ async fn save(
     let (title, _) = super::watched(state, title).await.ok_or_else(refused)?;
     let (raw, title) = (raw.as_str(), title.as_str());
     let cooked = crate::platform::plugins::cook(state, raw).await;
-    translations::save_machine(pool, post, locale, title, raw, &cooked.html, bot, source).await.db()?;
+    translations::save_machine(
+        pool,
+        post,
+        &translations::Version { locale, title, raw, cooked: &cooked.html, by: bot },
+        source,
+    )
+    .await
+    .db()?;
     crate::forum::translations::note_post_translation();
     state.microcache.clear();
     Ok(cooked.html)

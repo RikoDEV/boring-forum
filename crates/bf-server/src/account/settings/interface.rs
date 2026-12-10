@@ -43,12 +43,14 @@ pub(super) async fn save_interface(
     bf_db::accounts::preferences::save_interface(
         state.db()?,
         user.id,
-        &f.locale,
-        f.text_size,
-        &f.density,
-        date_format,
-        skin,
-        visibility,
+        &bf_db::accounts::preferences::Interface {
+            locale: &f.locale,
+            text_size: f.text_size,
+            density: &f.density,
+            date_format,
+            skin_tone: skin,
+            profile_visibility: visibility,
+        },
     )
     .await
     .db()?;

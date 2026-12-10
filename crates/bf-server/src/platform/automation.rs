@@ -189,7 +189,9 @@ async fn bot_reply(state: &AppState, e: &PostEvent<'_>, text: &str) -> Result<()
     let number = bf_db::forum::posts::create_reply(pool, e.topic_id, node, &post).await.db()?;
     let slug: String =
         sqlx::query_scalar("SELECT slug FROM items WHERE id = $1").bind(e.topic_id).fetch_one(pool).await.db()?;
-    crate::forum::posting::after_system_post(state, bot_id, &bot_name, e.title, &slug, e.topic_id, node, number).await;
+    let post =
+        crate::forum::posting::PostRef { topic_id: e.topic_id, node_id: node, number, title: e.title, slug: &slug };
+    crate::forum::posting::after_system_post(state, bot_id, &bot_name, post).await;
     Ok(())
 }
 
@@ -327,8 +329,14 @@ async fn run_actions(state: &AppState, rule: &Rule, event: Option<&PostEvent<'_>
                 };
                 let slug = slugify(&new_title);
                 let item = bf_db::forum::posts::create_topic(pool, forum, &new_title, &slug, &post).await.db()?;
-                crate::forum::posting::after_system_post(state, bot_id, &bot_name, &new_title, &slug, item, forum, 1)
-                    .await;
+                let post = crate::forum::posting::PostRef {
+                    topic_id: item,
+                    node_id: forum,
+                    number: 1,
+                    title: &new_title,
+                    slug: &slug,
+                };
+                crate::forum::posting::after_system_post(state, bot_id, &bot_name, post).await;
             }
             // Topic actions on a schedule have no topic: nothing to do.
             _ => {}

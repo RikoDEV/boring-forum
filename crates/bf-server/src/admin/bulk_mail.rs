@@ -106,7 +106,9 @@ async fn send(
     let total = ids.len();
     let (state2, sender) = (state.clone(), (user.id.get(), user.username.clone()));
     let (notice, conversation) = (b.notice, b.conversation);
-    tokio::spawn(async move { deliver(state2, job, sender, subject, body, ids, notice, conversation, 0).await });
+    tokio::spawn(async move {
+        deliver(state2, Bulk { job, sender, subject, body, ids, notice, conversation, already: 0 }).await;
+    });
     Ok((StatusCode::ACCEPTED, Json(json!({ "id": job, "recipients": total }))).into_response())
 }
 
@@ -140,15 +142,26 @@ pub(crate) async fn resume_stalled(state: &AppState) {
         tracing::info!(job, left = rest.len(), "resuming a mass message");
         let state = state.clone();
         tokio::spawn(async move {
-            deliver(state, job, (sender, name), subject, body, rest, notice, conversation, delivered).await;
+            deliver(
+                state,
+                Bulk {
+                    job,
+                    sender: (sender, name),
+                    subject,
+                    body,
+                    ids: rest,
+                    notice,
+                    conversation,
+                    already: delivered,
+                },
+            )
+            .await;
         });
     }
 }
 
 /// Sends the message in batches, keeping the record's count up to date.
-#[allow(clippy::too_many_arguments)]
-async fn deliver(
-    state: AppState,
+struct Bulk {
     job: i64,
     sender: (i64, String),
     subject: String,
@@ -156,8 +169,12 @@ async fn deliver(
     ids: Vec<i64>,
     notice: bool,
     conversation: bool,
+    /// How many have been sent already, when a stopped job resumes.
     already: i32,
-) {
+}
+
+async fn deliver(state: AppState, bulk: Bulk) {
+    let Bulk { job, sender, subject, body, ids, notice, conversation, already } = bulk;
     let Some(pool) = &state.pool else { return };
     let mut done = already;
     let mut failed = false;
@@ -175,13 +192,15 @@ async fn deliver(
             let sent = bf_db::community::notifications::deliver(
                 pool,
                 &state.config.base_url,
-                sender.0,
                 &reachable,
-                "bulk",
-                &json!({ "message": subject, "url": "/notifications" }),
-                &subject,
-                &body,
-                0,
+                &bf_db::community::notifications::Notice {
+                    from_user: sender.0,
+                    kind: "bulk",
+                    data: &json!({ "message": subject, "url": "/notifications" }),
+                    email_subject: &subject,
+                    email_body: &body,
+                    email_delay_minutes: 0,
+                },
             )
             .await;
             if let Err(e) = sent {

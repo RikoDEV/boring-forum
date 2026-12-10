@@ -15,8 +15,8 @@ use bf_db::forum::{links, posts};
 use serde::Deserialize;
 
 use super::{
-    Activity, after_post, after_system_post, check_activity_limits, check_anonymous_post, check_content_rules,
-    check_image_limit, check_new_member_links, daily_limit, screen, validate_body,
+    Activity, PostRef, Posting, after_post, after_system_post, check_activity_limits, check_anonymous_post,
+    check_content_rules, check_image_limit, check_new_member_links, daily_limit, screen, validate_body,
 };
 
 #[derive(Deserialize)]
@@ -60,12 +60,18 @@ pub(super) async fn reply(
         &tree,
         user,
         &v.actor,
-        t.node_id,
-        &[&f.body],
-        None,
-        posts::approved_post_count(state.db()?, user.id.get(), state.settings().int("approve_first_posts"))
+        &Posting {
+            node_id: t.node_id,
+            texts: &[&f.body],
+            edit_of: None,
+            approved_posts: posts::approved_post_count(
+                state.db()?,
+                user.id.get(),
+                state.settings().int("approve_first_posts"),
+            )
             .await
             .db()?,
+        },
     )
     .map_err(AppError::Validation)?;
     super::rules::check_duplicate_post(&state, user, &checked.texts[0]).await?;
@@ -99,8 +105,9 @@ pub(super) async fn reply(
             crate::community::notifications::tell_reviewers(&state, t.node_id, user.id.get()).await;
             return Ok(awaiting_approval(&state, &v));
         }
-        after_system_post(&state, anon, bf_core::i18n::en("Anonymous"), &t.title, &t.slug, id, t.node_id, number).await;
-        check_anonymous_post(&state, user, anon, id, t.node_id, number, &t.title, &filtered).await;
+        let post = PostRef { topic_id: id, node_id: t.node_id, number, title: &t.title, slug: &t.slug };
+        after_system_post(&state, anon, bf_core::i18n::en("Anonymous"), post).await;
+        check_anonymous_post(&state, user, anon, post, &filtered).await;
         return Ok(Redirect::to(&format!("{}#post-{number}", topic_path(id, &t.slug))).into_response());
     }
     let number = posts::create_reply(pool, id, t.node_id, &post).await.db()?;
@@ -114,7 +121,14 @@ pub(super) async fn reply(
         crate::community::notifications::tell_reviewers(&state, t.node_id, user.id.get()).await;
         return Ok(awaiting_approval(&state, &v));
     }
-    after_post(&state, user, id, t.node_id, &t.title, &t.slug, number, &filtered, &cooked.mentions).await;
+    after_post(
+        &state,
+        user,
+        PostRef { topic_id: id, node_id: t.node_id, number, title: &t.title, slug: &t.slug },
+        &filtered,
+        &cooked.mentions,
+    )
+    .await;
     let per_page = state.settings().int("posts_per_page") as i32;
     let page_n = (number - 1) / per_page + 1;
     let base = topic_path(id, &t.slug);

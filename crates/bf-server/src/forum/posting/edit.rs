@@ -24,8 +24,8 @@ use serde::Deserialize;
 use serde_json::json;
 
 use super::{
-    Activity, BodyForm, check_activity_limits, check_content_rules, check_image_limit, check_new_member_links, screen,
-    validate_body,
+    Activity, BodyForm, Posting, check_activity_limits, check_content_rules, check_image_limit, check_new_member_links,
+    screen, validate_body,
 };
 
 /// Loads a post the viewer may edit or delete: its author (topic not locked) or a moderator.
@@ -118,8 +118,14 @@ pub(crate) async fn edit(
     // An edit is held to the same rules as a new post: blocked words, plugin filters and limits.
     let tree = state.forum.get(state.db()?).await?;
     crate::forum::uploads::check_attach(tree.perms(&v.actor, t.node_id), &f.body, &[&p.raw])?;
-    let screened =
-        screen(&state, &tree, user, &v.actor, t.node_id, &[&f.body], Some(&p.raw), 0).map_err(AppError::Validation)?;
+    let screened = screen(
+        &state,
+        &tree,
+        user,
+        &v.actor,
+        &Posting { node_id: t.node_id, texts: &[&f.body], edit_of: Some(&p.raw), approved_posts: 0 },
+    )
+    .map_err(AppError::Validation)?;
     let filtered = crate::platform::plugins::before_post(&state, user.id.get(), &screened.texts[0]).await?;
     // Replace rules and plugin filters can lengthen the text: the limit applies to what is stored.
     validate_body(&state, &filtered).map_err(AppError::Validation)?;

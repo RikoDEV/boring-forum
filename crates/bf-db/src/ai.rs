@@ -7,17 +7,19 @@ use sqlx::{FromRow, PgPool};
 
 // ---- Usage ----
 
-#[allow(clippy::too_many_arguments)]
-pub async fn log_usage(
-    pool: &PgPool,
-    feature: &str,
-    model: &str,
-    user: Option<i64>,
-    prompt: i32,
-    completion: i32,
-    ok: bool,
-    error: Option<&str>,
-) -> Result<(), Error> {
+/// One finished model call, for the usage log.
+pub struct Usage<'a> {
+    pub feature: &'a str,
+    pub model: &'a str,
+    pub user: Option<i64>,
+    pub prompt: i32,
+    pub completion: i32,
+    pub ok: bool,
+    pub error: Option<&'a str>,
+}
+
+pub async fn log_usage(pool: &PgPool, usage: &Usage<'_>) -> Result<(), Error> {
+    let Usage { feature, model, user, prompt, completion, ok, error } = *usage;
     sqlx::query(
         "INSERT INTO ai_usage (feature, model, user_id, prompt_tokens, completion_tokens, ok, error)
          VALUES ($1, $2, $3, $4, $5, $6, $7)",
@@ -364,17 +366,20 @@ pub struct StoredVector {
     pub vec: Vec<u8>,
 }
 
-#[allow(clippy::too_many_arguments)]
-pub async fn upsert_embedding(
-    pool: &PgPool,
-    item: i64,
-    node: i64,
-    model: &str,
-    vec: &[u8],
-    dims: i32,
-    hash: &str,
-    read_at: DateTime<Utc>,
-) -> Result<(), Error> {
+/// A topic's embedding as stored: the model, the vector's bytes and size, the hash of the text it
+/// was made from, and when the text was read.
+pub struct Embedding<'a> {
+    pub item: i64,
+    pub node: i64,
+    pub model: &'a str,
+    pub vec: &'a [u8],
+    pub dims: i32,
+    pub hash: &'a str,
+    pub read_at: DateTime<Utc>,
+}
+
+pub async fn upsert_embedding(pool: &PgPool, e: &Embedding<'_>) -> Result<(), Error> {
+    let Embedding { item, node, model, vec, dims, hash, read_at } = *e;
     sqlx::query(
         "INSERT INTO ai_embeddings (item_id, node_id, model, dims, vec, text_hash, updated_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7)

@@ -49,17 +49,17 @@ pub async fn of(pool: &PgPool, kind: &str, target: i64) -> Result<Vec<Translatio
     .await
 }
 
-#[allow(clippy::too_many_arguments)]
-pub async fn save(
-    pool: &PgPool,
-    kind: &str,
-    target: i64,
-    locale: &str,
-    title: &str,
-    raw: &str,
-    cooked: &str,
-    by: i64,
-) -> Result<(), Error> {
+/// A version of a title and text in one language, and who wrote it.
+pub struct Version<'a> {
+    pub locale: &'a str,
+    pub title: &'a str,
+    pub raw: &'a str,
+    pub cooked: &'a str,
+    pub by: i64,
+}
+
+pub async fn save(pool: &PgPool, kind: &str, target: i64, version: &Version<'_>) -> Result<(), Error> {
+    let Version { locale, title, raw, cooked, by } = *version;
     sqlx::query(
         "INSERT INTO content_translations (kind, target_id, locale, title, raw, cooked, translator_id)
          VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -91,17 +91,8 @@ pub async fn delete(pool: &PgPool, kind: &str, target: i64, locale: &str) -> Res
 /// A translation made by the model from `source`. A person's own version is never replaced by
 /// it, and nothing is stored when the post's text is no longer `source`: it was edited while the
 /// model worked. (Later edits drop the translation; a trigger on `posts` does that.)
-#[allow(clippy::too_many_arguments)]
-pub async fn save_machine(
-    pool: &PgPool,
-    target: i64,
-    locale: &str,
-    title: &str,
-    raw: &str,
-    cooked: &str,
-    by: i64,
-    source: &str,
-) -> Result<(), Error> {
+pub async fn save_machine(pool: &PgPool, target: i64, version: &Version<'_>, source: &str) -> Result<(), Error> {
+    let Version { locale, title, raw, cooked, by } = *version;
     sqlx::query(
         "INSERT INTO content_translations (kind, target_id, locale, title, raw, cooked, translator_id, machine)
          SELECT 'post', p.id, $2, $3, $4, $5, $6, true FROM posts p WHERE p.id = $1 AND p.raw = $7 FOR SHARE

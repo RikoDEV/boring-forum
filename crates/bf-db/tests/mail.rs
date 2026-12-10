@@ -125,9 +125,21 @@ async fn notification_mail_has_a_translated_footer_and_account_notices_have_none
     let optional = bf_core::notifications::KINDS.iter().find(|k| !k.mandatory && k.email).expect("a kind").key;
     for kind in [optional, mandatory] {
         let data = serde_json::json!({ "url": format!("/t/t/{topic}"), "topic_id": topic });
-        notifications::deliver(&db.pool, "https://f.test", from.get(), &[to.get()], kind, &data, kind, "Body", 0)
-            .await
-            .unwrap();
+        notifications::deliver(
+            &db.pool,
+            "https://f.test",
+            &[to.get()],
+            &notifications::Notice {
+                from_user: from.get(),
+                kind,
+                data: &data,
+                email_subject: kind,
+                email_body: "Body",
+                email_delay_minutes: 0,
+            },
+        )
+        .await
+        .unwrap();
     }
     let sent = |subject: &'static str| {
         let pool = db.pool.clone();

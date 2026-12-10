@@ -144,9 +144,21 @@ async fn delayed_mail_saying_a_post_was_hidden_still_goes_out() {
     .await
     .unwrap();
     let data = json!({ "title": "t", "url": format!("/t/t/{item}#post-2") });
-    notifications::deliver(&db.pool, "https://f.test", 0, &[ann], "post_hidden", &data, "hidden", "Body", 30)
-        .await
-        .unwrap();
+    notifications::deliver(
+        &db.pool,
+        "https://f.test",
+        &[ann],
+        &notifications::Notice {
+            from_user: 0,
+            kind: "post_hidden",
+            data: &data,
+            email_subject: "hidden",
+            email_body: "Body",
+            email_delay_minutes: 30,
+        },
+    )
+    .await
+    .unwrap();
     mail::skip_mail_to_bad_addresses(&db.pool).await.unwrap();
     let waiting: i64 =
         sqlx::query_scalar("SELECT count(*) FROM mail_outbox WHERE sent_at IS NULL").fetch_one(&db.pool).await.unwrap();

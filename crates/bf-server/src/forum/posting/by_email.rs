@@ -10,8 +10,8 @@ use bf_db::forum::{links, posts, topics};
 
 use super::new_topic::{apply_tags, check_tags, may_create_tags};
 use super::{
-    Activity, after_post, check_activity_limits, check_content_rules, check_image_limit, check_new_member_links,
-    daily_limit, screen, validate_body, validate_title,
+    Activity, PostRef, Posting, after_post, check_activity_limits, check_content_rules, check_image_limit,
+    check_new_member_links, daily_limit, screen, validate_body, validate_title,
 };
 
 /// A new topic that arrived by email, under the same rules as the site's form.
@@ -53,12 +53,18 @@ pub(crate) async fn topic_by_email(
         &tree,
         &user,
         &actor,
-        node,
-        &[title, body],
-        None,
-        posts::approved_post_count(state.db()?, user.id.get(), state.settings().int("approve_first_posts"))
+        &Posting {
+            node_id: node,
+            texts: &[title, body],
+            edit_of: None,
+            approved_posts: posts::approved_post_count(
+                state.db()?,
+                user.id.get(),
+                state.settings().int("approve_first_posts"),
+            )
             .await
             .db()?,
+        },
     )
     .map_err(AppError::Validation)?;
     let filtered = crate::platform::plugins::before_post(state, user.id.get(), &checked.texts[1]).await?;
@@ -99,7 +105,14 @@ pub(crate) async fn topic_by_email(
     if checked.pending {
         crate::community::notifications::tell_reviewers(state, node, user.id.get()).await;
     } else {
-        after_post(state, &user, id, node, &title, &slug, 1, &filtered, &cooked.mentions).await;
+        after_post(
+            state,
+            &user,
+            PostRef { topic_id: id, node_id: node, number: 1, title: &title, slug: &slug },
+            &filtered,
+            &cooked.mentions,
+        )
+        .await;
     }
     Ok(())
 }
@@ -144,12 +157,18 @@ pub(crate) async fn reply_by_email(state: &AppState, user_id: i64, id: i64, body
         &tree,
         &user,
         &actor,
-        t.node_id,
-        &[body],
-        None,
-        posts::approved_post_count(state.db()?, user.id.get(), state.settings().int("approve_first_posts"))
+        &Posting {
+            node_id: t.node_id,
+            texts: &[body],
+            edit_of: None,
+            approved_posts: posts::approved_post_count(
+                state.db()?,
+                user.id.get(),
+                state.settings().int("approve_first_posts"),
+            )
             .await
             .db()?,
+        },
     )
     .map_err(AppError::Validation)?;
     let filtered = crate::platform::plugins::before_post(state, user.id.get(), &checked.texts[0]).await?;
@@ -176,7 +195,14 @@ pub(crate) async fn reply_by_email(state: &AppState, user_id: i64, id: i64, body
     if checked.pending {
         crate::community::notifications::tell_reviewers(state, t.node_id, user.id.get()).await;
     } else {
-        after_post(state, &user, id, t.node_id, &t.title, &t.slug, number, &filtered, &cooked.mentions).await;
+        after_post(
+            state,
+            &user,
+            PostRef { topic_id: id, node_id: t.node_id, number, title: &t.title, slug: &t.slug },
+            &filtered,
+            &cooked.mentions,
+        )
+        .await;
     }
     Ok(())
 }

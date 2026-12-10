@@ -344,8 +344,19 @@ async fn side_panels(
                 groups: v.actor.groups.iter().map(|g| g.0).collect(),
                 trust_level: u.trust_level,
             });
-            crate::community::polls::poll_html(state, id, voter.as_ref(), csrf, t.locked, moderator, manage, v.t())
-                .await?
+            crate::community::polls::poll_html(
+                state,
+                id,
+                &crate::community::polls::PollViewer {
+                    viewer: voter.as_ref(),
+                    csrf,
+                    locked: t.locked,
+                    moderator,
+                    can_manage: manage,
+                },
+                v.t(),
+            )
+            .await?
         }
         None => String::new(),
     };
@@ -486,7 +497,6 @@ pub(super) async fn prepare_rows(
 
 /// The posts as the topic page shows them to this viewer, translated into their language when
 /// someone wrote a translation (which may change `shown_title` too).
-#[allow(clippy::too_many_arguments)]
 pub(super) async fn post_views(
     state: &AppState,
     v: &Viewer,

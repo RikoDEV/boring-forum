@@ -187,17 +187,14 @@ async fn apply_action(
                 };
                 let number = bf_db::forum::posts::create_reply(pool, id, node, &post).await.db()?;
                 // Watchers, open pages, webhooks and the fediverse hear it like any reply.
-                crate::forum::posting::after_system_post(
-                    &state,
-                    user.id.get(),
-                    &user.username,
-                    &t.title,
-                    &t.slug,
-                    id,
-                    node,
+                let post = crate::forum::posting::PostRef {
+                    topic_id: id,
+                    node_id: node,
                     number,
-                )
-                .await;
+                    title: &t.title,
+                    slug: &t.slug,
+                };
+                crate::forum::posting::after_system_post(&state, user.id.get(), &user.username, post).await;
             }
             _ => {}
         }

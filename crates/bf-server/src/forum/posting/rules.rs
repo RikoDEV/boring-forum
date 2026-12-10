@@ -261,17 +261,22 @@ pub(super) struct Screened {
 /// that needs approval, or a first link in a forum that holds posts with links. The "first N
 /// posts" and "hold everything" rules were met when the post was approved. `approved_posts` is
 /// the author's public post count, for the "first N posts" rule.
-#[allow(clippy::too_many_arguments)]
+/// What is being posted, for [`screen`]: where, the texts, and what they replace.
+pub(super) struct Posting<'a> {
+    pub node_id: i64,
+    pub texts: &'a [&'a str],
+    pub edit_of: Option<&'a str>,
+    pub approved_posts: i64,
+}
+
 pub(super) fn screen(
     state: &AppState,
     tree: &Tree,
     user: &users::User,
     actor: &Actor,
-    node_id: i64,
-    texts: &[&str],
-    edit_of: Option<&str>,
-    approved_posts: i64,
+    posting: &Posting<'_>,
 ) -> Result<Screened, String> {
+    let Posting { node_id, texts, edit_of, approved_posts } = *posting;
     crate::moderation::gate::account_ready(state, user)?;
     if tree.perms(actor, node_id).has(Perms::MODERATE) {
         return Ok(Screened { texts: texts.iter().map(|t| (*t).to_owned()).collect(), pending: false, tags: vec![] });
@@ -382,7 +387,13 @@ pub(crate) async fn screen_federated_edit(
         return Err("too long".into());
     }
     check_activity_limits(state, &user, Activity::Edit).await.map_err(|_| "activity limit")?;
-    let screened = screen(state, &tree, &user, &actor, node_id, &[raw], Some(old), 0)?;
+    let screened = screen(
+        state,
+        &tree,
+        &user,
+        &actor,
+        &Posting { node_id, texts: &[raw], edit_of: Some(old), approved_posts: 0 },
+    )?;
     let text = screened.texts.into_iter().next().unwrap_or_default();
     Ok(Federated { user, text, pending: screened.pending })
 }
@@ -425,7 +436,13 @@ pub(crate) async fn screen_federated(
         bf_db::forum::posts::approved_post_count(pool, user.id.get(), state.settings().int("approve_first_posts"))
             .await
             .map_err(|e| e.to_string())?;
-    let screened = screen(state, &tree, &user, &actor, node_id, &[raw], None, approved)?;
+    let screened = screen(
+        state,
+        &tree,
+        &user,
+        &actor,
+        &Posting { node_id, texts: &[raw], edit_of: None, approved_posts: approved },
+    )?;
     let text = screened.texts.into_iter().next().unwrap_or_default();
     check_duplicate_post(state, &user, &text).await.map_err(|_| "duplicate")?;
     Ok(Federated { user, text, pending: screened.pending })

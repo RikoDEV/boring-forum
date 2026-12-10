@@ -315,7 +315,14 @@ async fn save(
     }
     let new_title: String =
         if title.is_empty() { String::new() } else { checked_title.text.chars().take(200).collect() };
-    db::save(state.db()?, &kind, id, &f.locale, &new_title, &raw, &cooked, user.id.get()).await.db()?;
+    db::save(
+        state.db()?,
+        &kind,
+        id,
+        &db::Version { locale: &f.locale, title: &new_title, raw: &raw, cooked: &cooked, by: user.id.get() },
+    )
+    .await
+    .db()?;
     load(&state).await;
     state.microcache.clear();
     Ok(Redirect::to(&back).into_response())

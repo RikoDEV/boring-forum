@@ -100,7 +100,14 @@ async fn the_orphan_sweep_keeps_branding_badge_and_translation_pictures() {
         .await
         .unwrap();
     let raw = format!("![x](/uploads/{translated})");
-    translations::save(&db.pool, "node", node, "pl", "", &raw, "", user).await.unwrap();
+    translations::save(
+        &db.pool,
+        "node",
+        node,
+        &translations::Version { locale: "pl", title: "", raw: &raw, cooked: "", by: user },
+    )
+    .await
+    .unwrap();
     assert_eq!(maintenance::remove_orphan_uploads(&db.pool).await.unwrap(), vec![unused]);
     db.drop_db().await;
 }
@@ -200,12 +207,26 @@ async fn a_machine_translation_goes_with_the_text_it_was_made_from() {
     let author = member(&db.pool, "author").await;
     let node = forum(&db.pool, "general").await;
     let (_, post) = topic(&db.pool, node, author, "Private", false).await;
-    translations::save_machine(&db.pool, post, "pl", "", "tekst", "<p>tekst</p>", author, "text").await.unwrap();
+    translations::save_machine(
+        &db.pool,
+        post,
+        &translations::Version { locale: "pl", title: "", raw: "tekst", cooked: "<p>tekst</p>", by: author },
+        "text",
+    )
+    .await
+    .unwrap();
     assert!(translations::one(&db.pool, post, "pl").await.unwrap().is_some());
     posts::replace_post_text(&db.pool, post, "edited", "<p>edited</p>", 1).await.unwrap();
     assert!(translations::one(&db.pool, post, "pl").await.unwrap().is_none());
     // One that was being made while the text changed is not stored.
-    translations::save_machine(&db.pool, post, "pl", "", "tekst", "<p>tekst</p>", author, "text").await.unwrap();
+    translations::save_machine(
+        &db.pool,
+        post,
+        &translations::Version { locale: "pl", title: "", raw: "tekst", cooked: "<p>tekst</p>", by: author },
+        "text",
+    )
+    .await
+    .unwrap();
     assert!(translations::one(&db.pool, post, "pl").await.unwrap().is_none());
     db.drop_db().await;
 }

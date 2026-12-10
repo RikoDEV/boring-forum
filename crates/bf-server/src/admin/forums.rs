@@ -67,13 +67,15 @@ async fn create_node(
     let link = n.url.as_deref().map(str::trim).filter(|u| !u.is_empty());
     let id = nodes::create_node_with_link(
         pool,
-        n.parent_id,
-        &n.kind,
-        n.title.trim(),
-        &slugify(&n.title),
-        &desc,
-        link,
-        &grants,
+        &nodes::NewNode {
+            parent_id: n.parent_id,
+            kind: &n.kind,
+            title: n.title.trim(),
+            slug: &slugify(&n.title),
+            description_html: &desc,
+            redirect_url: link,
+            grants: &grants,
+        },
     )
     .await
     .db()?;

@@ -227,7 +227,21 @@ async fn record(
     let Some(pool) = &state.pool else { return };
     let saved = match reserved {
         Some(id) => bf_db::ai::finish_usage(pool, id, usage.0, usage.1, error).await,
-        None => bf_db::ai::log_usage(pool, c.feature, model, c.user, usage.0, usage.1, error.is_none(), error).await,
+        None => {
+            bf_db::ai::log_usage(
+                pool,
+                &bf_db::ai::Usage {
+                    feature: c.feature,
+                    model,
+                    user: c.user,
+                    prompt: usage.0,
+                    completion: usage.1,
+                    ok: error.is_none(),
+                    error,
+                },
+            )
+            .await
+        }
     };
     if let Err(e) = saved {
         tracing::warn!(error = %e, "AI usage could not be logged");

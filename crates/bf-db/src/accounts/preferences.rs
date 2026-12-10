@@ -55,17 +55,18 @@ pub const EMAIL: i16 = bf_core::notifications::EMAIL;
 
 pub const PUSH: i16 = bf_core::notifications::PUSH;
 
-#[allow(clippy::too_many_arguments)]
-pub async fn save_interface(
-    pool: &PgPool,
-    user_id: UserId,
-    locale: &str,
-    text_size: i16,
-    density: &str,
-    date_format: Option<&str>,
-    skin_tone: Option<i16>,
-    profile_visibility: Option<&str>,
-) -> Result<(), Error> {
+/// The interface settings of a member. A date format, skin tone or visibility left `None` stays as it is.
+pub struct Interface<'a> {
+    pub locale: &'a str,
+    pub text_size: i16,
+    pub density: &'a str,
+    pub date_format: Option<&'a str>,
+    pub skin_tone: Option<i16>,
+    pub profile_visibility: Option<&'a str>,
+}
+
+pub async fn save_interface(pool: &PgPool, user_id: UserId, interface: &Interface<'_>) -> Result<(), Error> {
+    let Interface { locale, text_size, density, date_format, skin_tone, profile_visibility } = *interface;
     sqlx::query(
         "UPDATE users SET locale = $2, text_size = $3, density = $4, date_format = coalesce($5, date_format),
            skin_tone = coalesce($6, skin_tone), profile_visibility = coalesce($7, profile_visibility) WHERE id = $1",

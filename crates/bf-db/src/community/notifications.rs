@@ -259,69 +259,38 @@ pub async fn set_notification_pref(pool: &PgPool, user_id: i64, kind: &str, chan
 /// push subscription).
 type Recipient = (i64, String, i16, Option<DateTime<Utc>>, Option<String>, bool);
 
+/// One notification to deliver: who sent it, its kind and data, and the email that goes with it.
+pub struct Notice<'a> {
+    pub from_user: i64,
+    pub kind: &'a str,
+    pub data: &'a serde_json::Value,
+    pub email_subject: &'a str,
+    pub email_body: &'a str,
+    pub email_delay_minutes: i32,
+}
+
 /// Delivers one notification kind to many users, honouring each user's channels: in-app rows
 /// (or, for push without in-app, rows that are never listed) and/or queued emails, in one
 /// transaction. Returns the in-app recipients who got a new row (not those whose unread one grew).
 /// Mail for a member in quiet hours or "do not disturb" is held until that ends.
-#[allow(clippy::too_many_arguments)]
-pub async fn deliver(
-    pool: &PgPool,
-    base_url: &str,
-    from_user: i64,
-    user_ids: &[i64],
-    kind: &str,
-    data: &serde_json::Value,
-    email_subject: &str,
-    email_body: &str,
-    email_delay_minutes: i32,
-) -> Result<Vec<i64>, Error> {
-    deliver_on(
-        pool,
-        APP | EMAIL | PUSH,
-        base_url,
-        from_user,
-        user_ids,
-        kind,
-        data,
-        email_subject,
-        email_body,
-        email_delay_minutes,
-    )
-    .await
+pub async fn deliver(pool: &PgPool, base_url: &str, user_ids: &[i64], notice: &Notice<'_>) -> Result<Vec<i64>, Error> {
+    deliver_on(pool, APP | EMAIL | PUSH, base_url, user_ids, notice).await
 }
 
 /// The email of [`deliver`] alone, for a kind whose rows are written elsewhere (likes).
-#[allow(clippy::too_many_arguments)]
-pub async fn deliver_mail(
-    pool: &PgPool,
-    base_url: &str,
-    from_user: i64,
-    user_ids: &[i64],
-    kind: &str,
-    data: &serde_json::Value,
-    email_subject: &str,
-    email_body: &str,
-    email_delay_minutes: i32,
-) -> Result<(), Error> {
-    deliver_on(pool, EMAIL, base_url, from_user, user_ids, kind, data, email_subject, email_body, email_delay_minutes)
-        .await
-        .map(|_| ())
+pub async fn deliver_mail(pool: &PgPool, base_url: &str, user_ids: &[i64], notice: &Notice<'_>) -> Result<(), Error> {
+    deliver_on(pool, EMAIL, base_url, user_ids, notice).await.map(|_| ())
 }
 
 /// [`deliver`] over the channels in `only`, as far as each member has them on.
-#[allow(clippy::too_many_arguments)]
 async fn deliver_on(
     pool: &PgPool,
     only: i16,
     base_url: &str,
-    from_user: i64,
     user_ids: &[i64],
-    kind: &str,
-    data: &serde_json::Value,
-    email_subject: &str,
-    email_body: &str,
-    email_delay_minutes: i32,
+    notice: &Notice<'_>,
 ) -> Result<Vec<i64>, Error> {
+    let Notice { from_user, kind, data, email_subject, email_body, email_delay_minutes } = *notice;
     if user_ids.is_empty() {
         return Ok(vec![]);
     }
