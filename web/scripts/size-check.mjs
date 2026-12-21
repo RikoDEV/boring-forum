@@ -27,6 +27,8 @@
 //   2026-11-28: admin CSS 12.6 (12.54), for the banner ad preview.
 //   2026-11-28: guest JS first 17.6 (17.51), for catching up on messages missed while the live
 //   connection was down.
+//   2026-12-20: guest JS first 17.7 (17.64), for the loader that keeps password managers out of
+//   dialogs (the marking itself is a lazy chunk).
 //   Every page loads critical.css + app.css (build.rs bundles all page CSS into app.css), so a
 //   "per-page" CSS budget is that pair plus the cap on any one page file; per-page JS is the
 //   guest / member / editor lines above.
@@ -83,7 +85,7 @@ function worstCase(entry) {
 // ---- Budgets ----------------------------------------------------------------------------
 const BUDGET = {
   guestWorst: 22,
-  guestInitial: 17.6,
+  guestInitial: 17.7,
   memberWorst: 17.2,
   memberInitial: 14.2,
   editor: 140,

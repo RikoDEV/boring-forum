@@ -121,6 +121,8 @@ export function dialog({
 // islands and the editor bundle include this module.
 if (!window.bfDialogs) {
   window.bfDialogs = true;
+  // Loaded on the side: it is not needed to draw the page.
+  import("./no-autofill.js").then((m) => m.noAutofillInDialogs());
   document.addEventListener("click", (e) => {
     const opener = e.target.closest?.("[data-dialog]");
     const d = opener && document.getElementById(opener.dataset.dialog);
