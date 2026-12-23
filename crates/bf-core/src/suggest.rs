@@ -65,7 +65,6 @@ pub const IDS: &[&str] = &[
     "base-url-http",
     "admin-2fa",
     "backups-off",
-    "email-verification",
     "indexnow",
     "site-description",
 ];
@@ -159,19 +158,6 @@ pub fn evaluate(s: &Settings, f: &Facts, t: &T) -> Vec<Suggestion> {
             detail: t.msg("The site has members and content but is not backed up automatically."),
             change: turn_on("backup_enabled"),
             link: Some(setting_link("backup_enabled")),
-        });
-    }
-
-    if !s.bool("require_email_verification") && s.bool("allow_registration") && f.mail_transport {
-        out.push(Suggestion {
-            id: "email-verification",
-            severity: Severity::Info,
-            title: t.msg("Ask new members to verify their email"),
-            detail: t.msg(
-                "Mail is delivered and registration is open, but members can post without confirming their address. Verification keeps out throwaway and mistyped addresses.",
-            ),
-            change: turn_on("require_email_verification"),
-            link: Some(setting_link("require_email_verification")),
         });
     }
 
@@ -278,10 +264,10 @@ mod tests {
         let mut s = settings();
         let f = Facts { members: 50, topics: 10, mail_transport: true, ..quiet() };
         let first = ids(&s, &f);
-        for id in ["backups-off", "email-verification", "indexnow"] {
+        for id in ["backups-off", "indexnow"] {
             assert!(first.contains(&id), "{id}");
         }
-        for key in ["backup_enabled", "require_email_verification", "indexnow_enabled"] {
+        for key in ["backup_enabled", "indexnow_enabled"] {
             s.set(key, json!(true)).unwrap();
         }
         assert!(ids(&s, &f).is_empty());

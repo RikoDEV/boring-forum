@@ -35,8 +35,9 @@ it; untick the switch to give a forum its own. A category the group cannot view 
 everything inside it from them.
 
 Administrators can do everything everywhere. A **scoped moderator** moderates one forum only:
-add them on the forum's People tab. Silenced members and accounts waiting for approval can read
-but not post.
+add them on the forum's People tab. Silenced members can read but not post. An account waiting
+for approval cannot post either, and reads no more than a guest: no chat, no members-only profiles
+or pages.
 
 **Admin, Maintenance, Permission check** answers "why can or can't this member…?": it lists each
 group's grant and what changed the result.
@@ -110,6 +111,10 @@ whether posts count toward members' totals.
   the other Google hosts it uses are allowed automatically. Other networks that load from
   more hosts need them under *Custom code → Allowed hosts*. A scripted ad cannot have a
   counted link, and safe mode leaves ads out.
+
+**Logo.** Until you upload your own (**Admin, Settings**, under branding), a forum still named
+"Boring Forum" shows the built-in logo in the header and footer and uses its mark as the tab icon.
+A renamed forum shows its name as text.
 
 **System**
 - **Settings**: what belongs to no page of its own, grouped (branding, general, sign-up and

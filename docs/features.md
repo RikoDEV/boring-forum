@@ -49,7 +49,10 @@ a picture not posted yet) stays open.
   can read but not download see the post and its pictures, and get a 404 for the files. Migration
   `0246` gave the right to everyone who could already read a forum, and the default grants
   (new forums, clubs, imports) include it.
-- A file in a private message: its participants. In chat: those who can see the channel.
+- A file in a private message: its participants. In chat: those who can see the channel, until the
+  message is deleted.
+- Writing the address of a file you cannot open into a post or a message is refused, so a copied
+  link gives nobody a way in.
 - The uploader and administrators can always open it. A file that is also in a public post is
   public. Anyone else gets a 404, the same answer as for a file that does not exist.
 - `uploads_members_only` turns guests away from every file used in content, public posts included.

@@ -1503,10 +1503,6 @@ msg-n_administrator_accounts_have_neither_an_authenticator = Liczba kont adminis
 msg-turn_on_automatic_backups = Włącz automatyczne kopie zapasowe
 # The site has members and content but is not backed up automatically.
 msg-the_site_has_members_and_content_but_is_not_backed_up = Serwis ma członków i treści, ale nie jest automatycznie archiwizowany.
-# Ask new members to verify their email
-msg-ask_new_members_to_verify_their_email = Wymagaj od nowych członków potwierdzenia e-maila
-# Mail is delivered and registration is open, but members can post without confirming their address. Verification keeps out throwaway and mistyped addresses.
-msg-mail_is_delivered_and_registration_is_open_but_members = Poczta jest dostarczana, a rejestracja otwarta, ale członkowie mogą pisać bez potwierdzenia adresu. Weryfikacja odsiewa adresy jednorazowe i z literówkami.
 # Tell search engines about new topics at once
 msg-tell_search_engines_about_new_topics_at_once = Informuj wyszukiwarki o nowych tematach od razu
 # IndexNow pings Bing and others when a public topic appears, so it is found within minutes. It sends the addresses of new public topics to api.indexnow.org.

@@ -48,7 +48,8 @@ and add `-f deploy/compose.yml` to each command.
 The server listens on `127.0.0.1:8080` only, so nothing is reachable from outside until you put
 a reverse proxy in front of it (below). Open the address, register, and **the first account on an
 empty database becomes the administrator**. The admin panel is at `/admin` and is shown to
-administrators only.
+administrators only. Everyone after that confirms their address through a mailed link, so set up
+[email](#email) before you invite people.
 
 Keep `BF_SECRET_KEY` somewhere other than this machine. It encrypts two-factor secrets and webhook
 secrets, and a restored backup is unreadable in those places without it

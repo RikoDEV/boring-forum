@@ -56,7 +56,7 @@ environment as the server would and reports errors and doubtful settings without
 | `BF_DELETE_GRACE_DAYS` | 14 | Days between a deletion request and the account being anonymized |
 | `BF_SECRET_KEY`, `BF_SECRET_KEY_OLD` | unset | Encryption at rest for TOTP and webhook secrets, and retired keys during a rotation. Keep a copy of the current key apart from the database backups (see Backups) |
 | `BF_UPLOAD_DIR` | `data/uploads` | Where uploaded files are stored on disk |
-| `BF_SMTP_URL` | unset | Outgoing mail, e.g. `smtps://user:pass@smtp.example:465` |
+| `BF_SMTP_URL` | unset | Outgoing mail, e.g. `smtps://user:pass@smtp.example:465`. Without it nobody can sign up past the first account |
 | `BF_MAIL_FROM` | none | Sender mailbox, e.g. `Forum <noreply@example.com>`; required with `BF_SMTP_URL` |
 | `BF_MAIL_DIR` | unset | Development: write each mail to a file here instead of sending it |
 | `BF_REPLY_DOMAIN`, `BF_INBOUND_TOKEN`, `BF_BOUNCE_TOKEN` | unset | Reply by email, inbound mail webhook and bounce webhook |

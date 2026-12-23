@@ -1669,10 +1669,6 @@ msg-n_administrator_accounts_have_neither_an_authenticator = عدد حسابات
 msg-turn_on_automatic_backups = فعّل النسخ الاحتياطي التلقائي
 # The site has members and content but is not backed up automatically.
 msg-the_site_has_members_and_content_but_is_not_backed_up = للموقع أعضاء ومحتوى لكنه لا يُنسخ احتياطيًا تلقائيًا.
-# Ask new members to verify their email
-msg-ask_new_members_to_verify_their_email = اطلب من الأعضاء الجدد تأكيد بريدهم
-# Mail is delivered and registration is open, but members can post without confirming their address. Verification keeps out throwaway and mistyped addresses.
-msg-mail_is_delivered_and_registration_is_open_but_members = البريد يُسلَّم والتسجيل مفتوح، لكن الأعضاء يستطيعون النشر دون تأكيد عنوانهم. يستبعد التحقق العناوين المؤقتة والمكتوبة بأخطاء.
 # Tell search engines about new topics at once
 msg-tell_search_engines_about_new_topics_at_once = أبلغ محركات البحث بالمواضيع الجديدة فورًا
 # IndexNow pings Bing and others when a public topic appears, so it is found within minutes. It sends the addresses of new public topics to api.indexnow.org.

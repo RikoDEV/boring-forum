@@ -78,6 +78,13 @@ times and then left there with the error.
   forum cannot do that for you.
 - To see mail without sending it while developing, set `BF_MAIL_DIR` and each message is written
   to a file there.
+- "Sign-up needs outgoing email": neither `BF_SMTP_URL` nor `BF_MAIL_DIR` is set. An account past
+  the first is made only through a link mailed to its address.
+
+## Browser notifications stopped
+
+A device's notifications belong to the sign-in that turned them on: signing out, changing the
+password or ending the session stops them. Signing in again on that device brings them back.
 
 ## Backups
 

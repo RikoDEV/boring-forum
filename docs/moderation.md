@@ -22,7 +22,7 @@ do not work on the same one, then resolve it.
   (**Admin, Forums, Posting**). Watched words and the spam rules can hold a post too. Approve it,
   or reject it.
 - **Accounts waiting for approval.** With `require_account_approval` on, new accounts wait here and
-  can read but not post.
+  read only what guests can, and cannot post.
 - **Reported messages** (`/review/messages`). Private messages a member reported. A moderator reads one
   only through its report.
 - **Deleted content** (`/review/deleted`): the log of what was removed, by whom, and a way back.
