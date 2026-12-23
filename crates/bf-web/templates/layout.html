@@ -166,7 +166,7 @@
 <footer class="site-footer">
   <div class="wrap bf-footer">
     <div class="bf-footer-brand">
-      <strong>{{ layout.site_name }}</strong>
+      {% if layout.brand.logo.is_empty() %}<strong>{{ layout.site_name }}</strong>{% else %}<a class="brand has-logo" href="/"><img class="bf-logo" height="32" width="208" src="{{ layout.brand.logo }}" alt="{{ layout.site_name }}" loading="lazy">{% if !layout.brand.logo_dark.is_empty() %}<img class="bf-logo bf-logo-dark" height="32" width="208" src="{{ layout.brand.logo_dark }}" alt="{{ layout.site_name }}" loading="lazy">{% endif %}</a>{% endif %}
       {% if !layout.site_description.is_empty() %}<p>{{ layout.site_description }}</p>{% endif %}
     </div>
     <nav class="bf-footer-col" aria-label="{{ layout.t.t("footer.browse") }}">

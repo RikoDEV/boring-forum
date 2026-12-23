@@ -1,6 +1,6 @@
 //! The page shell: legal-document flags, branding and the `Layout` every page carries.
 
-use crate::assets::{BRANDS, CSS, EDITOR, ICONS, ISLANDS, MEMBERS};
+use crate::assets::{self, BRANDS, CSS, EDITOR, ICONS, ISLANDS, MEMBERS};
 use bf_core::settings::Settings;
 use std::sync::atomic::{AtomicU8, Ordering};
 
@@ -58,14 +58,33 @@ pub struct Brand {
 impl Brand {
     pub fn from_settings(s: &Settings) -> Self {
         let get = |k: &str| s.str(k).to_owned();
-        Self {
+        let mut brand = Self {
             logo: get("logo_url"),
             logo_dark: get("logo_dark_url"),
             logo_small: get("logo_small_url"),
             favicon: get("favicon_url"),
             large_icon: get("large_icon_url"),
             og_image: get("og_image_url"),
+        };
+        if Self::stock(s) {
+            if brand.logo.is_empty() {
+                brand.logo = assets::LOGO.url();
+                brand.logo_dark = assets::LOGO_DARK.url();
+                if brand.logo_small.is_empty() {
+                    brand.logo_small = assets::MARK.url();
+                }
+            }
+            if brand.favicon.is_empty() {
+                brand.favicon = assets::MARK.url();
+            }
         }
+        brand
+    }
+
+    /// Still under the name it came with: the built-in pictures spell it, so a renamed site
+    /// gets none of them.
+    pub fn stock(s: &Settings) -> bool {
+        s.str("site_name") == "Boring Forum"
     }
 }
 

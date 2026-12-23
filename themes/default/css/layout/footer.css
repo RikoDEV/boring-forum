@@ -37,6 +37,15 @@
 }
 
 .bf-footer-brand {
+  /* The logo keeps to its own width, and is a step smaller than in the header. */
+  & .brand {
+    width: fit-content;
+
+    & .bf-logo {
+      height: 2rem;
+    }
+  }
+
   & strong {
     color: var(--bf-color-text);
     font-size: var(--bf-text-list);

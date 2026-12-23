@@ -1,6 +1,6 @@
 <div align="center">
 
-# Boring Forum
+<img src="themes/default/brand/logo-readme.svg" alt="Boring Forum" width="420">
 
 **A fast, self-hosted community forum in a single binary.**
 
@@ -74,6 +74,8 @@ on the first response. Written in Rust and Svelte, with PostgreSQL for storage.
 
 2. Open <http://127.0.0.1:8080> and register. **The first account on an empty database becomes the
    administrator.** The admin panel is at `/admin` and is shown to administrators only.
+   Everyone after that confirms their address through a mailed link, so
+   [set up email](docs/installation.md#email) before you invite people.
 
 3. In the admin panel:
    1. **Settings**: set the site name, language and who may sign up.

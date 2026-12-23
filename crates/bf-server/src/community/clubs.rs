@@ -901,7 +901,9 @@ async fn manifest(State(state): State<AppState>) -> Response {
     // The installed app's icon: the app icon if set, else the favicon.
     let icon = Some(s.str("large_icon_url"))
         .filter(|i| !i.is_empty())
-        .or(Some(s.str("favicon_url")).filter(|i| !i.is_empty()));
+        .or(Some(s.str("favicon_url")).filter(|i| !i.is_empty()))
+        .map(str::to_owned)
+        .or_else(|| bf_web::pages::Brand::stock(&s).then(|| bf_web::assets::MARK.url()));
     if let Some(src) = icon {
         doc["icons"] = json!([{ "src": src, "sizes": "any", "purpose": "any" }]);
     }
@@ -911,7 +913,11 @@ async fn manifest(State(state): State<AppState>) -> Response {
 /// Browsers ask for /favicon.ico whatever the page says: send them to the uploaded one.
 async fn favicon(State(state): State<AppState>) -> Response {
     let s = state.settings();
-    let src = [s.str("favicon_url"), s.str("large_icon_url")].into_iter().find(|i| !i.is_empty()).map(str::to_owned);
+    let src = [s.str("favicon_url"), s.str("large_icon_url")]
+        .into_iter()
+        .find(|i| !i.is_empty())
+        .map(str::to_owned)
+        .or_else(|| bf_web::pages::Brand::stock(&s).then(|| bf_web::assets::MARK.url()));
     match src {
         Some(src) => {
             (StatusCode::FOUND, [(header::LOCATION, src), (header::CACHE_CONTROL, "public, max-age=3600".to_owned())])
