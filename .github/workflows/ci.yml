@@ -406,6 +406,8 @@ jobs:
         env:
           BF_DATABASE_URL: postgres://forum:forum@127.0.0.1:5432/forum
           BF_BIND: 127.0.0.1:8080
+          # Sign-up goes through a mailed link, which the seed reads from here.
+          BF_MAIL_DIR: ${{ runner.temp }}/mail
           BF_BASE_URL: http://127.0.0.1:8080
           BF_ADMIN_DIR: ${{ github.workspace }}/web/admin/build
           BF_SECRET_KEY: ${{ secrets.BF_TEST_SECRET_KEY || 'BdQhL1ZB9PJ3YLYOqBsBLQvJx8kqNwgJ1w3fqkqkRnQ' }}

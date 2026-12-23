@@ -28,6 +28,7 @@ not to an issue.
 - Run: `cargo run -p bf-server`, then open http://127.0.0.1:8080. The first account registered
   becomes the administrator. `tools/seed-dev.mjs` fills a fresh forum with sample content (its
   header lists the two steps).
+  Sign-up past that first account goes through a mailed link, so set `BF_MAIL_DIR` (or `BF_SMTP_URL`) in `.env`.
 
 ## Before you open a pull request
 

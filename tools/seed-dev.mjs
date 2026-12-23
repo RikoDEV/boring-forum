@@ -3,6 +3,12 @@
 //   node tools/seed-dev.mjs register
 //   UPDATE users SET primary_group_id = 4 WHERE username = 'siteadmin';
 //   node tools/seed-dev.mjs content
+// The second account is made through the link mailed to it, so `register` needs the server's
+// BF_MAIL_DIR (default data/mail).
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+const MAIL_DIR = process.env.BF_MAIL_DIR ?? "data/mail";
 const BASE = process.env.BF_URL ?? "http://127.0.0.1:8080";
 const PASSWORD = process.env.BF_DEV_PASSWORD ?? "correct horse battery";
 
@@ -30,6 +36,30 @@ class Client {
   }
 }
 
+/** The path of the confirmation link in the latest mail to an address, waiting for it to arrive. */
+async function mailedLink(to) {
+  for (let i = 0; i < 300; i++) {
+    let files = [];
+    try {
+      files = readdirSync(MAIL_DIR).filter((f) => f.endsWith(".eml")).sort().reverse();
+    } catch {
+      // Nothing has been mailed yet.
+    }
+    for (const f of files) {
+      const mail = readFileSync(join(MAIL_DIR, f), "utf8");
+      if (!mail.includes(`To: ${to}`)) continue;
+      const body = mail.slice(mail.search(/\r?\n\r?\n/));
+      const text = /Content-Transfer-Encoding: base64/i.test(mail)
+        ? Buffer.from(body, "base64").toString()
+        : body.replace(/=\r?\n/g, "");
+      const link = /\/verify\/[0-9a-f]{64}/.exec(text);
+      if (link) return link[0];
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`no confirmation mail for ${to} in ${MAIL_DIR}`);
+}
+
 const TREE = [
   ["Community", [
     ["Announcements", "News about the forum and its releases.", []],
@@ -50,7 +80,9 @@ const people = [[admin, "siteadmin"], [member, "user"]];
 if (mode === "register") {
   for (const [c, name] of people) {
     await c.req("/register");
-    const r = await c.form("/register", { username: name, email: `${name}@example.com`, password: PASSWORD });
+    const email = `${name}@example.com`;
+    let r = await c.form("/register", { username: name, email, password: PASSWORD });
+    if (r.status === 200) r = await c.form(await mailedLink(email), { password: PASSWORD });
     console.log(`register ${name}: ${r.status}`);
   }
 } else if (mode === "content") {
