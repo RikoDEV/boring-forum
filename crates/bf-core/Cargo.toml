@@ -7,6 +7,8 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+jiff.workspace = true
+jiff-sqlx.workspace = true
 bcrypt = "0.19"
 # Legacy password hashes from imported forums (phpass, Invision 3).
 md-5 = "0.11"

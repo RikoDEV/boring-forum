@@ -312,7 +312,7 @@ static PRESSES: std::sync::LazyLock<std::sync::Mutex<HashMap<(String, i64), (i64
 
 /// Counts a press and says whether it is within `limit` for this minute.
 pub(super) fn press_allowed(plugin: &str, user: i64, limit: i64) -> bool {
-    let minute = chrono::Utc::now().timestamp() / 60;
+    let minute = bf_core::time::Utc::now().timestamp() / 60;
     let mut all = PRESSES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     if all.len() > 20_000 {
         all.retain(|_, (m, _)| *m == minute);

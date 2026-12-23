@@ -9,7 +9,7 @@
 //!   user's words never reach the SQL text.
 //! - The last word of a query also matches as a prefix (`kot` finds `koty`).
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 pub use sqlx::Error;
 use sqlx::postgres::Postgres;
 use sqlx::{FromRow, PgPool, QueryBuilder};
@@ -25,7 +25,7 @@ pub struct SearchHit {
     pub snippet: String,
     pub author: Option<String>,
     pub node_id: i64,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     /// All matches, not just this page.
     pub total: i64,
     /// Other matching posts of the same topic folded into this hit (0 when not grouped).
@@ -38,8 +38,8 @@ pub struct SearchHit {
 #[derive(Debug, Default)]
 pub struct SearchFilter<'a> {
     pub author: Option<&'a str>,
-    pub after: Option<chrono::NaiveDate>,
-    pub before: Option<chrono::NaiveDate>,
+    pub after: Option<bf_core::time::Date>,
+    pub before: Option<bf_core::time::Date>,
     pub topics_only: bool,
     pub tags: &'a [String],
     /// Topics with any of these tags are left out.
@@ -149,7 +149,7 @@ pub struct BestBet {
     pub title: String,
     pub slug: String,
     pub node_id: i64,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 /// What a search returns. The contract for the page and the API:

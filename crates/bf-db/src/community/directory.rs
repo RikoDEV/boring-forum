@@ -1,6 +1,6 @@
 //! Public member directory, groups and badges.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use sqlx::{FromRow, PgPool};
 
 type Error = sqlx::Error;
@@ -14,7 +14,7 @@ pub struct Member {
     pub username: String,
     pub post_count: i32,
     pub reputation: i64,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub group_name: String,
     pub trust_level: i16,
 }
@@ -108,7 +108,7 @@ pub async fn badge(pool: &PgPool, id: i64) -> Result<Option<BadgeRow>, Error> {
 }
 
 /// (name, earned) of a badge's most recent public holders.
-pub async fn badge_holders(pool: &PgPool, id: i64, limit: i64) -> Result<Vec<(String, DateTime<Utc>)>, Error> {
+pub async fn badge_holders(pool: &PgPool, id: i64, limit: i64) -> Result<Vec<(String, Timestamp)>, Error> {
     sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT u.username, ub.earned_at FROM user_badges ub JOIN users u ON u.id = ub.user_id
          WHERE ub.badge_id = $1 AND {PUBLIC} ORDER BY ub.earned_at DESC LIMIT $2"
@@ -125,7 +125,7 @@ pub struct AboutStats {
     pub topics: i64,
     pub posts: i64,
     pub online: i64,
-    pub since: Option<DateTime<Utc>>,
+    pub since: Option<Timestamp>,
 }
 
 pub async fn about_stats(pool: &PgPool) -> Result<AboutStats, Error> {

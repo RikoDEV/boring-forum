@@ -5,9 +5,9 @@
 #![expect(clippy::unwrap_used, reason = "test setup: a failing query is the failure report")]
 #![expect(clippy::expect_used, reason = "test setup: a missing database or failed migration is the failure report")]
 
+use bf_core::time::Date;
 use bf_db::accounts::users;
 use bf_db::community::{chat, clubs, events, groups, notifications, polls};
-use chrono::{Datelike, NaiveDate};
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 use sqlx::{ConnectOptions, PgPool};
 use std::str::FromStr;
@@ -71,8 +71,8 @@ async fn topic(pool: &PgPool, node: i64) -> i64 {
         .unwrap()
 }
 
-fn day(y: i32, m: u32, d: u32) -> NaiveDate {
-    NaiveDate::from_ymd_opt(y, m, d).unwrap()
+fn day(y: i32, m: u32, d: u32) -> Date {
+    Date::from_ymd_opt(y, m, d).unwrap()
 }
 
 #[tokio::test]
@@ -186,7 +186,7 @@ async fn monthly_events_keep_their_day_and_every_occurrence_is_on_the_calendar()
 
     // An all-day reminder carries its date, which no time zone may move.
     let other = topic(&db.pool, node).await;
-    let tomorrow: NaiveDate = sqlx::query_scalar("SELECT CURRENT_DATE + 1").fetch_one(&db.pool).await.unwrap();
+    let tomorrow: Date = sqlx::query_scalar("SELECT CURRENT_DATE + 1").fetch_one(&db.pool).await.unwrap();
     let all_day = events::NewEvent {
         date: tomorrow,
         start_time: None,

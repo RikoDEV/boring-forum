@@ -2,7 +2,7 @@
 
 use crate::moderation::tools::StaffAction;
 use crate::moderation::tools::audit;
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use serde::Serialize;
 use sqlx::{FromRow, PgPool};
 
@@ -200,7 +200,7 @@ pub struct ErrorRow {
     pub path: String,
     pub status: i32,
     pub request_id: Option<String>,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 pub async fn errors(pool: &PgPool) -> Result<Vec<ErrorRow>, Error> {
@@ -213,7 +213,7 @@ pub async fn errors(pool: &PgPool) -> Result<Vec<ErrorRow>, Error> {
 pub struct TaskRow {
     pub task: String,
     pub detail: serde_json::Value,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 pub async fn tasks(pool: &PgPool) -> Result<Vec<TaskRow>, Error> {

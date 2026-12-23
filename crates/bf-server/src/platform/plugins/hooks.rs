@@ -89,7 +89,7 @@ pub(crate) async fn after_cook(state: &AppState, mut html: String) -> String {
 /// `sitemap.urls` (`sitemap_source`): extra paths on this site, each a path or
 /// `{"path": "/app/x/entries/a", "lastmod": "2026-11-01T10:00:00Z"}`. A plugin that keeps a
 /// content type lists its public entries here; up to 5000 a plugin.
-pub(crate) async fn sitemap_paths(state: &AppState) -> Vec<(String, Option<chrono::DateTime<chrono::Utc>>)> {
+pub(crate) async fn sitemap_paths(state: &AppState) -> Vec<(String, Option<bf_core::time::Timestamp>)> {
     let mut paths = Vec::new();
     for p in listening("sitemap.urls") {
         if let Some(out) = call(state, p, "sitemap.urls", &json!({})).await {
@@ -102,8 +102,7 @@ pub(crate) async fn sitemap_paths(state: &AppState) -> Vec<(String, Option<chron
                             o.get("path").and_then(Value::as_str)?,
                             o.get("lastmod")
                                 .and_then(Value::as_str)
-                                .and_then(|d| chrono::DateTime::parse_from_rfc3339(d).ok())
-                                .map(|d| d.with_timezone(&chrono::Utc)),
+                                .and_then(|d| bf_core::time::Timestamp::parse_from_rfc3339(d).ok()),
                         )),
                         _ => None,
                     })

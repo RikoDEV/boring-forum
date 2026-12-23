@@ -452,15 +452,19 @@ pub(super) async fn render_widget(state: &AppState, w: &themes::Widget) -> Resul
         // config.events: [{"date": "2027-01-31", "title": "...", "url": "/..."}]; past ones drop off.
         "upcoming_events" if w.config.get("events").and_then(Value::as_array).is_none_or(Vec::is_empty) => {
             // Nothing listed by hand: the next events of the calendar.
-            let today = chrono::Utc::now().date_naive();
-            let rows =
-                bf_db::community::events::events_between(pool, &public, today, today + chrono::Duration::days(90))
-                    .await
-                    .db()?;
+            let today = bf_core::time::Utc::now().date_naive();
+            let rows = bf_db::community::events::events_between(
+                pool,
+                &public,
+                today,
+                today + bf_core::time::Duration::days(90),
+            )
+            .await
+            .db()?;
             let mut listed = std::collections::HashSet::new();
             let items: String = rows
                 .iter()
-                .filter(|(e, _, _)| e.starts_at >= chrono::Utc::now() - chrono::Duration::hours(3))
+                .filter(|(e, _, _)| e.starts_at >= bf_core::time::Utc::now() - bf_core::time::Duration::hours(3))
                 // A repeating event is listed once, at its next occurrence.
                 .filter(|(e, _, _)| listed.insert(e.item_id))
                 .take(limit as usize)
@@ -482,18 +486,17 @@ pub(super) async fn render_widget(state: &AppState, w: &themes::Widget) -> Resul
         // A small month grid of the calendar's events in forums guests may read; a day with events
         // links to its topic, or to the month when it has several.
         "calendar" => {
-            use chrono::Datelike;
-            let today = chrono::Utc::now().date_naive();
+            let today = bf_core::time::Utc::now().date_naive();
             let first = today.with_day(1).unwrap_or(today);
             let next = if first.month() == 12 {
-                chrono::NaiveDate::from_ymd_opt(first.year() + 1, 1, 1)
+                bf_core::time::Date::from_ymd_opt(first.year() + 1, 1, 1)
             } else {
-                chrono::NaiveDate::from_ymd_opt(first.year(), first.month() + 1, 1)
+                bf_core::time::Date::from_ymd_opt(first.year(), first.month() + 1, 1)
             }
             .unwrap_or(first);
-            let last = next - chrono::Duration::days(1);
-            let start = first - chrono::Duration::days(i64::from(first.weekday().num_days_from_monday()));
-            let end = last + chrono::Duration::days(i64::from(6 - last.weekday().num_days_from_monday()));
+            let last = next - bf_core::time::Duration::days(1);
+            let start = first - bf_core::time::Duration::days(i64::from(first.weekday().num_days_from_monday()));
+            let end = last + bf_core::time::Duration::days(i64::from(6 - last.weekday().num_days_from_monday()));
             let rows = bf_db::community::events::events_between(pool, &public, start, end).await.db()?;
             let month = first.format("%Y-%m");
             let mut html = format!(
@@ -535,7 +538,7 @@ pub(super) async fn render_widget(state: &AppState, w: &themes::Widget) -> Resul
                         ),
                     };
                     html.push_str(&format!("<td class=\"{class}\">{cell}</td>"));
-                    day += chrono::Duration::days(1);
+                    day += bf_core::time::Duration::days(1);
                 }
                 html.push_str("</tr>");
             }
@@ -543,7 +546,7 @@ pub(super) async fn render_widget(state: &AppState, w: &themes::Widget) -> Resul
             let mut listed = std::collections::HashSet::new();
             let soon: Vec<_> = rows
                 .iter()
-                .filter(|(e, _, _)| e.starts_at >= chrono::Utc::now() - chrono::Duration::hours(3))
+                .filter(|(e, _, _)| e.starts_at >= bf_core::time::Utc::now() - bf_core::time::Duration::hours(3))
                 .filter(|(e, _, _)| listed.insert(e.item_id))
                 .take(limit as usize)
                 .collect();
@@ -565,7 +568,7 @@ pub(super) async fn render_widget(state: &AppState, w: &themes::Widget) -> Resul
             html
         }
         "upcoming_events" => {
-            let today = chrono::Utc::now().date_naive().format("%Y-%m-%d").to_string();
+            let today = bf_core::time::Utc::now().date_naive().format("%Y-%m-%d").to_string();
             let mut rows: Vec<&Value> = w
                 .config
                 .get("events")
@@ -580,7 +583,7 @@ pub(super) async fn render_widget(state: &AppState, w: &themes::Widget) -> Resul
                 .take(limit as usize)
                 .map(|e| {
                     let raw = e["date"].as_str().unwrap_or_default();
-                    let date = match chrono::NaiveDate::parse_from_str(raw, "%Y-%m-%d") {
+                    let date = match bf_core::time::Date::parse_from_str(raw, "%Y-%m-%d") {
                         Ok(d) => {
                             bf_web::ago::Ago::day(d.and_hms_opt(12, 0, 0).unwrap_or_default().and_utc()).to_string()
                         }

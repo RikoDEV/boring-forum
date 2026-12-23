@@ -212,9 +212,9 @@ mod throttle {
 /// request can be replayed until it expires.
 const MAX_CLOCK_SKEW_SECONDS: i64 = 300;
 
-pub(super) fn date_fresh(date: &str, now: chrono::DateTime<chrono::Utc>) -> Result<(), &'static str> {
-    let when = chrono::DateTime::parse_from_rfc2822(date).map_err(|_| "bad date")?;
-    if (now - when.with_timezone(&chrono::Utc)).num_seconds().abs() > MAX_CLOCK_SKEW_SECONDS {
+pub(super) fn date_fresh(date: &str, now: bf_core::time::Timestamp) -> Result<(), &'static str> {
+    let when = bf_core::time::Timestamp::parse_from_rfc2822(date).map_err(|_| "bad date")?;
+    if (now - when).num_seconds().abs() > MAX_CLOCK_SKEW_SECONDS {
         return Err("date too far from now");
     }
     Ok(())
@@ -265,7 +265,7 @@ pub(super) async fn verify(
         return Err("signed for another host".into());
     }
     let date = headers.get("date").and_then(|v| v.to_str().ok()).ok_or("no date")?;
-    date_fresh(date, chrono::Utc::now())?;
+    date_fresh(date, bf_core::time::Utc::now())?;
     let msg = signing_string(&p, method, uri, headers).ok_or("signed header missing")?;
     let key_owner = p.key_id.split('#').next().unwrap_or_default().to_owned();
     let pool = state.pool.as_ref().ok_or("no database")?;
@@ -276,7 +276,7 @@ pub(super) async fn verify(
     };
     if !verify_with(&actor.public_pem, &msg, &p.signature) {
         // The key may have been rotated: fetch once more, unless that was just done.
-        if chrono::Utc::now() - actor.fetched_at < chrono::Duration::seconds(60) {
+        if bf_core::time::Utc::now() - actor.fetched_at < bf_core::time::Duration::seconds(60) {
             return Err("signature does not verify".into());
         }
         actor = remote_actor(state, &actor.uri, true).await?;
@@ -377,7 +377,7 @@ async fn handle_follow(state: &AppState, actor: &federation::RemoteActor, a: &Va
     }
     let me = actor_uri(state, local_type, id);
     // A new id for each answer: a server that follows again would drop one it has seen.
-    let accept_id = format!("{me}/accept/{}/{}", actor.id, chrono::Utc::now().timestamp_micros());
+    let accept_id = format!("{me}/accept/{}/{}", actor.id, bf_core::time::Utc::now().timestamp_micros());
     let accept = json!({
         "@context": context(), "id": accept_id, "type": "Accept", "actor": me,
         "object": { "id": follow_id, "type": "Follow", "actor": actor.uri, "object": me },
@@ -797,7 +797,7 @@ mod tests {
 
     #[test]
     fn dates_outside_five_minutes_are_refused() {
-        let now = chrono::DateTime::parse_from_rfc2822("Mon, 09 Nov 2026 12:00:00 GMT").unwrap().to_utc();
+        let now = bf_core::time::Timestamp::parse_from_rfc2822("Mon, 09 Nov 2026 12:00:00 GMT").unwrap();
         assert!(date_fresh("Mon, 09 Nov 2026 12:03:00 GMT", now).is_ok());
         assert!(date_fresh("Mon, 09 Nov 2026 11:57:00 GMT", now).is_ok());
         assert!(date_fresh("Mon, 09 Nov 2026 11:50:00 GMT", now).is_err());

@@ -8,8 +8,8 @@ use axum::http::{HeaderValue, header};
 use axum::response::{IntoResponse, Response};
 use bf_core::AppError;
 use bf_core::slug::profile_path;
+use bf_core::time::Timestamp;
 use bf_web::pages::Layout;
-use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 
 pub(crate) fn pool(state: &AppState) -> Result<&PgPool, AppError> {
@@ -56,7 +56,7 @@ impl<T> DbResult<T> for Result<T, sqlx::Error> {
     }
 }
 
-pub(crate) fn ago(t: DateTime<Utc>) -> bf_web::ago::Ago {
+pub(crate) fn ago(t: Timestamp) -> bf_web::ago::Ago {
     bf_web::ago::Ago::new(t)
 }
 

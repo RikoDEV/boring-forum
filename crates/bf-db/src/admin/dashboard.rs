@@ -29,7 +29,7 @@ pub async fn stats(pool: &PgPool) -> Result<Stats, Error> {
 
 #[derive(Debug, Serialize, FromRow)]
 pub struct DayCount {
-    pub day: chrono::NaiveDate,
+    pub day: bf_core::time::Date,
     pub posts: i64,
     pub topics: i64,
     pub signups: i64,

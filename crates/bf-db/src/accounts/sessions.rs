@@ -4,7 +4,7 @@ use crate::accounts::users::USER_COLS;
 use crate::accounts::users::User;
 use crate::admin::audit::{Entry, record};
 use bf_core::ids::UserId;
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 pub use sqlx::Error;
 use sqlx::{FromRow, PgPool};
 use std::net::IpAddr;
@@ -123,8 +123,8 @@ pub async fn delete_session(pool: &PgPool, digest: &str) -> Result<(), Error> {
 #[derive(Debug, Clone, FromRow)]
 pub struct SessionRow {
     pub token_digest: String,
-    pub created_at: DateTime<Utc>,
-    pub last_used_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub last_used_at: Timestamp,
     pub ip: Option<sqlx::types::ipnetwork::IpNetwork>,
     pub user_agent: Option<String>,
     pub country: Option<String>,

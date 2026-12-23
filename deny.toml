@@ -17,9 +17,6 @@ ignore = [
     { id = "RUSTSEC-2026-0374", reason = "basic-toml: askama_derive reads its config at compile time only" },
     { id = "RUSTSEC-2025-0141", reason = "bincode 1: syntect's bundled syntax dumps, trusted input compiled in" },
     { id = "RUSTSEC-2024-0436", reason = "paste: proc-macro inside rav1e (AVIF encoding), no runtime code" },
-    # chrono is flagged unmaintained, with no vulnerability: the whole workspace uses it for time, and
-    # jiff (the suggested replacement) is a different API. Review again by 2027-05-01.
-    { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained, no known vulnerability; replacing it is a workspace-wide change" },
 ]
 
 [licenses]

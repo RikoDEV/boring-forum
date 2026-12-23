@@ -20,7 +20,7 @@ struct Entry {
 static STATS: LazyLock<Mutex<HashMap<String, Entry>>> = LazyLock::new(Default::default);
 
 fn now() -> String {
-    chrono::Utc::now().to_rfc3339()
+    bf_core::time::Utc::now().to_rfc3339()
 }
 
 fn with<R>(plugin: &str, f: impl FnOnce(&mut Entry) -> R) -> R {
@@ -73,7 +73,7 @@ static LIMITS: LazyLock<Mutex<HashMap<(String, &'static str), (i64, i64)>>> = La
 /// A fixed-window rate limit per plugin and kind of action: true and counted if `cost` more
 /// still fits in `limit` for the current window of `window_secs`.
 pub(super) fn allow(plugin: &str, kind: &'static str, window_secs: i64, limit: i64, cost: i64) -> bool {
-    let window = chrono::Utc::now().timestamp() / window_secs.max(1);
+    let window = bf_core::time::Utc::now().timestamp() / window_secs.max(1);
     let mut all = LIMITS.lock().unwrap_or_else(PoisonError::into_inner);
     let slot = all.entry((plugin.to_owned(), kind)).or_insert((window, 0));
     if slot.0 != window {

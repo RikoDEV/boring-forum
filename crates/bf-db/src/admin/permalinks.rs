@@ -1,6 +1,6 @@
 //! Permalinks: redirects for addresses the forum does not know (a forum moved here from elsewhere).
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use serde::Serialize;
 pub use sqlx::Error;
 use sqlx::{FromRow, PgPool};
@@ -16,7 +16,7 @@ pub struct Permalink {
     pub target_id: Option<i64>,
     /// What the others point at: a tag's address name, a member's name, or an address.
     pub target: Option<String>,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 macro_rules! cols {

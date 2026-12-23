@@ -73,7 +73,7 @@ where
 }
 
 /// The database's clock, which stamps the rows (the host's may differ).
-async fn db_now(pool: &PgPool) -> chrono::DateTime<chrono::Utc> {
+async fn db_now(pool: &PgPool) -> bf_core::time::Timestamp {
     sqlx::query_scalar("SELECT clock_timestamp()").fetch_one(pool).await.expect("the time")
 }
 
@@ -93,8 +93,8 @@ async fn a_moderator_cannot_cut_an_administrators_restriction_short() {
     let admin = member(&db.pool, "boss", 4).await;
     let moderator = member(&db.pool, "mod", 3).await;
     let who = member(&db.pool, "troll", 2).await;
-    let year = chrono::Utc::now() + chrono::Duration::days(365);
-    let day = chrono::Utc::now() + chrono::Duration::days(1);
+    let year = bf_core::time::Utc::now() + bf_core::time::Duration::days(365);
+    let day = bf_core::time::Utc::now() + bf_core::time::Duration::days(1);
     let suspend = |until| UserChange { suspended_until: Some(until), ..Default::default() };
 
     members::update_user(&db.pool, who, &suspend(Some(year)), admin).await.unwrap();
@@ -109,7 +109,10 @@ async fn a_moderator_cannot_cut_an_administrators_restriction_short() {
     assert!(runs_past_300_days(&db.pool, who).await);
     // The administrator lifts it, and the moderator is free again.
     members::update_user(&db.pool, who, &suspend(None), admin).await.unwrap();
-    assert_eq!(members::admin_restriction_after(&db.pool, who, chrono::Utc::now()).await.unwrap(), (false, false));
+    assert_eq!(
+        members::admin_restriction_after(&db.pool, who, bf_core::time::Utc::now()).await.unwrap(),
+        (false, false)
+    );
     members::update_user(&db.pool, who, &suspend(Some(day)), moderator).await.unwrap();
     members::update_user(&db.pool, who, &suspend(None), moderator).await.unwrap();
     let suspended: bool =
@@ -118,9 +121,9 @@ async fn a_moderator_cannot_cut_an_administrators_restriction_short() {
 
     // A moderator's own spammer clean-up is theirs to undo; the operator token's is not.
     topics::delete_spammer(&db.pool, who, Some(moderator)).await.unwrap();
-    assert!(!members::admin_restriction_after(&db.pool, who, chrono::Utc::now()).await.unwrap().0);
+    assert!(!members::admin_restriction_after(&db.pool, who, bf_core::time::Utc::now()).await.unwrap().0);
     topics::delete_spammer(&db.pool, who, None).await.unwrap();
-    assert!(members::admin_restriction_after(&db.pool, who, chrono::Utc::now()).await.unwrap().0);
+    assert!(members::admin_restriction_after(&db.pool, who, bf_core::time::Utc::now()).await.unwrap().0);
     db.drop_db().await;
 }
 
@@ -162,7 +165,7 @@ async fn an_expired_allow_list_entry_exempts_nobody() {
     let db = Scratch::new("allow").await;
     let ip: std::net::IpAddr = "203.0.113.7".parse().unwrap();
     bans::add(&db.pool, "ip", "203.0.113.0/24", None, None).await.unwrap();
-    let past = chrono::Utc::now() - chrono::Duration::hours(1);
+    let past = bf_core::time::Utc::now() - bf_core::time::Duration::hours(1);
     bans::add_until(&db.pool, "ip_allow", "203.0.113.7", None, None, Some(past)).await.unwrap();
     assert!(bans::ip_banned(&db.pool, ip).await.unwrap());
     assert!(!bans::ip_allowed(&db.pool, ip).await.unwrap());

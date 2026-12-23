@@ -130,7 +130,7 @@ pub(crate) async fn post_removed(state: &AppState, post_id: i64) {
 /// `prefix` made unlike every id sent before. A receiving inbox drops an id it has already seen,
 /// so doing something again (follow, like, edit, delete) needs a new one.
 fn unique_id(prefix: &str) -> String {
-    format!("{prefix}/{}", chrono::Utc::now().timestamp_micros())
+    format!("{prefix}/{}", bf_core::time::Utc::now().timestamp_micros())
 }
 
 /// A member's account is going away (deleted or merged): their followers' servers are told the
@@ -161,7 +161,7 @@ pub(crate) async fn reaction_changed(
     post_id: i64,
     user_id: i64,
     liked: bool,
-    earlier: Option<chrono::DateTime<chrono::Utc>>,
+    earlier: Option<bf_core::time::Timestamp>,
 ) {
     if !enabled(state) {
         return;
@@ -182,7 +182,7 @@ pub(crate) async fn reaction_changed(
     // One id per like: taking it back and liking again is a new one.
     let made =
         if liked { bf_db::forum::reactions::reacted_at(pool, post_id, user_id).await.ok().flatten() } else { earlier };
-    let like_id = format!("{me}/like/{post_id}/{}", made.map_or(0, |t| t.timestamp_micros()));
+    let like_id = format!("{me}/like/{post_id}/{}", made.map_or(0, bf_core::time::Timestamp::timestamp_micros));
     let activity = if liked {
         json!({ "@context": context(), "id": like_id, "type": "Like", "actor": me, "object": object })
     } else {

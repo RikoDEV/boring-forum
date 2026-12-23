@@ -7,7 +7,6 @@ repository.workspace = true
 publish = false
 
 [dependencies]
-chrono.workspace = true
 ammonia.workspace = true
 minijinja = { version = "3", features = ["fuel", "serde"] }
 serde.workspace = true

@@ -18,8 +18,8 @@ use bf_core::html::esc;
 use bf_core::i18n::en;
 use bf_core::perms::Perms;
 use bf_core::slug::topic_path;
+use bf_core::time::{DateTime, Utc};
 use bf_db::forum::live as db;
-use chrono::{NaiveDateTime, Utc};
 use serde::Deserialize;
 use serde_json::json;
 
@@ -197,9 +197,9 @@ pub(crate) async fn live_html(
 
 fn setup_form(item: i64, token: &str, s: Option<&db::Session>) -> String {
     let csrf_field = hidden_csrf(token);
-    let fmt = |t: chrono::DateTime<Utc>| t.format("%Y-%m-%dT%H:%M").to_string();
-    let start = s.map_or_else(|| fmt(Utc::now() + chrono::Duration::hours(1)), |s| fmt(s.starts_at));
-    let end = s.map_or_else(|| fmt(Utc::now() + chrono::Duration::hours(2)), |s| fmt(s.ends_at));
+    let fmt = |t: bf_core::time::Timestamp| t.format("%Y-%m-%dT%H:%M").to_string();
+    let start = s.map_or_else(|| fmt(Utc::now() + bf_core::time::Duration::hours(1)), |s| fmt(s.starts_at));
+    let end = s.map_or_else(|| fmt(Utc::now() + bf_core::time::Duration::hours(2)), |s| fmt(s.ends_at));
     let hosts =
         s.map(|s| s.host_names.iter().map(|(_, n)| n.clone()).collect::<Vec<_>>().join(", ")).unwrap_or_default();
     let moderated = s.is_none_or(|s| s.moderated);
@@ -241,11 +241,11 @@ async fn save(
     if !may_run(&v, moderates(&state, &v, node).await?, author, closed) {
         return Err(AppError::Forbidden);
     }
-    let parse = |s: &str| NaiveDateTime::parse_from_str(s.trim(), "%Y-%m-%dT%H:%M").map(|n| n.and_utc());
+    let parse = |s: &str| DateTime::parse_from_str(s.trim(), "%Y-%m-%dT%H:%M").map(bf_core::time::DateTime::and_utc);
     let (Ok(starts), Ok(ends)) = (parse(&f.starts), parse(&f.ends)) else {
         return Err(AppError::Validation("Give a start and an end time.".into()));
     };
-    if ends <= starts || ends - starts > chrono::Duration::days(14) {
+    if ends <= starts || ends - starts > bf_core::time::Duration::days(14) {
         return Err(AppError::Validation("A session ends after it starts, and lasts at most two weeks.".into()));
     }
     let pool = state.db()?;

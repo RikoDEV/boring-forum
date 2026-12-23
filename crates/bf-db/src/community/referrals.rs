@@ -1,6 +1,6 @@
 //! Referrals.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 pub use sqlx::Error;
 use sqlx::PgPool;
 
@@ -24,7 +24,7 @@ pub async fn set_referrer(pool: &PgPool, user: i64, referrer: i64) -> Result<boo
 }
 
 /// A member's referrals: (id, username, joined, qualified).
-pub async fn referrals(pool: &PgPool, user: i64) -> Result<Vec<(i64, String, DateTime<Utc>, bool)>, Error> {
+pub async fn referrals(pool: &PgPool, user: i64) -> Result<Vec<(i64, String, Timestamp, bool)>, Error> {
     sqlx::query_as(
         "SELECT r.id, r.username, r.joined_at, r.trust_level >= 1 AND r.delete_after IS NULL AND (r.suspended_until IS NULL OR r.suspended_until < now())
          FROM users r WHERE r.referred_by = $1 ORDER BY r.joined_at DESC LIMIT 500",

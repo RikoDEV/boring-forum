@@ -95,8 +95,8 @@ async fn ending_a_session_that_has_not_started_ends_it_now() {
     let host = member(&db.pool, "host").await;
     let node = forum(&db.pool, "talks").await;
     let item = topic(&db.pool, node, host, "questions").await;
-    let starts = chrono::Utc::now() + chrono::Duration::days(1);
-    live::save(&db.pool, item, starts, starts + chrono::Duration::hours(1), &[host], false, host).await.unwrap();
+    let starts = bf_core::time::Utc::now() + bf_core::time::Duration::days(1);
+    live::save(&db.pool, item, starts, starts + bf_core::time::Duration::hours(1), &[host], false, host).await.unwrap();
     live::end(&db.pool, item).await.unwrap();
     let over: bool =
         sqlx::query_scalar("SELECT ends_at <= now() AND starts_at < ends_at FROM live_sessions WHERE item_id = $1")

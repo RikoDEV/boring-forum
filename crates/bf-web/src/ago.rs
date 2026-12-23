@@ -6,7 +6,7 @@
 //!
 //! Every date the site shows goes through this type (or, in the islands, `when()` in dom.js).
 
-use chrono::{DateTime, Utc};
+use bf_core::time::{Timestamp, Utc};
 use std::fmt;
 
 /// How the words are written: relative ("3 h ago"), or one of the fixed formats.
@@ -40,13 +40,13 @@ impl Format {
 pub struct Ago {
     text: String,
     /// None for a word standing where a date would, such as "never".
-    at: Option<DateTime<Utc>>,
+    at: Option<Timestamp>,
     format: Format,
 }
 
 impl Ago {
     /// "3 h ago"; older than 30 days, the date.
-    pub fn new(at: DateTime<Utc>) -> Self {
+    pub fn new(at: Timestamp) -> Self {
         let s = (Utc::now() - at).num_seconds().max(0);
         let text = match s {
             0..60 => "just now".into(),
@@ -59,22 +59,22 @@ impl Ago {
     }
 
     /// "Oct 2026"
-    pub fn month(at: DateTime<Utc>) -> Self {
+    pub fn month(at: Timestamp) -> Self {
         Self { text: at.format("%b %Y").to_string(), at: Some(at), format: Format::Month }
     }
 
     /// "October 2026"
-    pub fn month_long(at: DateTime<Utc>) -> Self {
+    pub fn month_long(at: Timestamp) -> Self {
         Self { text: at.format("%B %Y").to_string(), at: Some(at), format: Format::MonthLong }
     }
 
     /// A day: "2026-11-08", in the reader's own date format once the page has loaded.
-    pub fn day(at: DateTime<Utc>) -> Self {
+    pub fn day(at: Timestamp) -> Self {
         Self { text: at.format("%Y-%m-%d").to_string(), at: Some(at), format: Format::Day }
     }
 
     /// A date and time: "2026-11-08 14:55 UTC", in the reader's zone once the page has loaded.
-    pub fn stamp(at: DateTime<Utc>) -> Self {
+    pub fn stamp(at: Timestamp) -> Self {
         Self { text: at.format("%Y-%m-%d %H:%M UTC").to_string(), at: Some(at), format: Format::Stamp }
     }
 
@@ -88,13 +88,13 @@ impl Ago {
         &self.text
     }
 
-    pub fn at(&self) -> Option<DateTime<Utc>> {
+    pub fn at(&self) -> Option<Timestamp> {
         self.at
     }
 
     /// RFC 3339, for scripts that show the date themselves; empty for a fixed word.
     pub fn iso(&self) -> String {
-        self.at.map(|a| a.to_rfc3339()).unwrap_or_default()
+        self.at.map(bf_core::time::Timestamp::to_rfc3339).unwrap_or_default()
     }
 
     pub fn is_empty(&self) -> bool {
@@ -103,7 +103,7 @@ impl Ago {
 }
 
 /// HTML. The text is built here from numbers and fixed words, and the dates are formatted by
-/// chrono; a plain word is escaped.
+/// `bf_core::time`; a plain word is escaped.
 impl fmt::Display for Ago {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self.at {

@@ -1,7 +1,7 @@
 //! Storage for follows between members, group requests, message reports, folders,
 //! do not disturb, reports and staff lookups.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use sqlx::PgPool;
 
 type Error = sqlx::Error;
@@ -198,7 +198,7 @@ pub async fn following_feed(
     pool: &PgPool,
     user: i64,
     nodes: &[i64],
-) -> Result<Vec<(i64, String, String, i32, String, DateTime<Utc>)>, Error> {
+) -> Result<Vec<(i64, String, String, i32, String, Timestamp)>, Error> {
     sqlx::query_as(
         "SELECT i.id, i.slug, i.title, p.post_number, u.username, p.created_at
          FROM user_follows f JOIN posts p ON p.author_id = f.target_id AND p.state = 'visible' AND p.action IS NULL

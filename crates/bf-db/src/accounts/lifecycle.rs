@@ -4,7 +4,7 @@
 //! read it, and a test compares it with the schema, so the two cannot drift apart or miss a table.
 
 use crate::admin::audit::{Entry, record};
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use serde_json::Value;
 use sqlx::PgPool;
 
@@ -285,7 +285,7 @@ pub async fn cancel_deletion(pool: &PgPool, user: i64) -> Result<(), Error> {
     sqlx::query("UPDATE users SET delete_after = NULL WHERE id = $1").bind(user).execute(pool).await.map(|_| ())
 }
 
-pub async fn deletion_date(pool: &PgPool, user: i64) -> Result<Option<DateTime<Utc>>, Error> {
+pub async fn deletion_date(pool: &PgPool, user: i64) -> Result<Option<Timestamp>, Error> {
     sqlx::query_scalar("SELECT delete_after FROM users WHERE id = $1").bind(user).fetch_one(pool).await
 }
 

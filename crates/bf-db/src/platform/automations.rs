@@ -1,6 +1,6 @@
 //! Automation rules.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use serde::{Deserialize, Serialize};
 pub use sqlx::Error;
 use sqlx::{FromRow, PgPool};
@@ -18,7 +18,7 @@ pub struct Rule {
     #[serde(default)]
     pub actions: serde_json::Value,
     #[serde(default)]
-    pub last_run_at: Option<DateTime<Utc>>,
+    pub last_run_at: Option<Timestamp>,
     #[serde(default)]
     pub run_count: i64,
 }

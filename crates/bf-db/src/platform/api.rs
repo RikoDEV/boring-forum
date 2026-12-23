@@ -1,6 +1,6 @@
 //! API keys, webhooks and text overrides.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use serde::Serialize;
 use sqlx::{FromRow, PgPool};
 
@@ -11,8 +11,8 @@ pub struct ApiKey {
     pub id: i64,
     pub name: String,
     pub scope: String,
-    pub last_used_at: Option<DateTime<Utc>>,
-    pub expires_at: Option<DateTime<Utc>>,
+    pub last_used_at: Option<Timestamp>,
+    pub expires_at: Option<Timestamp>,
     /// Scopes plugins declared that this key also holds.
     pub plugin_scopes: Vec<String>,
 }
@@ -248,7 +248,7 @@ pub struct Delivery {
     pub attempts: i32,
     pub last_status: Option<i32>,
     pub last_error: Option<String>,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 pub async fn deliveries(pool: &PgPool) -> Result<Vec<Delivery>, Error> {

@@ -265,8 +265,8 @@ async fn profile(
 fn activity_feed(
     t: &bf_core::i18n::T,
     votes: Vec<bf_db::forum::topics::VotedTopic>,
-    bookmarks: Vec<(i64, String, String, i32, chrono::DateTime<chrono::Utc>)>,
-    topics: Vec<(i64, String, String, i32, chrono::DateTime<chrono::Utc>)>,
+    bookmarks: Vec<(i64, String, String, i32, bf_core::time::Timestamp)>,
+    topics: Vec<(i64, String, String, i32, bf_core::time::Timestamp)>,
     posts: Vec<users::ActivityRow>,
 ) -> Vec<ActivityView> {
     votes
@@ -338,7 +338,7 @@ async fn record_visit(pool: &sqlx::PgPool, profile: i64, visitor: Option<i64>, m
 /// Warning points and the latest warnings, for the member and staff.
 async fn warning_box(pool: &sqlx::PgPool, id: i64) -> Result<WarningBox, AppError> {
     let (points, silenced, suspended) = bf_db::moderation::warnings::warning_state(pool, id).await.db()?;
-    let now = chrono::Utc::now();
+    let now = bf_core::time::Utc::now();
     let recent = bf_db::moderation::warnings::warnings_of(pool, id)
         .await
         .db()?
@@ -477,7 +477,7 @@ async fn user_card(State(state): State<AppState>, v: Viewer, Path(name): Path<St
         .await
         .map_err(|e| if matches!(e, AppError::Forbidden) { AppError::NotFound } else { e })?;
     let seen = p.last_seen_at.filter(|_| !p.hide_last_seen || own || staff);
-    let online = seen.is_some_and(|t| chrono::Utc::now() - t < chrono::Duration::minutes(15));
+    let online = seen.is_some_and(|t| bf_core::time::Utc::now() - t < bf_core::time::Duration::minutes(15));
     let followers = if !p.hide_followers || own || staff {
         Some(bf_db::community::follows::followers(pool, id.get(), 0).await.db()?.0)
     } else {
@@ -521,7 +521,7 @@ async fn user_card(State(state): State<AppState>, v: Viewer, Path(name): Path<St
         "joined": p.joined_at.format("%b %Y").to_string(),
         "joined_at": p.joined_at.to_rfc3339(),
         "last_seen": seen.map(ago),
-        "last_seen_at": seen.map(|t| t.to_rfc3339()),
+        "last_seen_at": seen.map(bf_core::time::Timestamp::to_rfc3339),
         "online": online,
         "posts": p.post_count,
         "likes": p.likes_received,
@@ -633,10 +633,7 @@ async fn set_visitors(
 
 /// The renames of a member as "from, to, when", newest first. Each row of `past` is a name given
 /// up at a moment; the name that took its place is the next row's, and the last one's is `current`.
-fn name_history(
-    past: &[(String, chrono::DateTime<chrono::Utc>)],
-    current: &str,
-) -> Vec<(String, String, bf_web::ago::Ago)> {
+fn name_history(past: &[(String, bf_core::time::Timestamp)], current: &str) -> Vec<(String, String, bf_web::ago::Ago)> {
     let mut out: Vec<_> = past
         .iter()
         .enumerate()

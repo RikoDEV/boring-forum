@@ -1,7 +1,7 @@
 //! AI features: the usage log, cached summaries, post labels, topic embeddings
 //! and bot personas.
 
-use chrono::{DateTime, NaiveDate, Utc};
+use bf_core::time::{Date, Timestamp};
 pub use sqlx::Error;
 use sqlx::{FromRow, PgPool};
 
@@ -107,7 +107,7 @@ pub async fn requests_today(pool: &PgPool, user: i64) -> Result<i64, Error> {
 
 #[derive(Debug, Clone, FromRow)]
 pub struct UsageRow {
-    pub day: NaiveDate,
+    pub day: Date,
     pub feature: String,
     pub requests: i64,
     pub failures: i64,
@@ -128,7 +128,7 @@ pub async fn usage_report(pool: &PgPool, days: i32) -> Result<Vec<UsageRow>, Err
     .await
 }
 
-pub async fn recent_errors(pool: &PgPool) -> Result<Vec<(DateTime<Utc>, String, String)>, Error> {
+pub async fn recent_errors(pool: &PgPool) -> Result<Vec<(Timestamp, String, String)>, Error> {
     sqlx::query_as(
         "SELECT created_at, feature, COALESCE(error, '') FROM ai_usage WHERE NOT ok ORDER BY id DESC LIMIT 10",
     )
@@ -151,7 +151,7 @@ pub async fn purge_usage(pool: &PgPool, days: i32) -> Result<u64, Error> {
 pub struct Summary {
     pub up_to_post: i32,
     pub body: String,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 pub async fn summary(pool: &PgPool, item: i64, kind: &str, locale: &str) -> Result<Option<Summary>, Error> {
@@ -300,7 +300,7 @@ pub async fn save_labels(
 
 #[derive(Debug, Clone, FromRow)]
 pub struct MoodRow {
-    pub day: NaiveDate,
+    pub day: Date,
     pub positive: i64,
     pub neutral: i64,
     pub negative: i64,
@@ -375,7 +375,7 @@ pub struct Embedding<'a> {
     pub vec: &'a [u8],
     pub dims: i32,
     pub hash: &'a str,
-    pub read_at: DateTime<Utc>,
+    pub read_at: Timestamp,
 }
 
 pub async fn upsert_embedding(pool: &PgPool, e: &Embedding<'_>) -> Result<(), Error> {
@@ -398,7 +398,7 @@ pub async fn upsert_embedding(pool: &PgPool, e: &Embedding<'_>) -> Result<(), Er
 }
 
 /// Marks a vector as up to date with the text read at `read_at`, which turned out not to differ.
-pub async fn keep_embedding(pool: &PgPool, item: i64, node: i64, read_at: DateTime<Utc>) -> Result<(), Error> {
+pub async fn keep_embedding(pool: &PgPool, item: i64, node: i64, read_at: Timestamp) -> Result<(), Error> {
     sqlx::query("UPDATE ai_embeddings SET node_id = $2, updated_at = $3 WHERE item_id = $1")
         .bind(item)
         .bind(node)
@@ -430,7 +430,7 @@ pub struct EmbeddingWork {
     pub opening: String,
     /// The hash of the text the stored vector of this model was made from.
     pub embedded_hash: Option<String>,
-    pub read_at: DateTime<Utc>,
+    pub read_at: Timestamp,
 }
 
 /// Topics whose embedding is missing, was made by another model, or may be older than the topic's
@@ -564,7 +564,7 @@ crate::sql::delete_by_id!(delete_persona, "ai_personas");
 pub async fn topic_cards(
     pool: &PgPool,
     ids: &[i64],
-) -> Result<Vec<(i64, String, String, i64, Option<String>, DateTime<Utc>, String)>, Error> {
+) -> Result<Vec<(i64, String, String, i64, Option<String>, Timestamp, String)>, Error> {
     sqlx::query_as(
         "SELECT i.id, i.slug, i.title, i.node_id, u.username, i.created_at,
                 left(COALESCE(bf_strip_hidden(p.raw), ''), 220)

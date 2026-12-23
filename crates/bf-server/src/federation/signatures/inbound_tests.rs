@@ -42,7 +42,7 @@ fn a_valid_request_verifies_and_its_digest_and_date_pass() {
     let f = fixture();
     assert!(signature_ok(&f, &f.pem, &f.headers, &uri()));
     assert!(digest_matches(f.headers.get("digest").unwrap().to_str().unwrap(), &f.body));
-    assert!(date_fresh(f.headers.get("date").unwrap().to_str().unwrap(), chrono::Utc::now()).is_ok());
+    assert!(date_fresh(f.headers.get("date").unwrap().to_str().unwrap(), bf_core::time::Utc::now()).is_ok());
     assert!(host_matches(f.headers.get("host").unwrap().to_str().ok(), "forum.example"));
 }
 
@@ -77,12 +77,12 @@ fn a_changed_date_host_or_content_type_breaks_the_signature() {
 
 #[test]
 fn a_stale_or_future_date_is_refused() {
-    let now = chrono::Utc::now();
-    let fmt = |d: chrono::Duration| (now + d).format("%a, %d %b %Y %H:%M:%S GMT").to_string();
-    assert!(date_fresh(&fmt(chrono::Duration::seconds(-290)), now).is_ok());
-    assert!(date_fresh(&fmt(chrono::Duration::seconds(-310)), now).is_err());
-    assert!(date_fresh(&fmt(chrono::Duration::seconds(310)), now).is_err());
-    assert!(date_fresh(&fmt(chrono::Duration::days(-1)), now).is_err());
+    let now = bf_core::time::Utc::now();
+    let fmt = |d: bf_core::time::Duration| (now + d).format("%a, %d %b %Y %H:%M:%S GMT").to_string();
+    assert!(date_fresh(&fmt(bf_core::time::Duration::seconds(-290)), now).is_ok());
+    assert!(date_fresh(&fmt(bf_core::time::Duration::seconds(-310)), now).is_err());
+    assert!(date_fresh(&fmt(bf_core::time::Duration::seconds(310)), now).is_err());
+    assert!(date_fresh(&fmt(bf_core::time::Duration::days(-1)), now).is_err());
     assert!(date_fresh("", now).is_err());
     assert!(date_fresh("2026-11-09T12:00:00Z", now).is_err(), "not an HTTP date");
 }

@@ -198,7 +198,7 @@ async fn send_one(row: &push::Due, key: &SecretKey, subject: &str, payload: &[u8
     let sender = <SecretKey as p256::elliptic_curve::Generate>::generate();
     let salt: [u8; 16] = rand::random();
     let body = encrypt(payload, &subscriber, &auth, &sender, &salt)?;
-    let authorization = vapid_header(&row.endpoint, key, subject, chrono::Utc::now().timestamp())?;
+    let authorization = vapid_header(&row.endpoint, key, subject, bf_core::time::Utc::now().timestamp())?;
     crate::platform::outbound::post_public(
         &row.endpoint,
         &[("content-encoding", "aes128gcm"), ("ttl", "86400"), ("authorization", &authorization)],

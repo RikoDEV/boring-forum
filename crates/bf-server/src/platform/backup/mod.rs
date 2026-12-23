@@ -162,7 +162,7 @@ impl Running {
         }
         a.running = Some(kind);
         a.phase = String::new();
-        a.started_at = Some(chrono::Utc::now().to_rfc3339());
+        a.started_at = Some(bf_core::time::Utc::now().to_rfc3339());
         Some(Self(()))
     }
 
@@ -179,7 +179,7 @@ impl Drop for Running {
         if let Some(a) = lock().as_mut() {
             a.running = None;
             a.phase = String::new();
-            a.last_finished_at = Some(chrono::Utc::now().to_rfc3339());
+            a.last_finished_at = Some(bf_core::time::Utc::now().to_rfc3339());
         }
     }
 }
@@ -281,7 +281,7 @@ impl Drop for Cleanup {
 /// Takes a backup into `dir`. `uploads` is the uploaded files' folder, or `None` to leave them out.
 pub async fn create(pool: &PgPool, dir: &Path, uploads: Option<&Path>, trigger: &str) -> Result<Backup> {
     private_dir(dir)?;
-    let now = chrono::Utc::now();
+    let now = bf_core::time::Utc::now();
     let schema_version = db::schema_version(pool).await?;
     let name = format!("{PREFIX}{}-v{schema_version}{SUFFIX}", now.format("%Y-%m-%d-%H%M%S"));
     let work = dir.join(format!(".work-{}", now.format("%Y%m%d%H%M%S%3f")));
@@ -332,7 +332,7 @@ pub async fn create(pool: &PgPool, dir: &Path, uploads: Option<&Path>, trigger: 
 }
 
 fn pack(work: &Path, partial: &Path, manifest: &Manifest, uploads: Option<&Path>) -> Result<()> {
-    let mtime = u64::try_from(chrono::Utc::now().timestamp()).unwrap_or(0);
+    let mtime = u64::try_from(bf_core::time::Utc::now().timestamp()).unwrap_or(0);
     let out = BufWriter::new(private_file(partial)?);
     let mut w = tar::Writer::new(GzEncoder::new(out, Compression::default()));
     w.append_bytes("manifest.json", &serde_json::to_vec_pretty(manifest)?, mtime)?;
@@ -459,7 +459,7 @@ fn place_uploads(from: &Path, to: &Path) -> Result<()> {
 /// allowed to truncate and rewrite every table: the migration role when one is configured.
 pub async fn restore(pool: &PgPool, archive: &Path, uploads_to: &Path) -> Result<Manifest> {
     let parent = archive.parent().unwrap_or_else(|| Path::new("."));
-    let work = parent.join(format!(".restore-{}", chrono::Utc::now().format("%Y%m%d%H%M%S%3f")));
+    let work = parent.join(format!(".restore-{}", bf_core::time::Utc::now().format("%Y%m%d%H%M%S%3f")));
     private_dir(&work)?;
     let _cleanup = Cleanup(work.clone());
 

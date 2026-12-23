@@ -65,7 +65,7 @@ async fn security_txt(State(state): State<AppState>) -> Result<Response, AppErro
         return Err(AppError::NotFound);
     }
     let base = state.config.base_url.trim_end_matches('/');
-    let expires = (chrono::Utc::now() + chrono::Duration::days(180)).format("%Y-%m-%dT%H:%M:%SZ");
+    let expires = (bf_core::time::Utc::now() + bf_core::time::Duration::days(180)).format("%Y-%m-%dT%H:%M:%SZ");
     let mut body = format!("Contact: {contact}\nExpires: {expires}\n");
     let policy = s.str("security_policy_url").trim();
     if policy.starts_with("https://") {

@@ -1,6 +1,6 @@
 //! Site traffic: page views as the middleware records them, and the dashboard's report on them.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use serde::Serialize;
 pub use sqlx::Error;
 use sqlx::{FromRow, PgPool};
@@ -8,7 +8,7 @@ use sqlx::{FromRow, PgPool};
 /// One page view to store.
 #[derive(Debug, Clone)]
 pub struct View {
-    pub at: DateTime<Utc>,
+    pub at: Timestamp,
     pub path: String,
     pub referrer: Option<String>,
     pub country: Option<String>,
@@ -37,7 +37,7 @@ pub async fn insert(pool: &PgPool, views: &[View]) -> Result<(), Error> {
 
 #[derive(Debug, Serialize, FromRow)]
 pub struct Day {
-    pub day: chrono::NaiveDate,
+    pub day: bf_core::time::Date,
     pub member: i64,
     pub anonymous: i64,
     pub crawler: i64,

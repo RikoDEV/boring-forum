@@ -102,7 +102,7 @@ async fn act(State(state): State<AppState>, v: Viewer, Form(f): Form<ActForm>) -
             if reason.is_empty() || reason.chars().count() > 500 {
                 return Err(AppError::Validation("Give a reason of up to 500 characters.".into()));
             }
-            let until = chrono::Utc::now() + chrono::Duration::days(days);
+            let until = bf_core::time::Utc::now() + bf_core::time::Duration::days(days);
             // A moderator does not shorten what an administrator (or the upload quarantine) imposed.
             if !v.actor.is_admin {
                 let (suspension, silence) =
@@ -165,7 +165,7 @@ async fn act(State(state): State<AppState>, v: Viewer, Form(f): Form<ActForm>) -
             // whatever was added on top of it since.
             if !v.actor.is_admin {
                 let (suspension, silence) =
-                    members::admin_restriction_after(pool, target.id.get(), chrono::Utc::now()).await.db()?;
+                    members::admin_restriction_after(pool, target.id.get(), bf_core::time::Utc::now()).await.db()?;
                 if suspension || silence {
                     return Err(AppError::Validation("Only an administrator can lift this restriction.".into()));
                 }
@@ -366,7 +366,7 @@ async fn add_ban(State(state): State<AppState>, v: Viewer, Form(f): Form<BanForm
         .parse::<i64>()
         .ok()
         .filter(|d| *d > 0)
-        .map(|d| chrono::Utc::now() + chrono::Duration::days(d.min(3650)));
+        .map(|d| bf_core::time::Utc::now() + bf_core::time::Duration::days(d.min(3650)));
     let ban = bans::add_until(
         state.db()?,
         &f.kind,

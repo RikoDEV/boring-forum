@@ -513,7 +513,7 @@ pub(super) async fn change_username(
         .await;
     }
     if let Some(last) = users::last_rename(pool, user.id).await.db()?
-        && chrono::Utc::now() - last < chrono::Duration::days(days)
+        && bf_core::time::Utc::now() - last < bf_core::time::Duration::days(days)
     {
         return err(v.t().msgf("You can change your username once every {days} days.", &[("days", &days.to_string())]))
             .await;

@@ -188,7 +188,7 @@ pub(crate) async fn sign_links(State(state): State<AppState>, mut req: Request, 
     if mode == "off" || !is_guest_get(&req) {
         return next.run(req).await;
     }
-    let now = chrono::Utc::now().timestamp();
+    let now = bf_core::time::Utc::now().timestamp();
     let window = window(&state);
     let bucket = now / window;
     if let Some(v) = req.headers().get(header::IF_NONE_MATCH).and_then(|v| v.to_str().ok()).map(str::to_owned) {

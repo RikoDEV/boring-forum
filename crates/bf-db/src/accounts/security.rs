@@ -2,7 +2,7 @@
 
 use crate::admin::audit::{Entry, record};
 use bf_core::ids::UserId;
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use sqlx::{FromRow, PgPool};
 
 type Error = sqlx::Error;
@@ -359,10 +359,7 @@ pub async fn identities(pool: &PgPool, user_id: UserId) -> Result<Vec<(String, O
 }
 
 /// Linked sign-ins with the moment each was linked, for the settings page.
-pub async fn identity_rows(
-    pool: &PgPool,
-    user_id: UserId,
-) -> Result<Vec<(String, Option<String>, DateTime<Utc>)>, Error> {
+pub async fn identity_rows(pool: &PgPool, user_id: UserId) -> Result<Vec<(String, Option<String>, Timestamp)>, Error> {
     sqlx::query_as("SELECT provider, email, created_at FROM user_identities WHERE user_id = $1 ORDER BY provider")
         .bind(user_id)
         .fetch_all(pool)
@@ -517,8 +514,8 @@ pub struct PasskeyRow {
     pub public_key: Vec<u8>,
     pub sign_count: i64,
     pub name: String,
-    pub created_at: DateTime<Utc>,
-    pub last_used_at: Option<DateTime<Utc>>,
+    pub created_at: Timestamp,
+    pub last_used_at: Option<Timestamp>,
 }
 
 macro_rules! pk_cols {
@@ -707,7 +704,7 @@ pub async fn login_blocked_until(
     user_id: Option<UserId>,
     login: &str,
     ip: Option<std::net::IpAddr>,
-) -> Result<Option<DateTime<Utc>>, Error> {
+) -> Result<Option<Timestamp>, Error> {
     login_blocked_until_for(pool, user_id, login, ip, false).await
 }
 
@@ -721,7 +718,7 @@ pub async fn login_blocked_until_for(
     login: &str,
     ip: Option<std::net::IpAddr>,
     trusted_device: bool,
-) -> Result<Option<DateTime<Utc>>, Error> {
+) -> Result<Option<Timestamp>, Error> {
     sqlx::query_scalar(
         "SELECT greatest(
            (SELECT locked_until FROM users WHERE id = $1 AND locked_until > now()
@@ -745,7 +742,7 @@ pub async fn login_blocked_until_for(
     .await
 }
 
-pub async fn locked_until(pool: &PgPool, user_id: UserId) -> Result<Option<DateTime<Utc>>, Error> {
+pub async fn locked_until(pool: &PgPool, user_id: UserId) -> Result<Option<Timestamp>, Error> {
     sqlx::query_scalar("SELECT locked_until FROM users WHERE id = $1 AND locked_until > now()")
         .bind(user_id)
         .fetch_optional(pool)
@@ -757,7 +754,7 @@ pub async fn locked_until(pool: &PgPool, user_id: UserId) -> Result<Option<DateT
 pub struct FailedLogin {
     pub login: String,
     pub ip: Option<String>,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 pub async fn failed_logins(pool: &PgPool, limit: i64) -> Result<Vec<FailedLogin>, Error> {

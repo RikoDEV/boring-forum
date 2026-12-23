@@ -61,7 +61,7 @@ version = "0.3.0"
 criteria = "safe-to-run"
 
 [[exemptions.ammonia]]
-version = "4.2.5"
+version = "4.2.7"
 criteria = "safe-to-run"
 
 [[exemptions.android_system_properties]]
@@ -258,10 +258,6 @@ criteria = "safe-to-run"
 
 [[exemptions.chacha20]]
 version = "0.10.2"
-criteria = "safe-to-run"
-
-[[exemptions.chrono]]
-version = "0.4.45"
 criteria = "safe-to-run"
 
 [[exemptions.cipher]]
@@ -735,6 +731,22 @@ criteria = "safe-to-run"
 [[exemptions.itoa]]
 version = "1.0.19"
 criteria = "safe-to-deploy"
+
+[[exemptions.jiff]]
+version = "1.1.1"
+criteria = "safe-to-run"
+
+[[exemptions.jiff-core]]
+version = "1.1.1"
+criteria = "safe-to-run"
+
+[[exemptions.jiff-sqlx]]
+version = "1.0.0"
+criteria = "safe-to-run"
+
+[[exemptions.jiff-static]]
+version = "1.1.1"
+criteria = "safe-to-run"
 
 [[exemptions.jni]]
 version = "0.21.1"

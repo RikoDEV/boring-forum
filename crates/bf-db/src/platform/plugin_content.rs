@@ -1,7 +1,7 @@
 //! What a plugin content app keeps in the core besides its own tables: documents it offers to
 //! site search, entries it holds for a moderator, and ranges of its stored files.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 pub use sqlx::Error;
 use sqlx::PgPool;
 
@@ -92,7 +92,7 @@ pub struct DocHit {
     pub url: String,
     pub author: Option<String>,
     pub snippet: String,
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
 }
 
 /// Documents matching `q` that this viewer may find: the entry has no permission key, or the
@@ -138,7 +138,7 @@ pub struct ReviewItem {
     pub excerpt: String,
     pub url: String,
     pub submitted_by: Option<String>,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 /// Entries held for review per plugin, so a plugin cannot fill the queue.
@@ -222,7 +222,7 @@ pub async fn withdraw(pool: &PgPool, plugin: &str, kind: &str, reference: &str) 
 }
 
 /// Size and type of a stored file, without its bytes.
-pub async fn file_head(pool: &PgPool, plugin: &str, path: &str) -> Result<Option<(String, i64, DateTime<Utc>)>, Error> {
+pub async fn file_head(pool: &PgPool, plugin: &str, path: &str) -> Result<Option<(String, i64, Timestamp)>, Error> {
     sqlx::query_as(
         "SELECT content_type, octet_length(data)::bigint, created_at FROM plugin_files WHERE plugin = $1 AND path = $2",
     )

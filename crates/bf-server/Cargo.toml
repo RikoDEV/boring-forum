@@ -23,7 +23,6 @@ bf-web = { path = "../bf-web" }
 bf-cook = { path = "../bf-cook" }
 bf-seo = { path = "../bf-seo" }
 bf-realtime = { path = "../bf-realtime" }
-chrono.workspace = true
 futures-util.workspace = true
 # Incoming mail comes in any character set (Polish clients still send windows-1250).
 encoding_rs = "0.8"

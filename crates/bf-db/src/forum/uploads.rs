@@ -1,6 +1,6 @@
 //! Uploads (files stored on disk, metadata here), avatars and composer drafts.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 pub use sqlx::Error;
 use sqlx::{FromRow, PgPool};
 
@@ -190,7 +190,7 @@ pub async fn avatar_key(pool: &PgPool, username: &str) -> Result<Option<String>,
 #[derive(Debug, Clone, FromRow)]
 pub struct Draft {
     pub data: serde_json::Value,
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
 }
 
 pub async fn draft(pool: &PgPool, user_id: i64, context: &str) -> Result<Option<Draft>, Error> {
@@ -231,7 +231,7 @@ pub async fn delete_draft(pool: &PgPool, user_id: i64, context: &str) -> Result<
         .map(|_| ())
 }
 
-pub async fn drafts(pool: &PgPool, user_id: i64) -> Result<Vec<(String, serde_json::Value, DateTime<Utc>)>, Error> {
+pub async fn drafts(pool: &PgPool, user_id: i64) -> Result<Vec<(String, serde_json::Value, Timestamp)>, Error> {
     sqlx::query_as("SELECT context, data, updated_at FROM drafts WHERE user_id = $1 ORDER BY updated_at DESC LIMIT 50")
         .bind(user_id)
         .fetch_all(pool)

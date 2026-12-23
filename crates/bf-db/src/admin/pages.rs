@@ -1,6 +1,6 @@
 //! Custom pages made in the admin panel.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use serde::Serialize;
 use sqlx::{FromRow, PgPool};
 
@@ -15,7 +15,7 @@ pub struct Page {
     pub template: String,
     pub visibility: String,
     pub published: bool,
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
     /// An address of its own, such as `/about`, instead of `/page/{slug}`.
     pub path: Option<String>,
 }

@@ -225,7 +225,7 @@ async fn api_key_rows(
             let expires = k.expires_at.map_or_else(
                 || v.t().msg("no expiry"),
                 |at| {
-                    if at < chrono::Utc::now() {
+                    if at < bf_core::time::Utc::now() {
                         v.t().msg("expired")
                     } else {
                         v.t().msgf("expires {date}", &[("date", &at.format("%Y-%m-%d").to_string())])

@@ -1,7 +1,7 @@
 //! SEO output: sitemaps, RSS, JSON-LD and robots.txt. Pure functions over
 //! plain data, so pages and jobs share them.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::{Timestamp, Utc};
 use serde_json::{Value, json};
 
 /// Escapes text for XML element content and attribute values.
@@ -28,7 +28,7 @@ pub const SITEMAP_CHUNK: usize = 50_000;
 
 pub struct SitemapUrl {
     pub loc: String,
-    pub lastmod: Option<DateTime<Utc>>,
+    pub lastmod: Option<Timestamp>,
 }
 
 pub fn sitemap(urls: &[SitemapUrl]) -> String {
@@ -79,7 +79,7 @@ pub struct FeedItem {
     pub title: String,
     pub link: String,
     pub description_html: String,
-    pub published: DateTime<Utc>,
+    pub published: Timestamp,
 }
 
 pub fn rss(title: &str, link: &str, description: &str, items: &[FeedItem]) -> String {
@@ -243,7 +243,7 @@ pub fn excerpt(html: &str, max: usize) -> String {
 pub struct JsonLdPost<'a> {
     pub author: &'a str,
     pub author_url: &'a str,
-    pub date: DateTime<Utc>,
+    pub date: Timestamp,
     pub text: String,
     pub url: &'a str,
 }
@@ -333,7 +333,7 @@ pub struct JsonLdProfile<'a> {
     pub name: &'a str,
     pub url: &'a str,
     pub image: Option<&'a str>,
-    pub joined: DateTime<Utc>,
+    pub joined: Timestamp,
     pub about: Option<&'a str>,
     pub post_count: i64,
 }
@@ -369,8 +369,8 @@ pub struct JsonLdEvent<'a> {
     pub name: &'a str,
     pub url: &'a str,
     pub description: Option<&'a str>,
-    pub starts: DateTime<Utc>,
-    pub ends: Option<DateTime<Utc>>,
+    pub starts: Timestamp,
+    pub ends: Option<Timestamp>,
     /// A street address or a place name; `None` for an online event.
     pub location: Option<&'a str>,
     pub online_url: Option<&'a str>,
@@ -449,10 +449,9 @@ pub fn json_ld_script(v: &Value) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::TimeZone;
 
-    fn t() -> DateTime<Utc> {
-        Utc.with_ymd_and_hms(2026, 10, 1, 12, 0, 0).unwrap()
+    fn t() -> Timestamp {
+        Timestamp::parse_from_rfc3339("2026-10-01T12:00:00Z").unwrap()
     }
 
     #[test]
@@ -555,7 +554,7 @@ mod tests {
             title: "a < b".into(),
             link: "https://f.test/t/1-x".into(),
             description_html: "<p>hi</p>".into(),
-            published: chrono::DateTime::from_timestamp(0, 0).unwrap(),
+            published: bf_core::time::Timestamp::from_timestamp(0, 0).unwrap(),
         }];
         let a = atom("Site", "https://f.test/", "https://f.test/latest.atom", "Site", &items);
         assert!(a.contains("<title>a &lt; b</title>") && a.contains("&lt;p&gt;hi&lt;/p&gt;"));

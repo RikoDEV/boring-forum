@@ -89,7 +89,7 @@ fn parse_last_topics(rows: &[String]) -> std::collections::HashMap<i64, (String,
             let mut f = row.splitn(6, '|');
             let (node, item, slug) = (f.next()?.parse().ok()?, f.next()?.parse().ok()?, f.next()?);
             let (poster, at, title) = (f.next()?, f.next()?.parse().ok()?, f.next()?);
-            let at = chrono::DateTime::from_timestamp(at, 0)?;
+            let at = bf_core::time::Timestamp::from_timestamp(at, 0)?;
             let poster = if poster.is_empty() { "deleted" } else { poster };
             Some((node, (topic_path(item, slug), title.to_owned(), poster.to_owned(), ago(at))))
         })
@@ -274,7 +274,7 @@ async fn forum(
         unsolved: show == "unsolved",
         author_id: ((show == "mine").then(|| v.user.as_ref().map(|u| u.id)).flatten()).map(bf_core::ids::UserId::get),
         tag: Some(q.tag.as_str()).filter(|t| !t.is_empty()).map(str::to_owned),
-        after: chrono::NaiveDate::parse_from_str(q.after.trim(), "%Y-%m-%d").ok(),
+        after: bf_core::time::Date::parse_from_str(q.after.trim(), "%Y-%m-%d").ok(),
         unread: show == "unread",
         include_unlisted: tree.perms(&v.actor, id).has(Perms::MODERATE),
         include_deleted: tree.perms(&v.actor, id).has(Perms::MODERATE),
@@ -388,7 +388,7 @@ async fn forum(
         prefixes: prefixes.clone(),
         body: node.template_md.clone().unwrap_or_default(),
         event_open: q.event == "1",
-        event_date: chrono::NaiveDate::parse_from_str(&q.date, "%Y-%m-%d").map(|d| d.to_string()).unwrap_or_default(),
+        event_date: bf_core::time::Date::parse_from_str(&q.date, "%Y-%m-%d").map(|d| d.to_string()).unwrap_or_default(),
     });
     // Ideas: members vote from the list, and see how many votes they have left.
     let ideas_voter = node.mode == "ideas" && v.user.is_some() && !v.actor.silenced;

@@ -1,6 +1,6 @@
 //! Content-Security-Policy violations browsers reported, grouped (ACP → System log).
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use serde::Serialize;
 use sqlx::{FromRow, PgPool};
 
@@ -27,8 +27,8 @@ pub struct Row {
     pub line: i32,
     pub page: String,
     pub count: i64,
-    pub first_seen: DateTime<Utc>,
-    pub last_seen: DateTime<Utc>,
+    pub first_seen: Timestamp,
+    pub last_seen: Timestamp,
 }
 
 /// Counts one report.

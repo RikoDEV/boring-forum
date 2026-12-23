@@ -58,7 +58,7 @@ fn sample_summary(base: &str) -> bf_web::mail::Summary {
             forum: forum.to_owned(),
             title: title.to_owned(),
             url: format!("{base}/t/sample/{id}"),
-            created: chrono::Utc::now() - chrono::Duration::days(i64::from(id)),
+            created: bf_core::time::Utc::now() - bf_core::time::Duration::days(i64::from(id)),
             author: author.to_owned(),
             excerpt: excerpt.iter().map(|p| (*p).to_owned()).collect(),
             image: (id == 1).then(|| SAMPLE_PICTURE_PATH.to_owned()),
@@ -173,7 +173,7 @@ fn sample(settings: &Settings, base_url: &str, kind: &str, lang: &str) -> Result
         }
         "login" => {
             let (subject, body) =
-                crate::auth::login::new_login_mail(&t, "Marta", "203.0.113.24", site, chrono::Utc::now(), base);
+                crate::auth::login::new_login_mail(&t, "Marta", "203.0.113.24", site, bf_core::time::Utc::now(), base);
             Sample { subject, body, ..Sample::default() }
         }
         "security" => {

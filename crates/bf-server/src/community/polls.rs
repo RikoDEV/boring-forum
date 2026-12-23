@@ -17,8 +17,8 @@ use bf_core::AppError;
 use bf_core::html::esc;
 use bf_core::perms::Perms;
 use bf_core::slug::topic_path;
+use bf_core::time::{DateTime, Timestamp, Utc};
 use bf_db::community::polls::{self, Edit, Edited, NewPoll, Poll};
-use chrono::{DateTime, NaiveDateTime, Utc};
 use serde_json::json;
 
 pub fn router() -> Router<AppState> {
@@ -55,7 +55,7 @@ struct Parsed {
     options: Vec<String>,
     kind: String,
     max_choices: i32,
-    closes_at: Option<DateTime<Utc>>,
+    closes_at: Option<Timestamp>,
     results: String,
     is_public: bool,
     final_votes: bool,
@@ -80,7 +80,7 @@ async fn parse(
     v: &Viewer,
     f: &Fields,
     kind: Option<&str>,
-    keep_closing: Option<Option<DateTime<Utc>>>,
+    keep_closing: Option<Option<Timestamp>>,
 ) -> Result<Parsed, AppError> {
     let user = v.require_user()?;
     let kind = match kind.unwrap_or_else(|| f.get("kind")) {
@@ -288,9 +288,9 @@ async fn set_closing(
 enum When {
     None,
     /// A full RFC 3339 time: a definite moment.
-    At(DateTime<Utc>),
+    At(Timestamp),
     /// `2026-12-01T18:30` (a `datetime-local` value): a wall-clock time in the member's zone.
-    Local(NaiveDateTime),
+    Local(DateTime),
 }
 
 fn parse_when(s: &str) -> Result<When, AppError> {
@@ -298,10 +298,10 @@ fn parse_when(s: &str) -> Result<When, AppError> {
     if s.is_empty() {
         return Ok(When::None);
     }
-    if let Ok(t) = DateTime::parse_from_rfc3339(s) {
-        return Ok(When::At(t.with_timezone(&Utc)));
+    if let Ok(t) = Timestamp::parse_from_rfc3339(s) {
+        return Ok(When::At(t));
     }
-    NaiveDateTime::parse_from_str(s, "%Y-%m-%dT%H:%M")
+    DateTime::parse_from_str(s, "%Y-%m-%dT%H:%M")
         .map(When::Local)
         .map_err(|_| AppError::Validation("That closing time is not a date and time.".into()))
 }

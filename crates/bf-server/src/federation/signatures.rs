@@ -49,7 +49,7 @@ pub(super) fn digest_header(body: &[u8]) -> String {
 }
 
 pub(super) fn http_date() -> String {
-    chrono::Utc::now().format("%a, %d %b %Y %H:%M:%S GMT").to_string()
+    bf_core::time::Utc::now().format("%a, %d %b %Y %H:%M:%S GMT").to_string()
 }
 
 /// Headers for a signed request (draft-cavage-http-signatures-12, RSA-SHA256).

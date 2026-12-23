@@ -1,7 +1,7 @@
 //! Site announcements.
 
 use crate::community::promotion::yes;
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgPool};
 
@@ -17,8 +17,8 @@ pub struct Announcement {
     pub body_html: String,
     #[serde(default = "yes")]
     pub enabled: bool,
-    pub starts_at: Option<DateTime<Utc>>,
-    pub ends_at: Option<DateTime<Utc>>,
+    pub starts_at: Option<Timestamp>,
+    pub ends_at: Option<Timestamp>,
 }
 
 pub async fn announcements(pool: &PgPool) -> Result<Vec<Announcement>, Error> {

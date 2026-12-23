@@ -62,7 +62,7 @@ impl Configured {
                 &self.client_id,
                 &a.pem,
                 &a.base,
-                chrono::Utc::now().timestamp(),
+                bf_core::time::Utc::now().timestamp(),
             )
             .map_err(AppError::internal),
             None => Ok(self.client_secret.clone()),
@@ -325,7 +325,7 @@ async fn form_post(
 fn apple_user(c: &Configured, token: &Value, name: Option<String>) -> Result<ExternalUser, AppError> {
     let a = c.apple.as_ref().ok_or(AppError::NotFound)?;
     let id_token = token["id_token"].as_str().ok_or_else(|| AppError::BadRequest("No id_token from Apple".into()))?;
-    let claims = oauth::id_token_claims(id_token, &a.base, &c.client_id, chrono::Utc::now().timestamp())
+    let claims = oauth::id_token_claims(id_token, &a.base, &c.client_id, bf_core::time::Utc::now().timestamp())
         .map_err(AppError::BadRequest)?;
     let subject = str_field(&claims, "sub").ok_or_else(|| AppError::BadRequest("No user id from Apple".into()))?;
     let email = str_field(&claims, "email");

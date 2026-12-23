@@ -98,7 +98,7 @@ fn fill(template: &str, author: &str, title: &str, markdown: bool) -> String {
     template
         .replace("{author}", &author)
         .replace("{title}", &title)
-        .replace("{date}", &chrono::Utc::now().format("%Y-%m-%d").to_string())
+        .replace("{date}", &bf_core::time::Utc::now().format("%Y-%m-%d").to_string())
 }
 
 async fn bot(state: &AppState) -> Option<(i64, String)> {

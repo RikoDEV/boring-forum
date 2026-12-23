@@ -1,7 +1,7 @@
 //! The mail outbox, bounces, bulk mail and unsubscribe tokens.
 
 use crate::admin::audit::{Entry, record};
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use sqlx::{FromRow, PgPool};
 
 type Error = sqlx::Error;
@@ -280,8 +280,8 @@ pub struct MassMessage {
     pub recipients: i32,
     pub delivered: i32,
     pub status: String,
-    pub created_at: DateTime<Utc>,
-    pub finished_at: Option<DateTime<Utc>>,
+    pub created_at: Timestamp,
+    pub finished_at: Option<Timestamp>,
 }
 
 /// Records a new delivery to `ids`. The list is kept as it is until delivery ends: `delivered`

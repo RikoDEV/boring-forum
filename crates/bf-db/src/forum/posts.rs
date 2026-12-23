@@ -1,7 +1,7 @@
 //! Posts: creation, edits, states, counts and the cooked HTML cache.
 
 use crate::admin::audit::{Entry, record};
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use sqlx::{FromRow, PgPool, Postgres, Transaction};
 
 type Error = sqlx::Error;
@@ -21,7 +21,7 @@ pub struct PostRow {
     /// The post this one answers: (number, author).
     pub reply_to_number: Option<i32>,
     pub reply_to_author: Option<String>,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     /// Poster IP as text; only shown to moderators.
     pub liked: bool,
     pub bookmarked: bool,
@@ -462,7 +462,7 @@ pub struct PostRef {
     pub post_number: i32,
     pub node_id: i64,
     pub edit_count: i32,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub edit_locked: bool,
     pub state: String,
 }
@@ -797,7 +797,7 @@ pub async fn deleted_refs(pool: &PgPool, items: &[i64], numbers: &[i32]) -> Resu
 pub async fn post_timeline(
     pool: &PgPool,
     ids: &[i64],
-) -> Result<Vec<(i64, Option<DateTime<Utc>>, Option<DateTime<Utc>>)>, Error> {
+) -> Result<Vec<(i64, Option<Timestamp>, Option<Timestamp>)>, Error> {
     sqlx::query_as(
         "SELECT p.id,
                 (SELECT max(q.created_at) FROM posts q WHERE q.author_id = p.author_id AND q.created_at < p.created_at
@@ -838,6 +838,6 @@ pub async fn seconds_since_last_post(pool: &PgPool, user_id: i64) -> Result<Opti
     .await
 }
 
-pub async fn newest_posts(pool: &PgPool, limit: i64) -> Result<Vec<(DateTime<Utc>, String)>, Error> {
+pub async fn newest_posts(pool: &PgPool, limit: i64) -> Result<Vec<(Timestamp, String)>, Error> {
     sqlx::query_as("SELECT created_at, raw FROM posts ORDER BY id DESC LIMIT $1").bind(limit).fetch_all(pool).await
 }

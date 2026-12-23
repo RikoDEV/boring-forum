@@ -1,7 +1,7 @@
 //! IP and email bans, flood checks and new-device detection.
 
 use crate::admin::audit::{Entry, record};
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use serde::Serialize;
 pub use sqlx::Error;
 use sqlx::{FromRow, PgPool};
@@ -13,9 +13,9 @@ pub struct Ban {
     pub kind: String,
     pub value: String,
     pub reason: Option<String>,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     /// After this moment the ban no longer applies. `None`: until lifted.
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
 }
 
 macro_rules! live {
@@ -51,7 +51,7 @@ pub async fn add_until(
     value: &str,
     reason: Option<&str>,
     actor: Option<i64>,
-    expires: Option<DateTime<Utc>>,
+    expires: Option<Timestamp>,
 ) -> Result<i64, Error> {
     let mut tx = pool.begin().await?;
     let id: i64 = sqlx::query_scalar(

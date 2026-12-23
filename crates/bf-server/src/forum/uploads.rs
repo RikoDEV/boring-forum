@@ -575,7 +575,7 @@ async fn serve(
     let mode = state.settings().str("hotlink_protection").to_owned();
     let ext = original_key.rsplit('.').next().unwrap_or_default();
     let covered = super::upload_links::covers(&mode, ext);
-    let now = chrono::Utc::now().timestamp();
+    let now = bf_core::time::Utc::now().timestamp();
     let signed_until = super::upload_access::signature_until(query.as_deref(), &original_key[..64], now);
     if super::upload_access::link_refused(covered, &headers, v.user.is_some(), signed_until.is_some()) {
         return Err(AppError::Forbidden);

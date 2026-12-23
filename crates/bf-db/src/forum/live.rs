@@ -1,14 +1,14 @@
 //! Live topics: sessions, questions and votes.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 pub use sqlx::Error;
 use sqlx::{FromRow, PgPool};
 
 #[derive(Debug, Clone, FromRow)]
 pub struct Session {
     pub item_id: i64,
-    pub starts_at: DateTime<Utc>,
-    pub ends_at: DateTime<Utc>,
+    pub starts_at: Timestamp,
+    pub ends_at: Timestamp,
     pub hosts: Vec<i64>,
     pub moderated: bool,
     /// (id, username) of each host.
@@ -33,8 +33,8 @@ pub async fn session(pool: &PgPool, item: i64) -> Result<Option<Session>, Error>
 pub async fn save(
     pool: &PgPool,
     item: i64,
-    starts: DateTime<Utc>,
-    ends: DateTime<Utc>,
+    starts: Timestamp,
+    ends: Timestamp,
     hosts: &[i64],
     moderated: bool,
     by: i64,
@@ -81,7 +81,7 @@ pub struct Question {
     pub votes: i32,
     pub answer_post: Option<i32>,
     pub voted: bool,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 /// Questions of a session, most votes first. Pending and rejected ones only for those who
@@ -184,10 +184,7 @@ pub async fn latest_host_post(pool: &PgPool, item: i64, hosts: &[i64]) -> Result
 }
 
 /// Sessions running now or starting within a month, for /live: (item, title, slug, starts, ends).
-pub async fn upcoming(
-    pool: &PgPool,
-    nodes: &[i64],
-) -> Result<Vec<(i64, String, String, DateTime<Utc>, DateTime<Utc>)>, Error> {
+pub async fn upcoming(pool: &PgPool, nodes: &[i64]) -> Result<Vec<(i64, String, String, Timestamp, Timestamp)>, Error> {
     sqlx::query_as(
         "SELECT i.id, i.title, i.slug, s.starts_at, s.ends_at FROM live_sessions s JOIN items i ON i.id = s.item_id
          WHERE s.ends_at > now() - interval '7 days' AND s.starts_at < now() + interval '31 days'

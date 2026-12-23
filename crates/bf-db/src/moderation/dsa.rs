@@ -1,7 +1,7 @@
 //! EU Digital Services Act records: Art. 16 notices, Art. 17 statements of reasons,
 //! Art. 20 appeals, and the counts for the Art. 15/24 transparency report.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use serde::Serialize;
 use sqlx::{FromRow, PgPool};
 
@@ -59,7 +59,7 @@ pub struct Notice {
     pub notifier_name: String,
     pub notifier_email: String,
     pub status: String,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 macro_rules! notice_cols {
@@ -182,7 +182,7 @@ pub async fn post_still_restricted(pool: &PgPool, post: i64, statement: i64) -> 
 
 /// Whether the post is deleted by the removal a statement made at `stated` is about, and not by
 /// a later one. (A removal comes before its statement.)
-pub async fn deleted_since_before(pool: &PgPool, post: i64, stated: DateTime<Utc>) -> Result<bool, Error> {
+pub async fn deleted_since_before(pool: &PgPool, post: i64, stated: Timestamp) -> Result<bool, Error> {
     sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM posts WHERE id = $1 AND state = 'deleted' AND coalesce(deleted_at <= $2, true))",
     )
@@ -207,11 +207,11 @@ pub struct Statement {
     pub automated_decision: bool,
     pub notice_id: Option<i64>,
     pub moderator_id: Option<i64>,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub appeal_text: Option<String>,
-    pub appealed_at: Option<DateTime<Utc>>,
+    pub appealed_at: Option<Timestamp>,
     pub appeal_outcome: Option<String>,
-    pub appeal_decided_at: Option<DateTime<Utc>>,
+    pub appeal_decided_at: Option<Timestamp>,
 }
 
 macro_rules! statement_cols {
@@ -298,13 +298,13 @@ pub struct Transparency {
 async fn grouped(
     pool: &PgPool,
     sql: &'static str,
-    from: DateTime<Utc>,
-    to: DateTime<Utc>,
+    from: Timestamp,
+    to: Timestamp,
 ) -> Result<Vec<(String, i64)>, Error> {
     sqlx::query_as(sql).bind(from).bind(to).fetch_all(pool).await
 }
 
-pub async fn transparency(pool: &PgPool, from: DateTime<Utc>, to: DateTime<Utc>) -> Result<Transparency, Error> {
+pub async fn transparency(pool: &PgPool, from: Timestamp, to: Timestamp) -> Result<Transparency, Error> {
     let (notices, actioned, rejected, notice_median): (i64, i64, i64, Option<f64>) = sqlx::query_as(
         "SELECT count(*), count(*) FILTER (WHERE status = 'actioned'), count(*) FILTER (WHERE status = 'rejected'),
                 percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM decided_at - created_at) / 3600)

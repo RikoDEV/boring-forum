@@ -139,9 +139,9 @@ fn link_request(l: &mut Linker<HostState>) -> Result<(), wasmtime::Error> {
         }
         // Operations with no outside effect answer here, even without a database.
         let pure = match op.as_str() {
-            "time.now" => {
-                Some(json!({ "unix": chrono::Utc::now().timestamp(), "iso": chrono::Utc::now().to_rfc3339() }))
-            }
+            "time.now" => Some(
+                json!({ "unix": bf_core::time::Utc::now().timestamp(), "iso": bf_core::time::Utc::now().to_rfc3339() }),
+            ),
             "random.bytes" => {
                 let n = req.get("n").and_then(Value::as_i64).unwrap_or(16).clamp(1, 1024);
                 let hex: String = (0..n).map(|_| format!("{:02x}", rand::random::<u8>())).collect();

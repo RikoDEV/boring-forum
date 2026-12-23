@@ -9,8 +9,8 @@ use crate::state::AppState;
 use axum::http::HeaderValue;
 use axum::response::Response;
 use bf_core::html::esc;
+use bf_core::time::Timestamp;
 use bf_web::pages::{AppPage, Layout, render};
-use chrono::{DateTime, Utc};
 use serde::Deserialize;
 
 /// The parts of a page around the page's own HTML.
@@ -144,7 +144,7 @@ pub(crate) fn hidden_csrf(token: &str) -> String {
     format!("<input type=\"hidden\" name=\"csrf\" value=\"{}\">", esc(token))
 }
 
-pub(crate) fn when(t: DateTime<Utc>) -> String {
+pub(crate) fn when(t: Timestamp) -> String {
     ago(t).to_string()
 }
 

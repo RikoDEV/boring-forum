@@ -1,7 +1,7 @@
 //! ActivityPub storage: actor keys, remote actors and their shadow accounts,
 //! followers, remote objects that became posts, and the delivery queue.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use sqlx::{FromRow, PgPool};
 
 type Error = sqlx::Error;
@@ -53,7 +53,7 @@ pub struct RemoteActor {
     pub key_id: String,
     pub public_pem: String,
     pub user_id: Option<i64>,
-    pub fetched_at: DateTime<Utc>,
+    pub fetched_at: Timestamp,
 }
 
 macro_rules! actor_cols {
@@ -357,7 +357,7 @@ pub struct LocalUser {
     pub username: String,
     pub display_name: Option<String>,
     pub about_html: Option<String>,
-    pub joined_at: DateTime<Utc>,
+    pub joined_at: Timestamp,
 }
 
 /// A member who may appear as an ActivityPub actor: local, active, approved, not a system
@@ -473,8 +473,8 @@ pub struct ApPost {
     pub slug: String,
     pub reply_to_post_id: Option<i64>,
     pub first_post_id: Option<i64>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
     pub edit_count: i32,
 }
 
@@ -678,7 +678,7 @@ pub async fn dm_latest_by(
     pool: &PgPool,
     conversation: i64,
     author: i64,
-) -> Result<Option<(i64, String, DateTime<Utc>)>, Error> {
+) -> Result<Option<(i64, String, Timestamp)>, Error> {
     sqlx::query_as(
         "SELECT id, cooked, created_at FROM conversation_messages WHERE conversation_id = $1 AND author_id = $2
          ORDER BY id DESC LIMIT 1",

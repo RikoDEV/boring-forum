@@ -1,6 +1,6 @@
 //! Email digests.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 pub use sqlx::Error;
 use sqlx::{FromRow, PgPool};
 
@@ -16,7 +16,7 @@ pub struct DigestUser {
     pub username: String,
     pub email: String,
     pub groups: Vec<i64>,
-    pub since: DateTime<Utc>,
+    pub since: Timestamp,
     pub is_admin: bool,
     /// `daily`, `weekly` or `monthly`.
     pub digest: String,
@@ -50,7 +50,7 @@ pub async fn due_digests(pool: &PgPool, limit: i64) -> Result<Vec<DigestUser>, E
 
 crate::sql::set_col!(
 /// Gives a claim back after a failure, so the digest is tried again on the next pass.
-    release_digest, "users", "last_digest_at", i64, DateTime<Utc>);
+    release_digest, "users", "last_digest_at", i64, Timestamp);
 
 /// New topics since `since` in the given forums, most replied first: (id, slug, title, replies).
 /// Forums the member muted (and their sub-forums) and topics by members they ignore are left out.
@@ -58,7 +58,7 @@ pub async fn digest_topics(
     pool: &PgPool,
     user: i64,
     nodes: &[i64],
-    since: DateTime<Utc>,
+    since: Timestamp,
     limit: i64,
 ) -> Result<Vec<(i64, String, String, i32)>, Error> {
     sqlx::query_as(
@@ -88,7 +88,7 @@ pub async fn digest_popular(
     pool: &PgPool,
     user: i64,
     nodes: &[i64],
-    since: DateTime<Utc>,
+    since: Timestamp,
     limit: i64,
 ) -> Result<Vec<(i64, String, String, i32)>, Error> {
     sqlx::query_as(
@@ -116,7 +116,7 @@ pub async fn digest_popular(
 }
 
 /// How many topics were started since `since`, counted the way [`digest_topics`] lists them.
-pub async fn digest_new_count(pool: &PgPool, user: i64, nodes: &[i64], since: DateTime<Utc>) -> Result<i64, Error> {
+pub async fn digest_new_count(pool: &PgPool, user: i64, nodes: &[i64], since: Timestamp) -> Result<i64, Error> {
     sqlx::query_scalar(
         "WITH RECURSIVE muted(id) AS (
            SELECT target_id FROM follows WHERE user_id = $3 AND level = 'mute' AND target_type = 'node'
@@ -136,7 +136,7 @@ pub async fn digest_new_count(pool: &PgPool, user: i64, nodes: &[i64], since: Da
 }
 
 /// Likes others gave the member's posts since `since` (reactions that count in favour).
-pub async fn likes_received(pool: &PgPool, user: i64, since: DateTime<Utc>) -> Result<i64, Error> {
+pub async fn likes_received(pool: &PgPool, user: i64, since: Timestamp) -> Result<i64, Error> {
     sqlx::query_scalar(
         "SELECT count(*) FROM post_likes l JOIN posts p ON p.id = l.post_id
          JOIN reactions r ON r.id = l.reaction_id
@@ -155,7 +155,7 @@ pub struct CardRow {
     pub slug: String,
     pub title: String,
     pub forum: String,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub author_id: Option<i64>,
     pub author: Option<String>,
     /// The first post's source.
@@ -216,7 +216,7 @@ pub async fn uploaded_by(pool: &PgPool, key: &str, user: i64) -> Result<bool, Er
 }
 
 /// Members who joined since `since` (approved accounts with a real address).
-pub async fn new_members_since(pool: &PgPool, since: DateTime<Utc>) -> Result<i64, Error> {
+pub async fn new_members_since(pool: &PgPool, since: Timestamp) -> Result<i64, Error> {
     sqlx::query_scalar("SELECT count(*) FROM users WHERE joined_at > $1 AND approved AND NOT remote AND email_lower NOT LIKE '%.invalid'")
         .bind(since)
         .fetch_one(pool)
@@ -229,7 +229,7 @@ pub async fn digest_watched(
     pool: &PgPool,
     user: i64,
     nodes: &[i64],
-    since: DateTime<Utc>,
+    since: Timestamp,
     limit: i64,
 ) -> Result<Vec<(i64, String, String, i64)>, Error> {
     sqlx::query_as(

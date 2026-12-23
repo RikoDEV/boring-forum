@@ -10,9 +10,9 @@ use axum::extract::{Query, State};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Form, Router};
+use bf_core::time::Utc;
 use bf_core::{AppError, auth};
 use bf_db::accounts::{invites, users};
-use chrono::Utc;
 use serde::Deserialize;
 use serde_json::json;
 use sqlx::PgPool;
@@ -466,7 +466,7 @@ async fn register_problem(
     }
     let min_age = state.settings().int("minimum_age");
     if min_age > 0 {
-        let born = chrono::NaiveDate::parse_from_str(f.birth_date.trim(), "%Y-%m-%d").ok();
+        let born = bf_core::time::Date::parse_from_str(f.birth_date.trim(), "%Y-%m-%d").ok();
         let today = Utc::now().date_naive();
         let old_enough = born.and_then(|b| today.years_since(b)).is_some_and(|y| i64::from(y) >= min_age);
         if !old_enough {

@@ -7,7 +7,7 @@ repository.workspace = true
 publish = false
 
 [dependencies]
-chrono.workspace = true
+bf-core = { path = "../bf-core" }
 serde_json.workspace = true
 
 [lints]

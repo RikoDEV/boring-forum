@@ -394,8 +394,8 @@ async fn scheduled_jobs_and_delayed_mail() {
 #[tokio::test]
 #[ignore = "needs Postgres"]
 async fn event_capacity_rsvp_outcomes_poll_zone_and_held_mail() {
+    use bf_core::time::Date;
     use bf_db::community::{events, polls};
-    use chrono::NaiveDate;
 
     let pool = pool().await;
     let tag = std::process::id();
@@ -430,7 +430,7 @@ async fn event_capacity_rsvp_outcomes_poll_zone_and_held_mail() {
     // RSVP to a topic with no event is told apart from a full event.
     assert_eq!(events::rsvp(&pool, item, users[0], Some("going")).await.unwrap(), events::Rsvp::NoEvent);
     let new = |capacity| events::NewEvent {
-        date: NaiveDate::from_ymd_opt(2030, 1, 1).unwrap(),
+        date: Date::from_ymd_opt(2030, 1, 1).unwrap(),
         start_time: Some("18:00"),
         end_time: None,
         timezone: "UTC",
@@ -449,7 +449,7 @@ async fn event_capacity_rsvp_outcomes_poll_zone_and_held_mail() {
     assert!(events::set_event(&pool, item, &new(None)).await.unwrap());
 
     // A poll's wall-clock closing time is read in the member's zone.
-    let local = NaiveDate::from_ymd_opt(2030, 7, 1).unwrap().and_hms_opt(12, 0, 0).unwrap();
+    let local = Date::from_ymd_opt(2030, 7, 1).unwrap().and_hms_opt(12, 0, 0).unwrap();
     let warsaw = polls::local_to_utc(&pool, local, "Europe/Warsaw").await.unwrap().unwrap();
     assert_eq!(warsaw.to_rfc3339(), "2030-07-01T10:00:00+00:00");
     assert!(polls::local_to_utc(&pool, local, "Not/AZone").await.unwrap().is_none());

@@ -3,7 +3,7 @@
 use crate::accounts::preferences::APP;
 use crate::accounts::preferences::EMAIL;
 use crate::accounts::preferences::PUSH;
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 pub use sqlx::Error;
 use sqlx::{FromRow, PgPool};
 
@@ -13,7 +13,7 @@ pub struct Row {
     pub kind: String,
     pub data: serde_json::Value,
     pub read: bool,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 /// The notifications page, optionally filtered by kinds.
@@ -257,7 +257,7 @@ pub async fn set_notification_pref(pool: &PgPool, user_id: i64, kind: &str, chan
 
 /// One member a notification goes to: (id, email, channels, mail held until, language, has a
 /// push subscription).
-type Recipient = (i64, String, i16, Option<DateTime<Utc>>, Option<String>, bool);
+type Recipient = (i64, String, i16, Option<Timestamp>, Option<String>, bool);
 
 /// One notification to deliver: who sent it, its kind and data, and the email that goes with it.
 pub struct Notice<'a> {
@@ -367,7 +367,7 @@ async fn deliver_on(
     // Each email gets its own one-click unsubscribe link for this notification type.
     let mailed: Vec<_> = rows.iter().filter(|r| r.2 & only & EMAIL != 0).collect();
     let emails: Vec<i64> = mailed.iter().map(|r| r.0).collect();
-    let held_until: Vec<Option<DateTime<Utc>>> = mailed.iter().map(|r| r.3).collect();
+    let held_until: Vec<Option<Timestamp>> = mailed.iter().map(|r| r.3).collect();
     // The footer is in each recipient's language, like the body the caller wrote.
     let fallback = bf_core::i18n::site_language(site_default.as_deref().unwrap_or_default());
     let (stop, mute): (Vec<String>, Vec<String>) = mailed
@@ -480,7 +480,7 @@ pub struct NotificationRow {
     pub kind: String,
     pub data: serde_json::Value,
     pub read: bool,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 pub async fn notifications(pool: &PgPool, user_id: i64) -> Result<Vec<NotificationRow>, Error> {

@@ -1,6 +1,6 @@
 //! Content translations.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 pub use sqlx::Error;
 use sqlx::{FromRow, PgPool};
 
@@ -14,7 +14,7 @@ pub struct Translation {
     pub translator: Option<String>,
     /// Made by the AI, not by a person.
     pub machine: bool,
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
 }
 
 pub async fn any(pool: &PgPool) -> Result<bool, Error> {

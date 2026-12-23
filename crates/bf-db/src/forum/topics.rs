@@ -3,7 +3,7 @@
 use crate::admin::audit::{Entry, record};
 use crate::forum::posts::NewPost;
 use crate::forum::posts::insert_post;
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use sqlx::{FromRow, PgPool};
 
 use crate::moderation::tools::audit;
@@ -26,9 +26,9 @@ pub struct TopicRow {
     pub state: String,
     pub reply_count: i32,
     pub view_count: i32,
-    pub last_posted_at: DateTime<Utc>,
+    pub last_posted_at: Timestamp,
     pub last_poster: Option<String>,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub highest_post_number: i32,
     pub prefix: Option<String>,
     pub solved_post_number: Option<i32>,
@@ -153,7 +153,7 @@ pub struct TopicFilter {
     /// Only topics with this tag slug.
     pub tag: Option<String>,
     /// Only topics active on or after this day.
-    pub after: Option<chrono::NaiveDate>,
+    pub after: Option<bf_core::time::Date>,
     /// Only topics with posts the viewer has not read.
     pub unread: bool,
     /// Moderators also see unlisted topics.
@@ -419,7 +419,7 @@ pub async fn copy_topic(
 }
 
 /// Changes when a topic started: its first post and the topic row (staff only).
-pub async fn set_topic_date(pool: &PgPool, item: i64, at: DateTime<Utc>, actor: i64) -> Result<(), Error> {
+pub async fn set_topic_date(pool: &PgPool, item: i64, at: Timestamp, actor: i64) -> Result<(), Error> {
     let mut tx = pool.begin().await?;
     sqlx::query("UPDATE items SET created_at = $2 WHERE id = $1").bind(item).bind(at).execute(&mut *tx).await?;
     sqlx::query("UPDATE posts SET created_at = $2 WHERE item_id = $1 AND post_number = 1")
@@ -543,7 +543,7 @@ pub async fn publish_item(pool: &PgPool, item: i64) -> Result<(), Error> {
 }
 
 /// The queue of a member's scheduled topics.
-pub async fn scheduled_topics(pool: &PgPool, author: i64) -> Result<Vec<(i64, String, DateTime<Utc>)>, Error> {
+pub async fn scheduled_topics(pool: &PgPool, author: i64) -> Result<Vec<(i64, String, Timestamp)>, Error> {
     sqlx::query_as(
         "SELECT i.id, i.title, t.run_at FROM item_timers t JOIN items i ON i.id = t.item_id
          WHERE t.action = 'publish' AND i.author_id = $1 ORDER BY t.run_at",
@@ -603,7 +603,7 @@ pub struct VotedTopic {
     pub title: String,
     pub vote_count: i32,
     pub locked: bool,
-    pub voted_at: DateTime<Utc>,
+    pub voted_at: Timestamp,
 }
 
 /// The topics a member voted for, in forums the viewer can read; open ones first, then newest vote.

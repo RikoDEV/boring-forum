@@ -82,7 +82,7 @@ async fn ship(state: &AppState, url: Option<&str>, stdout: bool) -> Result<(), S
                 serde_json::to_writer(&mut body, event).map_err(|e| e.to_string())?;
                 body.push(b'\n');
             }
-            let now = chrono::Utc::now().timestamp();
+            let now = bf_core::time::Utc::now().timestamp();
             let signature = std::env::var("BF_AUDIT_SINK_SECRET")
                 .ok()
                 .filter(|s| s.len() >= 32)

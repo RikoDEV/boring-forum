@@ -1,6 +1,6 @@
 //! Calendar events: times in a time zone, repeats, RSVPs and reminders.
 
-use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
+use bf_core::time::{Date, DateTime, Timestamp};
 use sqlx::{FromRow, PgPool};
 
 type Error = sqlx::Error;
@@ -8,7 +8,7 @@ type Error = sqlx::Error;
 pub const RECURRENCES: [&str; 5] = ["none", "daily", "weekly", "monthly", "yearly"];
 
 pub struct NewEvent<'a> {
-    pub date: NaiveDate,
+    pub date: Date,
     /// `HH:MM` local time, or None for an all-day event.
     pub start_time: Option<&'a str>,
     pub end_time: Option<&'a str>,
@@ -16,27 +16,27 @@ pub struct NewEvent<'a> {
     pub timezone: &'a str,
     pub location: Option<&'a str>,
     pub recurrence: &'a str,
-    pub repeat_until: Option<NaiveDate>,
+    pub repeat_until: Option<Date>,
     pub capacity: Option<i32>,
 }
 
 #[derive(Debug, Clone, FromRow)]
 pub struct Event {
     pub item_id: i64,
-    pub on_date: NaiveDate,
-    pub starts_at: DateTime<Utc>,
-    pub ends_at: Option<DateTime<Utc>>,
+    pub on_date: Date,
+    pub starts_at: Timestamp,
+    pub ends_at: Option<Timestamp>,
     pub timezone: String,
     pub all_day: bool,
     pub location: Option<String>,
     pub recurrence: String,
-    pub repeat_until: Option<NaiveDate>,
+    pub repeat_until: Option<Date>,
     pub capacity: Option<i32>,
     /// `YYYY-MM-DD HH:MM` in the event's own zone.
     pub local_start: String,
     pub local_end: Option<String>,
     /// The first occurrence, wall-clock in the event's zone: repeats are counted from it.
-    pub anchor_local: NaiveDateTime,
+    pub anchor_local: DateTime,
     /// The end of the `repeat_until` day in that zone, as iCalendar's UTC time.
     pub until_utc: Option<String>,
     pub going: i64,
@@ -166,8 +166,8 @@ macro_rules! period_of {
 pub async fn events_between(
     pool: &PgPool,
     nodes: &[i64],
-    from: NaiveDate,
-    to: NaiveDate,
+    from: Date,
+    to: Date,
 ) -> Result<Vec<(Event, String, String)>, Error> {
     // Only the constants `event_cols!` and `period_of!` are interpolated; every value is bound.
     let rows: Vec<EventWithTopic> = sqlx::query_as(concat!(
@@ -220,7 +220,7 @@ pub async fn rsvp_users(pool: &PgPool, item: i64) -> Result<Vec<i64>, Error> {
 
 /// Each member's local time for `at`, in their own zone: (member, `YYYY-MM-DD HH24:MI`, zone).
 /// A member with no zone, or one Postgres does not know, is given UTC.
-pub async fn local_times(pool: &PgPool, ids: &[i64], at: DateTime<Utc>) -> Result<Vec<(i64, String, String)>, Error> {
+pub async fn local_times(pool: &PgPool, ids: &[i64], at: Timestamp) -> Result<Vec<(i64, String, String)>, Error> {
     sqlx::query_as(
         "SELECT u.id, to_char($2::timestamptz AT TIME ZONE z.name, 'YYYY-MM-DD HH24:MI'), z.name
          FROM users u
@@ -317,14 +317,14 @@ pub async fn going(pool: &PgPool, item: i64, limit: i64) -> Result<Vec<String>, 
 /// seconds ahead of UTC, having been `from`.
 #[derive(Debug, Clone, PartialEq, Eq, FromRow)]
 pub struct ZoneChange {
-    pub onset: NaiveDateTime,
+    pub onset: DateTime,
     pub from: i32,
     pub to: i32,
 }
 
 /// The offsets of a zone between two dates, for an iCalendar `VTIMEZONE`: first the one in force
 /// at the start (`from` equals `to`), then every change in order. `zone` is a name Postgres knows.
-pub async fn zone_changes(pool: &PgPool, zone: &str, from: NaiveDate, to: NaiveDate) -> Result<Vec<ZoneChange>, Error> {
+pub async fn zone_changes(pool: &PgPool, zone: &str, from: Date, to: Date) -> Result<Vec<ZoneChange>, Error> {
     sqlx::query_as(
         r#"WITH days AS (
              SELECT d FROM generate_series($2::date::timestamp AT TIME ZONE 'UTC',
@@ -406,7 +406,7 @@ pub async fn advance_repeating(pool: &PgPool) -> Result<u64, Error> {
 
 /// An event to remind about: (topic, slug, title, forum, who hears, start, the date of an all-day
 /// event, which has no time to show in anyone's zone).
-pub type Reminder = (i64, String, String, i64, Vec<i64>, DateTime<Utc>, Option<NaiveDate>);
+pub type Reminder = (i64, String, String, i64, Vec<i64>, Timestamp, Option<Date>);
 
 /// Events starting within a day (all-day ones, the day before), each returned once. It goes to the
 /// starter, watchers and everyone going or maybe going.

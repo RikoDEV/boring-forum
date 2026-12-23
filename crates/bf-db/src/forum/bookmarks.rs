@@ -1,6 +1,6 @@
 //! Bookmarks and bookmark reminders.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use sqlx::PgPool;
 
 type Error = sqlx::Error;
@@ -37,7 +37,7 @@ pub async fn bookmarks(
     pool: &PgPool,
     user_id: i64,
     nodes: &[i64],
-) -> Result<Vec<(i64, String, String, i32, DateTime<Utc>)>, Error> {
+) -> Result<Vec<(i64, String, String, i32, Timestamp)>, Error> {
     sqlx::query_as(
         "SELECT i.id, i.slug, i.title, p.post_number, b.created_at
          FROM bookmarks b JOIN posts p ON p.id = b.post_id JOIN items i ON i.id = p.item_id

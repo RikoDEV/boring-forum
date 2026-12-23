@@ -9,8 +9,8 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use bf_core::AppError;
 use bf_core::i18n::en;
+use bf_core::time::Timestamp;
 use bf_db::admin::members;
-use chrono::{DateTime, Utc};
 use serde::Deserialize;
 
 use super::actor;
@@ -53,9 +53,9 @@ pub(super) struct UserPatch {
     pub(super) primary_group_id: Option<i64>,
     pub(super) secondary_groups: Option<Vec<i64>>,
     #[serde(default, deserialize_with = "double_option")]
-    pub(super) suspended_until: Option<Option<DateTime<Utc>>>,
+    pub(super) suspended_until: Option<Option<Timestamp>>,
     #[serde(default, deserialize_with = "double_option")]
-    pub(super) silenced_until: Option<Option<DateTime<Utc>>>,
+    pub(super) silenced_until: Option<Option<Timestamp>>,
     pub(super) approved: Option<bool>,
     pub(super) trust_level: Option<i16>,
     pub(super) trust_level_locked: Option<bool>,

@@ -1,6 +1,6 @@
 //! Status updates on member profiles and their replies.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use sqlx::{FromRow, PgPool};
 
 type Error = sqlx::Error;
@@ -11,7 +11,7 @@ pub struct Status {
     pub user_id: i64,
     pub body: String,
     pub locked: bool,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 #[derive(Debug, Clone, FromRow)]
@@ -21,7 +21,7 @@ pub struct Reply {
     pub author_id: i64,
     pub author: String,
     pub body: String,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 pub async fn create(pool: &PgPool, user: i64, body: &str) -> Result<i64, Error> {
@@ -61,7 +61,7 @@ pub async fn feed(pool: &PgPool, user: i64, limit: i64) -> Result<(Vec<Status>, 
 }
 
 /// The newest statuses of members whose profile anyone may see: (name, text, when).
-pub async fn latest_public(pool: &PgPool, limit: i64) -> Result<Vec<(String, String, DateTime<Utc>)>, Error> {
+pub async fn latest_public(pool: &PgPool, limit: i64) -> Result<Vec<(String, String, Timestamp)>, Error> {
     sqlx::query_as(
         "SELECT u.username, s.body, s.created_at FROM member_statuses s JOIN users u ON u.id = s.user_id
          WHERE u.profile_visibility = 'everyone' ORDER BY s.id DESC LIMIT $1",

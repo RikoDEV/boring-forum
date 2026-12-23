@@ -281,7 +281,7 @@ pub(crate) fn ask_to_confirm(provider: &str, label: &str, ext: &ExternalUser) ->
         username: ext.username.clone(),
         full_name: ext.full_name.clone(),
         avatar_url: ext.avatar_url.clone(),
-        exp: chrono::Utc::now().timestamp() + 600,
+        exp: bf_core::time::Utc::now().timestamp() + 600,
     };
     let json = serde_json::to_string(&pending).unwrap_or_default();
     let mut res = Redirect::to("/auth/confirm").into_response();
@@ -303,7 +303,7 @@ fn pending(headers: &HeaderMap) -> Result<Pending, AppError> {
     let data = crate::auth::register::unseal(SEAL, &raw).ok_or_else(expired)?;
     let json = URL_SAFE_NO_PAD.decode(data).map_err(|_| expired())?;
     let p: Pending = serde_json::from_slice(&json).map_err(|_| expired())?;
-    if p.exp < chrono::Utc::now().timestamp() {
+    if p.exp < bf_core::time::Utc::now().timestamp() {
         return Err(expired());
     }
     Ok(p)

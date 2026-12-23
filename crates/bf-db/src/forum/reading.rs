@@ -42,7 +42,7 @@ pub async fn mark_read(pool: &PgPool, user_id: i64, item_id: i64, post_number: i
 }
 
 /// Up to about 200 evenly spaced (post number, time) points for the timeline scrubber.
-pub async fn topic_dates(pool: &PgPool, topic_id: i64) -> Result<Vec<(i32, chrono::DateTime<chrono::Utc>)>, Error> {
+pub async fn topic_dates(pool: &PgPool, topic_id: i64) -> Result<Vec<(i32, bf_core::time::Timestamp)>, Error> {
     sqlx::query_as(
         "SELECT post_number, created_at FROM posts p WHERE item_id = $1 AND p.state = 'visible' AND (post_number - 1) % greatest(1,
            (SELECT highest_post_number FROM items WHERE id = $1) / 200) = 0 ORDER BY post_number LIMIT 400",

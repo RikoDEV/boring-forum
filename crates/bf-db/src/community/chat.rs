@@ -1,7 +1,7 @@
 //! Built-in chat and the rules that send forum activity to outside chat services.
 
 use crate::admin::audit::{Entry, record};
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use serde::Serialize;
 pub use sqlx::Error;
 use sqlx::{FromRow, PgPool};
@@ -370,7 +370,7 @@ pub struct Message {
     pub pinned: bool,
     pub edited: bool,
     pub deleted: bool,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     /// [{emoji, count, users}]
     pub reactions: serde_json::Value,
 }

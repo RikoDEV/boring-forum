@@ -295,13 +295,14 @@ pub(crate) async fn run_tick(state: &AppState) {
     if !s.bool("backup_enabled") {
         return;
     }
-    let interval = chrono::Duration::hours(s.int("backup_interval_hours").max(1));
+    let interval = bf_core::time::Duration::hours(s.int("backup_interval_hours").max(1));
     let dir = backup::dir();
     let newest = blocking(move || backup::list(&dir).into_iter().next()).await.ok().flatten();
     // A little early is fine: the tick is not exact.
     let due = newest.is_none_or(|b| {
-        chrono::DateTime::parse_from_rfc3339(&b.manifest.created_at)
-            .map_or(true, |t| chrono::Utc::now().signed_duration_since(t) >= interval - chrono::Duration::minutes(5))
+        bf_core::time::Timestamp::parse_from_rfc3339(&b.manifest.created_at).map_or(true, |t| {
+            bf_core::time::Utc::now().signed_duration_since(t) >= interval - bf_core::time::Duration::minutes(5)
+        })
     });
     if due && !spawn_backup(state, "automatic", s.bool("backup_uploads"), None) {
         tracing::debug!("automatic backup skipped: one is already running");

@@ -1,7 +1,7 @@
 //! Staff tools: IP lookups, member history, saved moderator actions, topic flags.
 
 use crate::admin::audit::{Entry, record};
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgPool};
 
@@ -21,7 +21,7 @@ pub(crate) async fn audit(
 pub struct IpRow {
     pub ip: String,
     pub posts: i64,
-    pub last_used: DateTime<Utc>,
+    pub last_used: Timestamp,
 }
 
 /// Addresses a member has posted or signed in from.
@@ -40,7 +40,7 @@ pub struct IpMember {
     pub id: i64,
     pub username: String,
     pub posts: i64,
-    pub last_used: DateTime<Utc>,
+    pub last_used: Timestamp,
 }
 
 /// Members who posted from an address or network.
@@ -154,7 +154,7 @@ pub struct StaffAction {
     pub action: String,
     pub target: Option<String>,
     pub actor: Option<String>,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 /// Moderator overview counts over the forums in `nodes`: (reports and queue, hidden, deleted).
@@ -261,7 +261,7 @@ pub struct HistoryRow {
     pub actor: Option<String>,
     pub action: String,
     pub details: serde_json::Value,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 pub async fn member_history(pool: &PgPool, user: i64) -> Result<Vec<HistoryRow>, Error> {
@@ -294,7 +294,7 @@ pub async fn mark_impersonation(pool: &PgPool, digest: &str, admin: i64, target:
 // ---- Moderator panel overview ----
 
 /// When the oldest pending review item was raised, in the given forums.
-pub async fn oldest_pending(pool: &PgPool, nodes: &[i64]) -> Result<Option<DateTime<Utc>>, Error> {
+pub async fn oldest_pending(pool: &PgPool, nodes: &[i64]) -> Result<Option<Timestamp>, Error> {
     sqlx::query_scalar("SELECT min(created_at) FROM reviewables WHERE status = 'pending' AND node_id = ANY($1)")
         .bind(nodes)
         .fetch_one(pool)
@@ -312,8 +312,8 @@ pub struct MemberRow {
     pub username: String,
     pub is_admin: bool,
     pub is_moderator: bool,
-    pub joined_at: DateTime<Utc>,
-    pub last_seen_at: Option<DateTime<Utc>>,
+    pub joined_at: Timestamp,
+    pub last_seen_at: Option<Timestamp>,
     pub post_count: i32,
     pub trust_level: i16,
     pub approved: bool,
@@ -352,8 +352,8 @@ pub struct WarningRow {
     pub moderator: Option<String>,
     pub points: i32,
     pub reason: String,
-    pub created_at: DateTime<Utc>,
-    pub expires_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub expires_at: Timestamp,
 }
 
 pub async fn recent_warnings(pool: &PgPool, limit: i64) -> Result<Vec<WarningRow>, Error> {
@@ -376,7 +376,7 @@ pub struct ModLogEntry {
     pub target_name: Option<String>,
     /// The reason a moderator gave, when they gave one.
     pub note: Option<String>,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 /// What moderators did, newest first: hiding, review decisions, warnings, topic tools, bans.

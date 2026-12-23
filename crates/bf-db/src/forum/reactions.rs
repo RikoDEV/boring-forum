@@ -220,11 +220,7 @@ pub async fn delete_reaction(pool: &PgPool, id: i64) -> Result<ReactionDelete, E
 }
 
 /// When this member reacted to this post, if they have.
-pub async fn reacted_at(
-    pool: &PgPool,
-    post_id: i64,
-    user_id: i64,
-) -> Result<Option<chrono::DateTime<chrono::Utc>>, Error> {
+pub async fn reacted_at(pool: &PgPool, post_id: i64, user_id: i64) -> Result<Option<bf_core::time::Timestamp>, Error> {
     sqlx::query_scalar("SELECT created_at FROM post_likes WHERE post_id = $1 AND user_id = $2")
         .bind(post_id)
         .bind(user_id)
@@ -289,7 +285,7 @@ pub struct Reactor {
     pub icon: String,
     pub name: String,
     pub username: String,
-    pub at: chrono::DateTime<chrono::Utc>,
+    pub at: bf_core::time::Timestamp,
 }
 
 /// Who reacted to a post, grouped by reaction in the order the site lists them, the newest first

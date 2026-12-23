@@ -2,7 +2,7 @@
 //!: move, merge, split, restore, edit history and the deletion log.
 
 use crate::admin::audit::{Entry, record};
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 pub use sqlx::Error;
 use sqlx::{FromRow, PgPool, Postgres, Transaction};
 
@@ -324,7 +324,7 @@ pub async fn split_posts(
         .bind(item_id)
         .fetch_one(&mut *tx)
         .await?;
-    let first: (i64, Option<i64>, DateTime<Utc>) = sqlx::query_as(
+    let first: (i64, Option<i64>, Timestamp) = sqlx::query_as(
         "SELECT id, author_id, created_at FROM posts WHERE item_id = $1 AND id = ANY($2) AND post_number > 1 AND action IS NULL
          ORDER BY created_at, post_number LIMIT 1",
     )
@@ -491,7 +491,7 @@ pub struct DeletedRow {
     pub slug: String,
     pub author: Option<String>,
     pub deleted_by: Option<String>,
-    pub deleted_at: Option<DateTime<Utc>>,
+    pub deleted_at: Option<Timestamp>,
     pub excerpt: String,
 }
 
@@ -519,7 +519,7 @@ pub struct RevisionRow {
     pub raw: String,
     pub editor: Option<String>,
     pub reason: Option<String>,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 /// Earlier versions of a post, newest first. Revision n holds the text before edit n.
@@ -547,7 +547,7 @@ pub struct Note {
     pub id: i64,
     pub author: Option<String>,
     pub body: String,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 pub async fn notes(pool: &PgPool, user_id: i64) -> Result<Vec<Note>, Error> {
@@ -567,7 +567,7 @@ pub struct PostNote {
     pub post_id: i64,
     pub author: Option<String>,
     pub body: String,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 /// The notes on these posts, oldest first.

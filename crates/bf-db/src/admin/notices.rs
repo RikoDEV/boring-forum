@@ -1,6 +1,6 @@
 //! Notices for administrators about site problems.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use serde::Serialize;
 use sqlx::{FromRow, PgPool};
 
@@ -29,7 +29,7 @@ pub struct Notice {
     pub id: i64,
     pub kind: String,
     pub message: String,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 pub async fn notices(pool: &PgPool) -> Result<Vec<Notice>, Error> {

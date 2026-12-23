@@ -615,7 +615,7 @@ impl Layout {
             description: settings.str("site_description").to_owned(),
             site_description: settings.str("site_description").to_owned(),
             copyright: match settings.str("footer_copyright").trim() {
-                "" => format!("© {} {}", chrono::Utc::now().format("%Y"), settings.str("site_name")),
+                "" => format!("© {} {}", bf_core::time::Utc::now().format("%Y"), settings.str("site_name")),
                 custom => custom.to_owned(),
             },
             css_url: CSS.url(),

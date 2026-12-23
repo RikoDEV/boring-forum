@@ -15,8 +15,8 @@ use bf_core::AppError;
 use bf_core::html::esc;
 use bf_core::perms::Perms;
 use bf_core::slug::topic_path;
+use bf_core::time::{Date, DateTime, Utc};
 use bf_db::community::events::{self, Event};
-use chrono::{NaiveDate, NaiveDateTime, Utc};
 use serde::Deserialize;
 
 pub fn router() -> Router<AppState> {
@@ -55,9 +55,10 @@ fn hhmm(s: &str) -> Result<Option<&str>, AppError> {
     if s.is_empty() {
         return Ok(None);
     }
-    chrono::NaiveTime::parse_from_str(s, "%H:%M")
-        .map(|_| Some(s))
-        .map_err(|_| AppError::Validation("Give times as HH:MM.".into()))
+    if !bf_core::time::is_time(s, "%H:%M") {
+        return Err(AppError::Validation("Give times as HH:MM.".into()));
+    }
+    Ok(Some(s))
 }
 
 /// The event fields as a form sends them (text, possibly empty).
@@ -74,13 +75,13 @@ pub(crate) struct EventInput<'a> {
 
 /// An event that passed every check, ready to save.
 pub(crate) struct CheckedEvent {
-    date: NaiveDate,
+    date: Date,
     start_time: Option<String>,
     end_time: Option<String>,
     timezone: String,
     location: Option<String>,
     recurrence: &'static str,
-    repeat_until: Option<NaiveDate>,
+    repeat_until: Option<Date>,
     capacity: Option<i32>,
 }
 
@@ -103,7 +104,7 @@ impl CheckedEvent {
 /// rule, the capacity and the place (through the watched words).
 pub(crate) async fn check_event(state: &AppState, v: &Viewer, f: &EventInput<'_>) -> Result<CheckedEvent, AppError> {
     let pool = state.db()?;
-    let date = NaiveDate::parse_from_str(f.date.trim(), "%Y-%m-%d")
+    let date = Date::parse_from_str(f.date.trim(), "%Y-%m-%d")
         .map_err(|_| AppError::Validation("Give a date as YYYY-MM-DD.".into()))?;
     let start_time = hhmm(f.start_time)?;
     let end_time = hhmm(f.end_time)?;
@@ -120,7 +121,7 @@ pub(crate) async fn check_event(state: &AppState, v: &Viewer, f: &EventInput<'_>
     let recurrence = events::RECURRENCES.iter().find(|r| **r == f.recurrence).copied().unwrap_or("none");
     let repeat_until = Some(f.repeat_until.trim())
         .filter(|s| !s.is_empty())
-        .map(|s| NaiveDate::parse_from_str(s, "%Y-%m-%d"))
+        .map(|s| Date::parse_from_str(s, "%Y-%m-%d"))
         .transpose()
         .map_err(|_| AppError::Validation("Give the last date as YYYY-MM-DD.".into()))?;
     if repeat_until.is_some_and(|u| u < date) {
@@ -421,18 +422,18 @@ async fn calendar(
     v: Viewer,
     axum::extract::Query(q): axum::extract::Query<CalendarQuery>,
 ) -> Result<Response, AppError> {
-    use chrono::{Datelike, Duration};
+    use bf_core::time::Duration;
     let pool = state.db()?;
     let tree = state.forum.get(pool).await?;
-    let today = chrono::Utc::now().date_naive();
-    let first = NaiveDate::parse_from_str(&format!("{}-01", q.month.trim()), "%Y-%m-%d")
+    let today = bf_core::time::Utc::now().date_naive();
+    let first = Date::parse_from_str(&format!("{}-01", q.month.trim()), "%Y-%m-%d")
         .ok()
         .filter(|d| (2000..=2100).contains(&d.year()))
         .unwrap_or_else(|| today.with_day(1).unwrap_or(today));
     let next = if first.month() == 12 {
-        NaiveDate::from_ymd_opt(first.year() + 1, 1, 1)
+        Date::from_ymd_opt(first.year() + 1, 1, 1)
     } else {
-        NaiveDate::from_ymd_opt(first.year(), first.month() + 1, 1)
+        Date::from_ymd_opt(first.year(), first.month() + 1, 1)
     }
     .unwrap_or(first);
     let prev = (first - Duration::days(1)).with_day(1).unwrap_or(first);
@@ -442,7 +443,7 @@ async fn calendar(
     let rows = events::events_between(pool, &tree.readable(&v.actor), start, end).await.db()?;
     let t = v.t();
     let month_label =
-        |d: NaiveDate| bf_web::ago::Ago::month_long(d.and_hms_opt(12, 0, 0).unwrap_or_default().and_utc()).to_string();
+        |d: Date| bf_web::ago::Ago::month_long(d.and_hms_opt(12, 0, 0).unwrap_or_default().and_utc()).to_string();
     let mut html = format!(
         "<div class=\"bf-cal-head\"><nav class=\"bf-segments small\" aria-label=\"{}\"><a href=\"/calendar?month={}\">{}</a><a href=\"/calendar\">{}</a><a href=\"/calendar?month={}\">{}</a></nav><h2>{}</h2><a class=\"small\" href=\"/calendar.ics\">{}</a></div>",
         esc(&t.msg("Month")),
@@ -570,7 +571,7 @@ async fn calendar_new(
     if !tree.perms(&v.actor, node.id).has(Perms::CREATE) {
         return Err(AppError::NotFound);
     }
-    let date = NaiveDate::parse_from_str(&q.date, "%Y-%m-%d").map(|d| format!("&date={d}")).unwrap_or_default();
+    let date = Date::parse_from_str(&q.date, "%Y-%m-%d").map(|d| format!("&date={d}")).unwrap_or_default();
     Ok(Redirect::to(&format!("{}?event=1{date}#new-topic", bf_core::slug::forum_path(node.id, &node.slug)))
         .into_response())
 }
@@ -604,13 +605,12 @@ fn feed_zone(e: &Event) -> Option<&str> {
         .then_some(e.timezone.as_str())
 }
 
-fn wall_clock(local: &str) -> Option<NaiveDateTime> {
-    NaiveDateTime::parse_from_str(local, "%Y-%m-%d %H:%M").ok()
+fn wall_clock(local: &str) -> Option<DateTime> {
+    DateTime::parse_from_str(local, "%Y-%m-%d %H:%M").ok()
 }
 
 /// The `RRULE` of a repeating event.
 fn rrule(e: &Event) -> String {
-    use chrono::Datelike;
     let mut rule = format!("RRULE:FREQ={}", e.recurrence.to_uppercase());
     // A day some months lack falls on their last one. iCalendar would skip those months, so ask
     // for the last of the candidate days there are.
@@ -657,7 +657,6 @@ fn vtimezone(zone: &str, changes: &[events::ZoneChange]) -> String {
 
 /// Every zone the events name, defined once: from the year before the first of them to ten years on.
 async fn timezones(pool: &sqlx::PgPool, listed: &[&Event]) -> Result<String, AppError> {
-    use chrono::Datelike;
     let mut zones: std::collections::BTreeMap<&str, (i32, i32)> = std::collections::BTreeMap::new();
     let this_year = Utc::now().year();
     for e in listed {
@@ -669,9 +668,7 @@ async fn timezones(pool: &sqlx::PgPool, listed: &[&Event]) -> Result<String, App
     }
     let mut out = String::new();
     for (zone, (first, last)) in zones {
-        let (Some(from), Some(to)) =
-            (NaiveDate::from_ymd_opt(first - 1, 1, 1), NaiveDate::from_ymd_opt(last + 10, 1, 1))
-        else {
+        let (Some(from), Some(to)) = (Date::from_ymd_opt(first - 1, 1, 1), Date::from_ymd_opt(last + 10, 1, 1)) else {
             continue;
         };
         out.push_str(&vtimezone(zone, &events::zone_changes(pool, zone, from, to).await.db()?));
@@ -685,9 +682,9 @@ fn vevent(base: &str, host: &str, e: &Event, slug: &str, title: &str) -> String 
     let mut lines =
         vec!["BEGIN:VEVENT".to_owned(), format!("UID:event-{}@{host}", e.item_id), format!("DTSTAMP:{stamp}")];
     if e.all_day {
-        let d = NaiveDate::parse_from_str(&e.local_start[..10], "%Y-%m-%d").unwrap_or(e.on_date);
+        let d = Date::parse_from_str(&e.local_start[..10], "%Y-%m-%d").unwrap_or(e.on_date);
         lines.push(format!("DTSTART;VALUE=DATE:{}", d.format("%Y%m%d")));
-        lines.push(format!("DTEND;VALUE=DATE:{}", (d + chrono::Duration::days(1)).format("%Y%m%d")));
+        lines.push(format!("DTEND;VALUE=DATE:{}", (d + bf_core::time::Duration::days(1)).format("%Y%m%d")));
     } else if let (Some(zone), Some(start)) = (feed_zone(e), wall_clock(&e.local_start)) {
         // The first occurrence's time of day: this one's may have been pushed on by a spring
         // gap, which must not carry into the repeats.
@@ -776,14 +773,14 @@ mod tests {
     fn recurrence_text_goes_through_the_catalog() {
         let e = Event {
             item_id: 1,
-            on_date: NaiveDate::from_ymd_opt(2030, 1, 1).unwrap(),
-            starts_at: chrono::Utc::now(),
+            on_date: Date::from_ymd_opt(2030, 1, 1).unwrap(),
+            starts_at: bf_core::time::Utc::now(),
             ends_at: None,
             timezone: "UTC".into(),
             all_day: true,
             location: None,
             recurrence: "weekly".into(),
-            repeat_until: NaiveDate::from_ymd_opt(2030, 3, 1),
+            repeat_until: Date::from_ymd_opt(2030, 3, 1),
             capacity: None,
             local_start: "2030-01-01 00:00".into(),
             local_end: None,
@@ -807,10 +804,10 @@ mod tests {
             all_day,
             location: None,
             recurrence: recurrence.into(),
-            repeat_until: NaiveDate::from_ymd_opt(2030, 12, 31),
+            repeat_until: Date::from_ymd_opt(2030, 12, 31),
             capacity: None,
             local_start: first.format("%Y-%m-%d %H:%M").to_string(),
-            local_end: Some((first + chrono::Duration::hours(2)).format("%Y-%m-%d %H:%M").to_string()),
+            local_end: Some((first + bf_core::time::Duration::hours(2)).format("%Y-%m-%d %H:%M").to_string()),
             anchor_local: first,
             until_utc: Some("20301231T225959Z".into()),
             going: 0,

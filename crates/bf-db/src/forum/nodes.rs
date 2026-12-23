@@ -2,7 +2,7 @@
 
 use bf_core::ids::{ForumId, GroupId};
 use bf_core::perms::{NodeGrants, Perms};
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 pub use sqlx::Error;
 use sqlx::{FromRow, PgPool};
 use std::collections::HashMap;
@@ -21,7 +21,7 @@ pub struct Node {
     pub position: i32,
     pub topic_count: i32,
     pub post_count: i32,
-    pub last_activity_at: Option<DateTime<Utc>>,
+    pub last_activity_at: Option<Timestamp>,
     pub default_sort: Option<String>,
     pub seo_title: Option<String>,
     pub seo_description: Option<String>,

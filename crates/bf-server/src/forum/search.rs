@@ -92,11 +92,11 @@ impl Run {
 }
 
 /// `YYYY-MM-DD`, or `7d`/`2w`/`3m`/`1y` counted back from `today`.
-fn resolve_date(s: &str, today: chrono::NaiveDate) -> Option<chrono::NaiveDate> {
+fn resolve_date(s: &str, today: bf_core::time::Date) -> Option<bf_core::time::Date> {
     let s = s.trim();
-    chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d")
-        .ok()
-        .or_else(|| bf_core::search::relative_days(s).and_then(|d| today.checked_sub_signed(chrono::Duration::days(d))))
+    bf_core::time::Date::parse_from_str(s, "%Y-%m-%d").ok().or_else(|| {
+        bf_core::search::relative_days(s).and_then(|d| today.checked_sub_signed(bf_core::time::Duration::days(d)))
+    })
 }
 
 /// The ids of `matched` forums and everything below them.
@@ -206,7 +206,7 @@ async fn run_search(state: &AppState, v: &Viewer, sq: &SearchQuery, limit: i64, 
         nodes.retain(|n| matched.contains(n));
     }
     let uid = v.user.as_ref().map(|u| u.id);
-    let today = chrono::Utc::now().date_naive();
+    let today = bf_core::time::Utc::now().date_naive();
     let tags: Vec<String> = parsed.tags.iter().map(|t| slugify(t)).collect();
     let not_tags: Vec<String> = parsed.not_tags.iter().map(|t| slugify(t)).collect();
     let filter = search::SearchFilter {
@@ -371,7 +371,7 @@ fn card_result(
     state: &AppState,
     tree: &Tree,
     t: &bf_core::i18n::T,
-    c: &(i64, String, String, i64, Option<String>, chrono::DateTime<chrono::Utc>, String),
+    c: &(i64, String, String, i64, Option<String>, bf_core::time::Timestamp, String),
 ) -> SearchResult {
     let (id, slug, title, node_id, author, created, opening) = c;
     let node = tree.node(*node_id);

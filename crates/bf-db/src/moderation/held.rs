@@ -1,7 +1,7 @@
 //! Member writes held for approval outside forum posts.
 
 use crate::admin::audit::{Entry, record};
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 pub use sqlx::Error;
 use sqlx::{FromRow, PgPool};
 
@@ -13,7 +13,7 @@ pub struct Held {
     pub author: String,
     pub node_id: Option<i64>,
     pub payload: serde_json::Value,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 pub async fn hold(

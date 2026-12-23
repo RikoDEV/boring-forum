@@ -1,7 +1,7 @@
 //! Polls and votes: several per topic, choice, ranked-choice or rating, with an optional closing
 //! time, public voters, final votes, and limits on who may vote.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use sqlx::{FromRow, PgPool};
 use std::collections::HashMap;
 
@@ -19,7 +19,7 @@ pub struct Poll {
     pub item_id: i64,
     pub question: String,
     pub max_choices: i32,
-    pub closes_at: Option<DateTime<Utc>>,
+    pub closes_at: Option<Timestamp>,
     /// `always`, `voted` (after the viewer votes), `closed` (after the poll closes) or `staff`.
     pub results: String,
     pub voters: i64,
@@ -55,7 +55,7 @@ macro_rules! select_poll {
 impl Poll {
     /// Closed by its time, or with its topic when that is locked or archived. `now` is the one
     /// clock for the request (read once by the caller); `topic_inactive` is locked or archived.
-    pub fn closed(&self, topic_inactive: bool, now: DateTime<Utc>) -> bool {
+    pub fn closed(&self, topic_inactive: bool, now: Timestamp) -> bool {
         topic_inactive || self.closes_at.is_some_and(|c| c <= now)
     }
 
@@ -77,7 +77,7 @@ pub struct NewPoll<'a> {
     pub question: &'a str,
     pub options: &'a [String],
     pub max_choices: i32,
-    pub closes_at: Option<DateTime<Utc>>,
+    pub closes_at: Option<Timestamp>,
     /// `always` (also the empty default), `voted`, `closed` or `staff`.
     pub results: &'a str,
     /// `choice` (also the empty default), `ranked` or `rating`.
@@ -106,9 +106,9 @@ pub fn rating_options(min: i32, max: i32, step: i32) -> Option<Vec<String>> {
 /// A wall-clock time in a named zone as a moment. None for a zone Postgres does not know.
 pub async fn local_to_utc(
     pool: &PgPool,
-    local: chrono::NaiveDateTime,
+    local: bf_core::time::DateTime,
     zone: &str,
-) -> Result<Option<DateTime<Utc>>, Error> {
+) -> Result<Option<Timestamp>, Error> {
     sqlx::query_scalar("SELECT ($1::timestamp AT TIME ZONE n.name) FROM pg_timezone_names n WHERE n.name = $2 LIMIT 1")
         .bind(local)
         .bind(zone)
@@ -374,7 +374,7 @@ pub struct Edit<'a> {
     /// The options in order. Ignored for a rating poll, whose numbers are fixed.
     pub options: &'a [String],
     pub max_choices: i32,
-    pub closes_at: Option<DateTime<Utc>>,
+    pub closes_at: Option<Timestamp>,
     pub results: &'a str,
     pub is_public: bool,
     pub final_votes: bool,

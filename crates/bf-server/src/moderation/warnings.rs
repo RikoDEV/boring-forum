@@ -112,7 +112,7 @@ async fn warnings(State(state): State<AppState>, v: Viewer, Path(id): Path<i64>)
         return Err(AppError::Forbidden);
     }
     let rows = warnings::warnings_of(pool, id).await.db()?;
-    let now = chrono::Utc::now();
+    let now = bf_core::time::Utc::now();
     let t = v.t();
     let items: String = rows
         .iter()

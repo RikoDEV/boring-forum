@@ -21,6 +21,7 @@ pub mod secretbox;
 pub mod settings;
 pub mod slug;
 pub mod suggest;
+pub mod time;
 pub mod totp;
 pub mod trust;
 pub mod watched;

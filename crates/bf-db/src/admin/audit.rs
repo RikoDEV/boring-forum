@@ -4,7 +4,7 @@
 //! DELETE and TRUNCATE unless the transaction sets `bf.audit_maintenance`. Only the two
 //! retention functions here do that, and both say in SQL exactly which rows they touch.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use serde::Serialize;
 use sqlx::{FromRow, PgPool};
 
@@ -34,7 +34,7 @@ pub struct Event {
     pub details: serde_json::Value,
     #[serde(serialize_with = "ip_as_string")]
     pub ip: Option<sqlx::types::ipnetwork::IpNetwork>,
-    pub created_at: chrono::DateTime<chrono::Utc>,
+    pub created_at: bf_core::time::Timestamp,
 }
 
 /// `IpNetwork` has no `Serialize`, and a bare address reads better in a log line than a /32.
@@ -80,7 +80,7 @@ pub struct AuditRow {
     /// The member a `user:<id>` target names, so the log can link them.
     pub target_name: Option<String>,
     pub details: serde_json::Value,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 /// Staff action log with optional filters; keyset on id for paging.
@@ -112,8 +112,8 @@ pub struct MailRow {
     pub id: i64,
     pub to_addr: String,
     pub subject: String,
-    pub created_at: DateTime<Utc>,
-    pub sent_at: Option<DateTime<Utc>>,
+    pub created_at: Timestamp,
+    pub sent_at: Option<Timestamp>,
     pub attempts: i16,
     pub last_error: Option<String>,
 }

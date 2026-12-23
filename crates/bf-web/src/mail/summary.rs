@@ -8,7 +8,7 @@
 use super::{Block, Brand, Mail, Span, blocks, colours, footer, initial, language};
 use askama::Template;
 use bf_core::i18n::T;
-use chrono::{DateTime, Datelike, Utc};
+use bf_core::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -19,7 +19,7 @@ pub struct Card {
     pub forum: String,
     pub title: String,
     pub url: String,
-    pub created: DateTime<Utc>,
+    pub created: Timestamp,
     /// Empty for a deleted account.
     pub author: String,
     /// The first post's opening paragraphs; none when the site does not quote posts in mail.
@@ -134,7 +134,7 @@ struct Page<'a> {
 }
 
 /// "November 2", in the reader's language.
-fn day(t: &T, at: DateTime<Utc>) -> String {
+fn day(t: &T, at: Timestamp) -> String {
     let number = at.day().to_string();
     let day = [("day", number.as_str())];
     match at.month() {

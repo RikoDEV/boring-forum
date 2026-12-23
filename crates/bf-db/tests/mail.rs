@@ -279,7 +279,7 @@ async fn summary_cards_count_only_what_the_member_may_see() {
             .await
             .unwrap();
     }
-    let since = chrono::Utc::now() - chrono::Duration::days(1);
+    let since = bf_core::time::Utc::now() - bf_core::time::Duration::days(1);
     assert_eq!(digests::digest_new_count(&db.pool, reader, &[node], since).await.unwrap(), 2, "not the ignored one");
     assert_eq!(digests::likes_received(&db.pool, reader, since).await.unwrap(), 1);
     // In the order asked; a topic with no visible first post has no card.

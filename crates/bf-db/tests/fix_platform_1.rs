@@ -347,7 +347,7 @@ async fn the_monthly_summary_leaves_out_topics_of_ignored_members() {
         .await
         .unwrap();
     }
-    let since = chrono::Utc::now() - chrono::Duration::days(30);
+    let since = bf_core::time::Utc::now() - bf_core::time::Duration::days(30);
     let popular = digests::digest_popular(&db.pool, reader, &[node], since, 10).await.unwrap();
     assert_eq!(popular.iter().map(|t| t.0).collect::<Vec<_>>(), [kept]);
     db.drop_db().await;

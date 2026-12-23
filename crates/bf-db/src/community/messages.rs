@@ -1,7 +1,7 @@
 //! Private messages. Every read goes through `participant_of` or filters on the user, so
 //! access follows membership and nothing else: staff have no way in here.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use sqlx::{FromRow, PgPool};
 
 type Error = sqlx::Error;
@@ -14,7 +14,7 @@ pub struct InboxRow {
     pub message_count: i64,
     pub id: i64,
     pub subject: String,
-    pub last_message_at: DateTime<Utc>,
+    pub last_message_at: Timestamp,
     pub unread: bool,
     pub others: String,
 }
@@ -33,7 +33,7 @@ pub struct Message {
     pub id: i64,
     pub author: Option<String>,
     pub cooked: String,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 #[derive(Debug, Clone, FromRow)]
@@ -359,7 +359,7 @@ pub struct ConversationReport {
     pub conversation_id: i64,
     pub reporter: Option<String>,
     pub reason: String,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 pub async fn open_conversation_report_count(pool: &PgPool) -> Result<i64, Error> {

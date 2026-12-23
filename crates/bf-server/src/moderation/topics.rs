@@ -595,7 +595,7 @@ async fn topic_date(
     v.check_csrf(&f.csrf)?;
     let user = v.require_user()?;
     let (t, _) = moderated_topic(&state, &v, id).await?;
-    let day = chrono::NaiveDate::parse_from_str(f.date.trim(), "%Y-%m-%d")
+    let day = bf_core::time::Date::parse_from_str(f.date.trim(), "%Y-%m-%d")
         .map_err(|_| AppError::Validation("Use a date like 2026-01-31.".into()))?;
     #[expect(clippy::expect_used, reason = "12:00:00 is a valid time of day")]
     let at = day.and_hms_opt(12, 0, 0).expect("valid time").and_utc();

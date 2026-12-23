@@ -2,7 +2,7 @@
 
 use crate::admin::audit::{Entry, record};
 use bf_core::ids::{ForumId, GroupId, UserId};
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use sqlx::{FromRow, PgPool};
 
 type Error = sqlx::Error;
@@ -140,7 +140,7 @@ pub struct NewUser<'a> {
     pub display_name: Option<&'a str>,
     /// `None`: members, or administrators for the very first account of a site.
     pub primary_group: Option<i64>,
-    pub joined_at: Option<DateTime<Utc>>,
+    pub joined_at: Option<Timestamp>,
     pub verified: bool,
     pub kind: AccountKind,
     /// Try `name1`, `name2`... when the name is taken or looks like another member's, instead of
@@ -280,8 +280,8 @@ pub struct Profile {
     pub title: Option<String>,
     pub about_html: Option<String>,
     pub post_count: i32,
-    pub joined_at: DateTime<Utc>,
-    pub last_seen_at: Option<DateTime<Utc>>,
+    pub joined_at: Timestamp,
+    pub last_seen_at: Option<Timestamp>,
     pub group_name: String,
     pub location: Option<String>,
     pub website: Option<String>,
@@ -335,7 +335,7 @@ pub struct ActivityRow {
     pub slug: String,
     pub post_number: i32,
     pub cooked: String,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 /// A member's recent posts, limited to forums the viewer can read.
@@ -380,7 +380,7 @@ pub async fn user_topics(
     user_id: UserId,
     visible_nodes: &[i64],
     limit: i64,
-) -> Result<Vec<(i64, String, String, i32, DateTime<Utc>)>, Error> {
+) -> Result<Vec<(i64, String, String, i32, Timestamp)>, Error> {
     sqlx::query_as(
         "SELECT id, slug, title, reply_count, created_at FROM items
          WHERE author_id = $1 AND state = 'visible' AND listed AND node_id = ANY($2) ORDER BY created_at DESC LIMIT $3",
@@ -867,7 +867,7 @@ pub async fn rename(pool: &PgPool, user_id: UserId, new_name: &str) -> Result<bo
 
 /// Every rename of a member, oldest first: the name they had, and when it was given up. The name
 /// that replaced it is the next row's, or the member's current one for the last row.
-pub async fn username_history(pool: &PgPool, user_id: UserId) -> Result<Vec<(String, DateTime<Utc>)>, Error> {
+pub async fn username_history(pool: &PgPool, user_id: UserId) -> Result<Vec<(String, Timestamp)>, Error> {
     sqlx::query_as(
         "SELECT old_username, changed_at FROM username_history WHERE user_id = $1 ORDER BY changed_at, old_lower",
     )
@@ -876,7 +876,7 @@ pub async fn username_history(pool: &PgPool, user_id: UserId) -> Result<Vec<(Str
     .await
 }
 
-pub async fn last_rename(pool: &PgPool, user_id: UserId) -> Result<Option<DateTime<Utc>>, Error> {
+pub async fn last_rename(pool: &PgPool, user_id: UserId) -> Result<Option<Timestamp>, Error> {
     sqlx::query_scalar("SELECT max(changed_at) FROM username_history WHERE user_id = $1")
         .bind(user_id)
         .fetch_one(pool)

@@ -66,7 +66,8 @@ async fn add_ban(
             return Err(AppError::Validation("That would ban your own address.".into()));
         }
     }
-    let expires = b.days.filter(|d| *d > 0).map(|d| chrono::Utc::now() + chrono::Duration::days(d.min(3650)));
+    let expires =
+        b.days.filter(|d| *d > 0).map(|d| bf_core::time::Utc::now() + bf_core::time::Duration::days(d.min(3650)));
     let id = bf_db::moderation::bans::add_until(state.db()?, &b.kind, value, b.reason.as_deref(), who, expires)
         .await
         .db()?;

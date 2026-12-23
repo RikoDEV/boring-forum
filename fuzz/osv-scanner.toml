@@ -1,0 +1,12 @@
+# What osv-scanner and the OpenSSF Scorecard may leave out. Each entry has no fix to move to, or
+# is not compiled. The same decisions as deny.toml; review again by the date given.
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2025-0141"
+ignoreUntil = 2027-05-01T00:00:00Z
+reason = "bincode 1, unmaintained: reads only syntect's syntax dumps, compiled in"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0459"
+ignoreUntil = 2027-05-01T00:00:00Z
+reason = "libsqlite3-sys: named in the lockfile by sqlx's optional SQLite driver, never compiled (Postgres only)"

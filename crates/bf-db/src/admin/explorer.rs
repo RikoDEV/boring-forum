@@ -1,6 +1,6 @@
 //! Data Explorer: read-only SQL reports for administrators.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::{Timestamp, Utc};
 use serde::{Deserialize, Serialize};
 pub use sqlx::Error;
 use sqlx::{FromRow, PgPool};
@@ -17,10 +17,10 @@ pub struct SavedQuery {
     pub description: String,
     pub sql: String,
     #[serde(default = "now")]
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
 }
 
-fn now() -> DateTime<Utc> {
+fn now() -> Timestamp {
     Utc::now()
 }
 

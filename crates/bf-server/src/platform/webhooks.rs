@@ -233,7 +233,7 @@ async fn deliver(d: &api::Due) -> Result<i32, (Option<i32>, String)> {
         .map_err(|e| fail(e.to_string()))?;
     // Signed with the send time inside the MAC, so a captured body cannot be replayed later
     //. Receivers should refuse a timestamp more than ~5 minutes from their own clock.
-    let now = chrono::Utc::now().timestamp();
+    let now = bf_core::time::Utc::now().timestamp();
     let res = client
         .post(u)
         .header("content-type", "application/json")

@@ -44,7 +44,7 @@ async fn check_reaction_limits(
     match reactions::reacted_at(pool, post_id, user_id).await.db()? {
         Some(at) => {
             let window = s.int("reaction_change_minutes");
-            if window > 0 && (chrono::Utc::now() - at).num_minutes() >= window {
+            if window > 0 && (bf_core::time::Utc::now() - at).num_minutes() >= window {
                 return Err(AppError::Validation("It is too late to change this reaction.".into()));
             }
         }

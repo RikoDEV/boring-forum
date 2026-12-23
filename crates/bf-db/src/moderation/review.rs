@@ -3,7 +3,7 @@
 use crate::admin::audit::{Entry, record};
 use crate::forum::posts::PostRef;
 use crate::forum::posts::set_post_state;
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 pub use sqlx::Error;
 use sqlx::{FromRow, PgPool};
 
@@ -12,7 +12,7 @@ pub struct ReviewRow {
     pub id: i64,
     pub kind: String,
     pub score: f32,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub post_id: i64,
     pub post_number: i32,
     pub cooked: String,
@@ -192,7 +192,7 @@ pub async fn claim_review(pool: &PgPool, id: i64, user: Option<i64>) -> Result<b
 }
 
 /// Accounts waiting for staff approval (pending users in the review queue).
-pub async fn pending_users(pool: &PgPool) -> Result<Vec<(i64, String, String, DateTime<Utc>)>, Error> {
+pub async fn pending_users(pool: &PgPool) -> Result<Vec<(i64, String, String, Timestamp)>, Error> {
     sqlx::query_as("SELECT id, username, email, joined_at FROM users WHERE NOT approved ORDER BY joined_at LIMIT 100")
         .fetch_all(pool)
         .await
@@ -276,7 +276,7 @@ pub async fn report_member(
 #[allow(clippy::type_complexity)]
 pub async fn open_member_reports(
     pool: &PgPool,
-) -> Result<Vec<(i64, i64, String, Option<String>, String, DateTime<Utc>, Option<i64>)>, Error> {
+) -> Result<Vec<(i64, i64, String, Option<String>, String, Timestamp, Option<i64>)>, Error> {
     sqlx::query_as(
         "SELECT r.id, r.user_id, u.username, x.username, r.reason, r.created_at, r.status_id FROM member_reports r
          JOIN users u ON u.id = r.user_id LEFT JOIN users x ON x.id = r.reporter_id

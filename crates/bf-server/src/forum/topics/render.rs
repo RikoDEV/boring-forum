@@ -14,15 +14,15 @@ use axum::response::{IntoResponse, Redirect, Response};
 use bf_core::AppError;
 use bf_core::perms::Perms;
 use bf_core::slug::{forum_path, profile_path, topic_path};
+use bf_core::time::Timestamp;
 use bf_db::forum::topics::TopicRow;
 use bf_db::forum::{posts, reading, topics};
 use bf_web::pages::{Layout, PostView, TopicLine, TopicPage};
-use chrono::{DateTime, Utc};
 
 use super::{Tree, imported_topic, readable_topic, viewable_topic};
 
 /// When a post's author last posted before it, and the previous post in the topic, if any.
-type Times = (Option<DateTime<Utc>>, Option<DateTime<Utc>>);
+type Times = (Option<Timestamp>, Option<Timestamp>);
 
 /// Backers listed under an idea before the rest are summarised.
 pub(super) const SHOWN_VOTERS: i64 = 12;
@@ -657,7 +657,7 @@ pub(super) async fn post_views(
 }
 
 /// "3 weeks later" before a post that follows a long silence in the topic.
-fn time_gap(t_lang: &bf_core::i18n::T, created_at: DateTime<Utc>, times: Option<&Times>) -> Option<String> {
+fn time_gap(t_lang: &bf_core::i18n::T, created_at: Timestamp, times: Option<&Times>) -> Option<String> {
     times
         .and_then(|(_, before)| *before)
         .map(|before| (created_at - before).num_days())

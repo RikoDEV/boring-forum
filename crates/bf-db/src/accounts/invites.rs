@@ -1,7 +1,7 @@
 //! Invitations: codes, validity and who invited whom.
 
 use bf_core::ids::UserId;
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 pub use sqlx::Error;
 use sqlx::PgPool;
 
@@ -44,7 +44,7 @@ pub async fn use_invite(pool: &PgPool, digest: &str, user: i64) -> Result<bool, 
         > 0)
 }
 
-pub async fn list_invites(pool: &PgPool) -> Result<Vec<(i64, Option<String>, Option<String>, DateTime<Utc>)>, Error> {
+pub async fn list_invites(pool: &PgPool) -> Result<Vec<(i64, Option<String>, Option<String>, Timestamp)>, Error> {
     sqlx::query_as(
         "SELECT i.id, i.note, u.username, i.expires_at FROM invites i LEFT JOIN users u ON u.id = i.used_by
          ORDER BY i.id DESC LIMIT 200",

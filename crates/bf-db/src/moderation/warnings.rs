@@ -2,7 +2,7 @@
 
 use crate::admin::audit::{Entry, record};
 use crate::community::promotion::Thresholds;
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use sqlx::{FromRow, PgPool};
 
 type Error = sqlx::Error;
@@ -12,8 +12,8 @@ pub struct Warning {
     pub moderator: Option<String>,
     pub points: i32,
     pub reason: String,
-    pub created_at: DateTime<Utc>,
-    pub expires_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub expires_at: Timestamp,
 }
 
 /// Records a warning, then applies automatic actions from the points still active. Returns the

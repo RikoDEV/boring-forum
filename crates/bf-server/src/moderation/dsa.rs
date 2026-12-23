@@ -18,12 +18,12 @@ use axum::routing::{get, post};
 use axum::{Form, Router};
 use bf_core::AppError;
 use bf_core::i18n::en;
+use bf_core::time::{Date, Utc};
 use bf_db::moderation::dsa;
 use bf_web::pages::{
     AppealView, DsaNoticePage, DsaReviewPage, NoticeView, StatementPage, StatementView, TransparencyPage,
     TransparencyView, render,
 };
-use chrono::{Datelike, TimeZone, Utc};
 use serde::Deserialize;
 use serde_json::json;
 use std::collections::HashMap;
@@ -391,7 +391,7 @@ async fn statement_page(State(state): State<AppState>, v: Viewer, Path(id): Path
     };
     let can_appeal = s.user_id == Some(user.id.get())
         && s.appealed_at.is_none()
-        && Utc::now() - s.created_at < chrono::Duration::days(182);
+        && Utc::now() - s.created_at < bf_core::time::Duration::days(182);
     let (mut l, set) = layout(&state, &v, Some(&v.t().msg("Statement of reasons")));
     l.noindex = true;
     let body = StatementPage {
@@ -756,17 +756,13 @@ struct PeriodQuery {
 }
 
 /// `2026-H2` as [start, end) in UTC.
-fn period_bounds(key: &str) -> Option<(chrono::DateTime<Utc>, chrono::DateTime<Utc>)> {
+fn period_bounds(key: &str) -> Option<(bf_core::time::Timestamp, bf_core::time::Timestamp)> {
     let (y, h) = key.split_once("-H")?;
     let year: i32 = y.parse().ok()?;
+    let midnight = |year, month| Some(Date::from_ymd_opt(year, month, 1)?.and_hms_opt(0, 0, 0)?.and_utc());
     let (start, end) = match h {
-        "1" => {
-            (Utc.with_ymd_and_hms(year, 1, 1, 0, 0, 0).single()?, Utc.with_ymd_and_hms(year, 7, 1, 0, 0, 0).single()?)
-        }
-        "2" => (
-            Utc.with_ymd_and_hms(year, 7, 1, 0, 0, 0).single()?,
-            Utc.with_ymd_and_hms(year + 1, 1, 1, 0, 0, 0).single()?,
-        ),
+        "1" => (midnight(year, 1)?, midnight(year, 7)?),
+        "2" => (midnight(year, 7)?, midnight(year.checked_add(1)?, 1)?),
         _ => return None,
     };
     Some((start, end))
@@ -801,7 +797,7 @@ async fn transparency(
     let body = TransparencyPage {
         layout: l,
         from: from.format("%Y-%m-%d").to_string(),
-        to: (to - chrono::Duration::days(1)).format("%Y-%m-%d").to_string(),
+        to: (to - bf_core::time::Duration::days(1)).format("%Y-%m-%d").to_string(),
         period,
         periods,
         notice_hours: hours(r.notice_median_hours),

@@ -1,6 +1,6 @@
 //! Sitemap entries and RSS, Atom and JSON feeds.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 pub use sqlx::Error;
 use sqlx::{FromRow, PgPool};
 
@@ -10,7 +10,7 @@ pub async fn sitemap_topics(
     visible_nodes: &[i64],
     offset: i64,
     limit: i64,
-) -> Result<Vec<(i64, String, DateTime<Utc>)>, Error> {
+) -> Result<Vec<(i64, String, Timestamp)>, Error> {
     sqlx::query_as(
         "SELECT id, slug, last_posted_at FROM items WHERE state = 'visible' AND listed AND node_id = ANY($1)
          ORDER BY id DESC OFFSET $2 LIMIT $3",
@@ -38,7 +38,7 @@ pub struct FeedRow {
     pub title: String,
     pub number: i32,
     pub cooked: String,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 /// The newest topics in some forums, optionally with one tag.
@@ -73,7 +73,7 @@ pub async fn feed_posts(pool: &PgPool, item: i64, nodes: &[i64]) -> Result<Vec<F
 }
 
 /// Tags with at least one listed topic in the forums guests can read: (slug, newest activity).
-pub async fn sitemap_tags(pool: &PgPool, visible_nodes: &[i64]) -> Result<Vec<(String, DateTime<Utc>)>, Error> {
+pub async fn sitemap_tags(pool: &PgPool, visible_nodes: &[i64]) -> Result<Vec<(String, Timestamp)>, Error> {
     sqlx::query_as(
         "SELECT tg.slug, max(i.last_posted_at)
          FROM tags tg JOIN item_tags it ON it.tag_id = tg.id

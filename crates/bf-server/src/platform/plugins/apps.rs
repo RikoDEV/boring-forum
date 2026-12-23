@@ -498,8 +498,8 @@ fn feed(state: &AppState, id: &str, rest: &str, format: FeedFormat, out: &Value)
                         published: i
                             .get("published")
                             .and_then(Value::as_str)
-                            .and_then(|d| chrono::DateTime::parse_from_rfc3339(d).ok())
-                            .map_or_else(chrono::Utc::now, |d| d.with_timezone(&chrono::Utc)),
+                            .and_then(|d| bf_core::time::Timestamp::parse_from_rfc3339(d).ok())
+                            .unwrap_or_else(bf_core::time::Utc::now),
                     })
                 })
                 .collect()

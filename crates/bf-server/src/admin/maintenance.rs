@@ -432,7 +432,7 @@ async fn write_export(pool: sqlx::PgPool, settings: Value, tx: tokio::sync::mpsc
     };
     let head = format!(
         "{{\"format\":\"boring-forum-export\",\"version\":1,\"exported_at\":{},\"settings\":{}",
-        json!(chrono::Utc::now().to_rfc3339()),
+        json!(bf_core::time::Utc::now().to_rfc3339()),
         settings
     );
     if !send(head.into_bytes()).await {
@@ -492,7 +492,7 @@ pub(crate) async fn site_export(
     let body = axum::body::Body::from_stream(futures_util::stream::unfold(rx, |mut rx| async move {
         rx.recv().await.map(|item| (item, rx))
     }));
-    let name = format!("boring-forum-export-{}.json", chrono::Utc::now().format("%Y%m%d"));
+    let name = format!("boring-forum-export-{}.json", bf_core::time::Utc::now().format("%Y%m%d"));
     Ok((
         [
             (axum::http::header::CONTENT_TYPE, "application/json".to_owned()),

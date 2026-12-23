@@ -88,7 +88,8 @@ async fn altcha_challenge(State(state): State<AppState>) -> Result<Response, App
         return Err(AppError::NotFound);
     }
     let secret = crate::auth::register::captcha_secret(&state).ok_or(AppError::NotFound)?;
-    let body = crate::auth::altcha::challenge(&secret, chrono::Utc::now().timestamp()).ok_or(AppError::NotFound)?;
+    let body =
+        crate::auth::altcha::challenge(&secret, bf_core::time::Utc::now().timestamp()).ok_or(AppError::NotFound)?;
     let mut res = Json(body).into_response();
     res.headers_mut().insert(axum::http::header::CACHE_CONTROL, axum::http::HeaderValue::from_static("no-store"));
     Ok(res)

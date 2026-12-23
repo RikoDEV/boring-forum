@@ -1,7 +1,7 @@
 //! Member and group administration.
 
 use crate::admin::audit::{Entry, record};
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use serde::Serialize;
 pub use sqlx::Error;
 use sqlx::{FromRow, PgPool};
@@ -14,10 +14,10 @@ pub struct AdminUser {
     pub primary_group_id: i64,
     pub secondary_groups: Vec<i64>,
     pub post_count: i32,
-    pub joined_at: DateTime<Utc>,
-    pub last_seen_at: Option<DateTime<Utc>>,
-    pub suspended_until: Option<DateTime<Utc>>,
-    pub silenced_until: Option<DateTime<Utc>>,
+    pub joined_at: Timestamp,
+    pub last_seen_at: Option<Timestamp>,
+    pub suspended_until: Option<Timestamp>,
+    pub silenced_until: Option<Timestamp>,
     pub email_verified: bool,
     pub approved: bool,
     pub trust_level: i16,
@@ -94,8 +94,8 @@ pub struct UserChange {
     pub primary_group_id: Option<i64>,
     pub secondary_groups: Option<Vec<i64>>,
     /// `Some(None)` clears the field.
-    pub suspended_until: Option<Option<DateTime<Utc>>>,
-    pub silenced_until: Option<Option<DateTime<Utc>>>,
+    pub suspended_until: Option<Option<Timestamp>>,
+    pub silenced_until: Option<Option<Timestamp>>,
     pub approved: Option<bool>,
     pub trust_level: Option<i16>,
     /// A level set by hand locks itself; `Some(false)` hands it back to the automatic rules.
@@ -126,7 +126,7 @@ pub(crate) async fn acts_as_administrator<'e, E: sqlx::PgExecutor<'e>>(
 /// Whether a restriction that only an administrator may cut short (their own, or the known-image
 /// quarantine) runs past `until`: (suspension, silence). Pass the present to ask whether there is
 /// anything a moderator may not lift.
-pub async fn admin_restriction_after(pool: &PgPool, id: i64, until: DateTime<Utc>) -> Result<(bool, bool), Error> {
+pub async fn admin_restriction_after(pool: &PgPool, id: i64, until: Timestamp) -> Result<(bool, bool), Error> {
     sqlx::query_as(
         "SELECT coalesce(admin_suspended_until > $2, false), coalesce(admin_silenced_until > $2, false)
          FROM users WHERE id = $1",

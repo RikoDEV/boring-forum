@@ -108,7 +108,7 @@ async fn failed_logins_lock_the_attacker_not_the_owner() {
         security::record_failed_login(&db.pool, "owner", Some(owner), Some(ip)).await.unwrap();
     }
     let until = security::locked_until(&db.pool, owner).await.unwrap().expect("locked by 30 failures");
-    assert!(until < chrono::Utc::now() + chrono::Duration::minutes(16), "the lock does not double");
+    assert!(until < bf_core::time::Utc::now() + bf_core::time::Duration::minutes(16), "the lock does not double");
     assert!(security::login_blocked_until(&db.pool, Some(owner), "owner", Some(home)).await.unwrap().is_some());
     security::clear_login_lockouts(&db.pool, owner).await.unwrap();
     assert_eq!(security::login_blocked_until(&db.pool, Some(owner), "owner", Some(home)).await.unwrap(), None);

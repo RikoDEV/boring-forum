@@ -84,7 +84,7 @@ pub struct ForumNode {
     topic_count: i32,
     post_count: i32,
     #[schema(value_type = Option<String>, format = DateTime)]
-    last_activity_at: Option<chrono::DateTime<chrono::Utc>>,
+    last_activity_at: Option<bf_core::time::Timestamp>,
     /// The viewer may start a topic here.
     can_create: bool,
     can_reply: bool,
@@ -135,7 +135,7 @@ pub struct PostJson {
     /// `visible`, or `hidden` for moderators.
     state: String,
     #[schema(value_type = String, format = DateTime)]
-    created_at: chrono::DateTime<chrono::Utc>,
+    created_at: bf_core::time::Timestamp,
     reply_to_number: Option<i32>,
     /// Counts by reaction, such as "♥ 2 · 😄 1".
     reactions: String,
@@ -177,9 +177,9 @@ pub struct TopicDetail {
     highest_post_number: i32,
     tags: Vec<String>,
     #[schema(value_type = String, format = DateTime)]
-    created_at: chrono::DateTime<chrono::Utc>,
+    created_at: bf_core::time::Timestamp,
     #[schema(value_type = String, format = DateTime)]
-    last_posted_at: chrono::DateTime<chrono::Utc>,
+    last_posted_at: bf_core::time::Timestamp,
     can_reply: bool,
     can_moderate: bool,
     /// A page of posts, from `from` on.
@@ -281,10 +281,10 @@ pub struct UserJson {
     website: Option<String>,
     status: Option<String>,
     #[schema(value_type = String, format = DateTime)]
-    joined_at: chrono::DateTime<chrono::Utc>,
+    joined_at: bf_core::time::Timestamp,
     /// Absent when the member hides it.
     #[schema(value_type = Option<String>, format = DateTime)]
-    last_seen_at: Option<chrono::DateTime<chrono::Utc>>,
+    last_seen_at: Option<bf_core::time::Timestamp>,
     post_count: i32,
     reputation: i64,
     likes_received: i64,
@@ -389,7 +389,7 @@ pub struct ActivityItem {
     /// Cooked HTML of the post; empty for topics.
     html: String,
     #[schema(value_type = String, format = DateTime)]
-    created_at: chrono::DateTime<chrono::Utc>,
+    created_at: bf_core::time::Timestamp,
 }
 
 /// A member's recent posts or topics, in forums the viewer can read.

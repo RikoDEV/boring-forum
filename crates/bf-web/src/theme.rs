@@ -168,8 +168,8 @@ pub struct Announcement {
     pub body: String,
     /// Cooked by bf-cook.
     pub html: String,
-    pub starts_at: Option<chrono::DateTime<chrono::Utc>>,
-    pub ends_at: Option<chrono::DateTime<chrono::Utc>>,
+    pub starts_at: Option<bf_core::time::Timestamp>,
+    pub ends_at: Option<bf_core::time::Timestamp>,
 }
 
 /// Text cooked from a translated Markdown source, keyed by that source: a translated announcement
@@ -196,7 +196,7 @@ pub fn set_announcements(list: Vec<Announcement>) {
 
 /// Those running now. Dates are checked at render, so they start and end without a reload.
 pub fn current_announcements() -> Vec<Announcement> {
-    let now = chrono::Utc::now();
+    let now = bf_core::time::Utc::now();
     let all = ANNOUNCEMENTS.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
     all.iter().filter(|a| a.starts_at.is_none_or(|t| t <= now) && a.ends_at.is_none_or(|t| t > now)).cloned().collect()
 }

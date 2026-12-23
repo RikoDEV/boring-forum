@@ -63,7 +63,7 @@ pub(crate) async fn add_mirror(state: &AppState, node: i64, handle: &str) -> Res
         return Err(AppError::Validation("Another forum already mirrors that group.".into()));
     }
     let me = actor_uri(state, "forum", node);
-    let follow_id = format!("{me}/follows/{}/{}", actor.id, chrono::Utc::now().timestamp());
+    let follow_id = format!("{me}/follows/{}/{}", actor.id, bf_core::time::Utc::now().timestamp());
     federation::add_mirror(state.db()?, node, actor.id, &follow_id).await.db()?;
     let follow = json!({ "@context": context(), "id": follow_id, "type": "Follow", "actor": me, "object": actor.uri });
     enqueue(state, std::slice::from_ref(&actor.inbox), ("forum", node), &follow).await;
@@ -295,7 +295,7 @@ pub(crate) async fn move_away(state: &AppState, user: i64, target: &federation::
     let (aka, _) = federation::aliases(pool, user).await.db()?;
     federation::set_aliases(pool, user, &aka, Some(&target.uri)).await.db()?;
     let activity = json!({
-        "@context": context(), "id": format!("{me}/move/{}", chrono::Utc::now().timestamp()), "type": "Move",
+        "@context": context(), "id": format!("{me}/move/{}", bf_core::time::Utc::now().timestamp()), "type": "Move",
         "actor": me, "object": me, "target": target.uri,
     });
     let inboxes = federation::all_follower_inboxes(pool, user).await.db()?;
@@ -326,7 +326,7 @@ pub(crate) async fn decorate_note(state: &AppState, item: i64, note: &mut Value)
     note["votersCount"] = json!(p.voters);
     if let Some(end) = p.closes_at {
         note["endTime"] = json!(end.to_rfc3339());
-        if end <= chrono::Utc::now() {
+        if end <= bf_core::time::Utc::now() {
             note["closed"] = json!(end.to_rfc3339());
         }
     }
@@ -356,7 +356,7 @@ pub(crate) async fn vote(state: &AppState, actor: &federation::RemoteActor, obje
         .fetch_one(pool)
         .await
         .map_err(|e| e.to_string())?;
-    if poll.closed(locked, chrono::Utc::now()) {
+    if poll.closed(locked, bf_core::time::Utc::now()) {
         return Err("poll closed".into());
     }
     let name = object["name"].as_str().unwrap_or_default();
@@ -532,7 +532,7 @@ struct DmNote<'a> {
     msg: i64,
     author: i64,
     cooked: &'a str,
-    at: chrono::DateTime<chrono::Utc>,
+    at: bf_core::time::Timestamp,
     to: &'a [&'a str],
     in_reply_to: Option<&'a str>,
 }
@@ -558,7 +558,7 @@ async fn verify_get(state: &AppState, uri: &Uri, headers: &HeaderMap) -> Result<
         }
     }
     let date = headers.get("date").and_then(|v| v.to_str().ok()).ok_or("no date")?;
-    inbox::date_fresh(date, chrono::Utc::now())?;
+    inbox::date_fresh(date, bf_core::time::Utc::now())?;
     if !inbox::host_matches(headers.get("host").and_then(|v| v.to_str().ok()), &host(state)) {
         return Err("signed for another host".into());
     }
@@ -610,7 +610,7 @@ pub(crate) async fn fetch_dm(state: &AppState, id: i64, uri: &Uri, headers: &Hea
             return StatusCode::NOT_FOUND.into_response();
         }
     };
-    let row: Option<(i64, Option<i64>, String, chrono::DateTime<chrono::Utc>)> = sqlx::query_as(
+    let row: Option<(i64, Option<i64>, String, bf_core::time::Timestamp)> = sqlx::query_as(
         "SELECT conversation_id, author_id, cooked, created_at FROM conversation_messages WHERE id = $1",
     )
     .bind(id)

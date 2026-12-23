@@ -15,11 +15,11 @@ use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::routing::{get, post};
 use axum::{Form, Router};
+use bf_core::time::Utc;
 use bf_core::{AppError, auth};
 use bf_db::accounts::{sessions, users};
 use bf_db::community::notifications;
 use bf_web::pages::{AuthPage, FieldInput, Layout, render};
-use chrono::Utc;
 use serde::Deserialize;
 use serde_json::json;
 use sqlx::PgPool;
@@ -166,7 +166,7 @@ pub(crate) fn new_login_mail(
     name: &str,
     ip: &str,
     site: &str,
-    at: chrono::DateTime<chrono::Utc>,
+    at: bf_core::time::Timestamp,
     base_url: &str,
 ) -> (String, String) {
     let text = t.msgf(
@@ -227,7 +227,7 @@ pub(crate) async fn start_session(
                 .unwrap_or_else(|| bf_core::settings::Settings::default().str("site_name").to_owned());
             // The address the configuration reads too; without one the mail has no button.
             let base = std::env::var("BF_BASE_URL").unwrap_or_default();
-            let (subject, body) = new_login_mail(&t, &name, &ip.to_string(), &site, chrono::Utc::now(), &base);
+            let (subject, body) = new_login_mail(&t, &name, &ip.to_string(), &site, bf_core::time::Utc::now(), &base);
             bf_db::platform::mail::queue_mail(pool, &email, &subject, &body).await.db()?;
             let data = json!({ "message": ip.to_string(), "url": "/settings" });
             notifications::notify(pool, &[user_id.get()], "new_login", &data).await.db()?;

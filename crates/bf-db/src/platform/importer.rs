@@ -1,6 +1,6 @@
 //! Storage for the importer, the redirect map and clubs.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use sqlx::PgPool;
 
 type Error = sqlx::Error;
@@ -30,7 +30,7 @@ pub async fn import_user(
     username: &str,
     email: &str,
     hash: Option<&str>,
-    joined: Option<DateTime<Utc>>,
+    joined: Option<Timestamp>,
 ) -> Result<i64, Error> {
     let existing: Option<i64> = sqlx::query_scalar("SELECT id FROM users WHERE email_lower = lower($1)")
         .bind(email)
@@ -92,7 +92,7 @@ pub async fn first_admin(pool: &PgPool) -> Result<Option<i64>, Error> {
 }
 
 /// When a member was last on the old site. Only ever moves forward, so a visit here since is kept.
-pub async fn set_last_seen(pool: &PgPool, user: i64, at: DateTime<Utc>) -> Result<(), Error> {
+pub async fn set_last_seen(pool: &PgPool, user: i64, at: Timestamp) -> Result<(), Error> {
     sqlx::query("UPDATE users SET last_seen_at = greatest(coalesce(last_seen_at, $2), $2) WHERE id = $1")
         .bind(user)
         .bind(at)
@@ -121,10 +121,10 @@ pub async fn set_standing(pool: &PgPool, user: i64, trust_level: i16, visits: i3
 /// The author for posts whose member no longer exists in the source.
 pub async fn import_placeholder(pool: &PgPool) -> Result<i64, Error> {
     // Dated long ago, so it is never "the newest member".
-    import_user(pool, "imported", "imported@import.invalid", None, DateTime::from_timestamp(946_684_800, 0)).await
+    import_user(pool, "imported", "imported@import.invalid", None, Timestamp::from_timestamp(946_684_800, 0)).await
 }
 
-pub async fn set_post_time(pool: &PgPool, item: i64, number: i32, at: Option<DateTime<Utc>>) -> Result<(), Error> {
+pub async fn set_post_time(pool: &PgPool, item: i64, number: i32, at: Option<Timestamp>) -> Result<(), Error> {
     let Some(at) = at else { return Ok(()) };
     sqlx::query("UPDATE posts SET created_at = $3 WHERE item_id = $1 AND post_number = $2")
         .bind(item)
@@ -248,7 +248,7 @@ pub async fn import_conversation(
     pool: &PgPool,
     subject: &str,
     participants: &[i64],
-    messages: &[(i64, String, String, Option<DateTime<Utc>>)],
+    messages: &[(i64, String, String, Option<Timestamp>)],
 ) -> Result<Option<i64>, Error> {
     let Some(first) = messages.first() else { return Ok(None) };
     let mut tx = pool.begin().await?;

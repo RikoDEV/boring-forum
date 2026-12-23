@@ -16,10 +16,10 @@ use axum::{Form, Json};
 use bf_core::AppError;
 use bf_core::perms::Perms;
 use bf_core::slug::topic_path;
+use bf_core::time::Utc;
 use bf_db::accounts::users;
 use bf_db::forum::topics::TopicRow;
 use bf_db::forum::{links, posts};
-use chrono::Utc;
 use serde::Deserialize;
 use serde_json::json;
 
@@ -143,7 +143,7 @@ pub(crate) async fn edit(
     if base != p.edit_count {
         return edit_conflict(&state, id, base, &p, &f.body).await;
     }
-    let grace = chrono::Duration::seconds(state.settings().int("edit_grace_seconds"));
+    let grace = bf_core::time::Duration::seconds(state.settings().int("edit_grace_seconds"));
     let in_grace = p.author_id == Some(user.id.get())
         && p.edit_count == 0
         && reason.is_none()
@@ -358,10 +358,10 @@ pub(super) async fn change_author(
 }
 
 /// Whether a post made at `created` can still be edited at `now`; `limit` is minutes, 0 for no
-/// limit. A group limit is an admin-typed number, and a huge one must not overflow `chrono`'s
+/// limit. A group limit is an admin-typed number, and a huge one must not overflow the
 /// duration (which panics): it just means "always".
-fn within_edit_window(created: chrono::DateTime<Utc>, now: chrono::DateTime<Utc>, limit: i64) -> bool {
-    limit == 0 || chrono::Duration::try_minutes(limit).is_none_or(|window| now - created < window)
+fn within_edit_window(created: bf_core::time::Timestamp, now: bf_core::time::Timestamp, limit: i64) -> bool {
+    limit == 0 || bf_core::time::Duration::try_minutes(limit).is_none_or(|window| now - created < window)
 }
 
 #[cfg(test)]
@@ -371,7 +371,7 @@ mod tests {
     #[test]
     fn a_huge_group_limit_means_always_not_a_panic() {
         let now = Utc::now();
-        let old = now - chrono::Duration::days(3650);
+        let old = now - bf_core::time::Duration::days(3650);
         assert!(within_edit_window(old, now, i64::MAX));
         assert!(within_edit_window(old, now, 0));
         assert!(!within_edit_window(old, now, 60));

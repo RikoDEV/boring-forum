@@ -84,7 +84,7 @@ pub(crate) async fn silence_for(
     automatic: bool,
 ) -> bool {
     let Some(pool) = &state.pool else { return false };
-    let until = chrono::Utc::now() + chrono::Duration::hours(hours);
+    let until = bf_core::time::Utc::now() + bf_core::time::Duration::hours(hours);
     // This adds a restriction, so it never replaces a longer (or endless) silence already set,
     // whether a flag or the review queue's "Remove and silence" asks for it.
     let longer: Option<bool> =

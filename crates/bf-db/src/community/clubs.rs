@@ -25,7 +25,7 @@ pub struct Club {
     pub description_md: String,
     pub topic_count: i32,
     pub post_count: i32,
-    pub last_activity_at: Option<chrono::DateTime<chrono::Utc>>,
+    pub last_activity_at: Option<bf_core::time::Timestamp>,
     /// The viewer asked to join and waits for the owner.
     pub requested: bool,
     /// The viewer has an invitation.

@@ -150,7 +150,7 @@ pub struct StatementView {
     pub automated_detection: bool,
     pub automated_decision: bool,
     pub notice_id: Option<i64>,
-    pub appealed_at: Option<chrono::DateTime<chrono::Utc>>,
+    pub appealed_at: Option<bf_core::time::Timestamp>,
     pub appeal_outcome: Option<String>,
 }
 

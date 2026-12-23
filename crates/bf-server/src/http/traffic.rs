@@ -137,7 +137,7 @@ pub(crate) async fn record(State(state): State<AppState>, req: Request, next: Ne
             .and_then(|h| h.to_str().ok())
             .is_some_and(|t| t.starts_with("text/html"));
     if html && let Some(tx) = sender(&state) {
-        let now = chrono::Utc::now();
+        let now = bf_core::time::Utc::now();
         let kind = if crate::community::browsing::bot_name(&agent).is_some() {
             "crawler"
         } else if signed_in {

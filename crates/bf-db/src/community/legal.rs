@@ -1,7 +1,7 @@
 //! Legal documents and acceptances, likes and "top" lists.
 
 use crate::admin::audit::{Entry, record};
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use serde::Serialize;
 pub use sqlx::Error;
 use sqlx::{FromRow, PgPool};
@@ -16,7 +16,7 @@ pub struct LegalDoc {
     pub version: i32,
     pub body_md: String,
     pub body_html: String,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 pub async fn latest(pool: &PgPool, kind: &str) -> Result<Option<LegalDoc>, Error> {

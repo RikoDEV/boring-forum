@@ -30,8 +30,7 @@ pub(super) fn list<T: serde::de::DeserializeOwned>(req: &Value, field: &str) -> 
 async fn user_get(state: &AppState, req: &Value) -> Result<Value, String> {
     let pool = pool(state).map_err(failed)?;
     let id = req.get("user_id").and_then(Value::as_i64).unwrap_or_default();
-    #[expect(clippy::type_complexity, reason = "one row of one query, read right below")]
-    let row: Option<(i64, String, Option<String>, i16, chrono::DateTime<chrono::Utc>)> =
+    let row: Option<(i64, String, Option<String>, i16, bf_core::time::Timestamp)> =
         sqlx::query_as("SELECT id, username, display_name, trust_level, joined_at FROM users WHERE id = $1")
             .bind(id)
             .fetch_optional(pool)

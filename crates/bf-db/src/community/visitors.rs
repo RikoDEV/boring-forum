@@ -1,6 +1,6 @@
 //! Profile visitors.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use sqlx::PgPool;
 
 type Error = sqlx::Error;
@@ -34,7 +34,7 @@ pub async fn record_visit(pool: &PgPool, profile: i64, visitor: i64) -> Result<(
     .map(|_| ())
 }
 
-pub async fn visitors(pool: &PgPool, profile: i64) -> Result<Vec<(String, DateTime<Utc>)>, Error> {
+pub async fn visitors(pool: &PgPool, profile: i64) -> Result<Vec<(String, Timestamp)>, Error> {
     sqlx::query_as(
         "SELECT u.username, v.visited_at FROM profile_visits v JOIN users u ON u.id = v.visitor_id
          WHERE v.profile_id = $1 ORDER BY v.visited_at DESC LIMIT 50",

@@ -1,6 +1,6 @@
 //! Advertisements.
 
-use chrono::{DateTime, Utc};
+use bf_core::time::Timestamp;
 use serde::{Deserialize, Serialize};
 pub use sqlx::Error;
 use sqlx::{FromRow, PgPool};
@@ -31,9 +31,9 @@ pub struct Ad {
     #[serde(default = "one")]
     pub weight: i32,
     #[serde(default)]
-    pub starts_at: Option<DateTime<Utc>>,
+    pub starts_at: Option<Timestamp>,
     #[serde(default)]
-    pub ends_at: Option<DateTime<Utc>>,
+    pub ends_at: Option<Timestamp>,
     #[serde(default)]
     pub active: bool,
     #[serde(default)]

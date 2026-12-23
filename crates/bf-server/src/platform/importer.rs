@@ -76,9 +76,9 @@ struct User {
     username: String,
     email: String,
     password_hash: Option<String>,
-    joined_at: Option<chrono::DateTime<chrono::Utc>>,
+    joined_at: Option<bf_core::time::Timestamp>,
     /// When they were last on the old site.
-    last_seen_at: Option<chrono::DateTime<chrono::Utc>>,
+    last_seen_at: Option<bf_core::time::Timestamp>,
     /// Where they stood on the old site: trust level, days visited, topics read.
     trust_level: Option<i16>,
     days_visited: Option<i32>,
@@ -152,7 +152,7 @@ struct Post {
     body: String,
     #[serde(default)]
     format: String,
-    created_at: Option<chrono::DateTime<chrono::Utc>>,
+    created_at: Option<bf_core::time::Timestamp>,
     #[serde(default)]
     attachments: Vec<Attachment>,
 }
@@ -187,7 +187,7 @@ struct Poll {
     options: Vec<String>,
     #[serde(default = "one")]
     max_choices: i32,
-    closes_at: Option<chrono::DateTime<chrono::Utc>>,
+    closes_at: Option<bf_core::time::Timestamp>,
     #[serde(default)]
     votes: Vec<Vote>,
     /// `choice` (the default), `ranked` or `rating` (the options are its numbers).
@@ -237,7 +237,7 @@ struct PmMessage {
     body: String,
     #[serde(default)]
     format: String,
-    created_at: Option<chrono::DateTime<chrono::Utc>>,
+    created_at: Option<bf_core::time::Timestamp>,
 }
 
 #[derive(Deserialize)]
@@ -912,7 +912,7 @@ impl Context<'_> {
         }
         // Also for a member imported before: running the import again brings their last visit up to date.
         if let (Some(id), Some(seen)) = (importer::mapped(self.pool, "user", u.id).await?, u.last_seen_at) {
-            importer::set_last_seen(self.pool, id, seen.min(chrono::Utc::now())).await?;
+            importer::set_last_seen(self.pool, id, seen.min(bf_core::time::Utc::now())).await?;
         }
         // Also for a member imported before: running the import again brings their standing up to date.
         if let Some(id) = importer::mapped(self.pool, "user", u.id).await?
