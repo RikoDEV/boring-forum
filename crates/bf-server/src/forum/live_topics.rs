@@ -37,17 +37,20 @@ fn enabled(state: &AppState) -> bool {
     state.settings().bool("live_topics_enabled")
 }
 
-/// The topic, if the viewer may read it: (node, title, slug, author).
+/// The topic, if the viewer may read it: (node, title, slug, author, closed). Closed is locked,
+/// archived or in an archive forum.
 async fn topic(state: &AppState, v: &Viewer, id: i64) -> Result<(i64, String, String, Option<i64>, bool), AppError> {
     let pool = state.db()?;
-    let row: Option<(i64, String, String, Option<i64>, bool)> =
-        sqlx::query_as("SELECT node_id, title, slug, author_id, locked FROM items WHERE id = $1 AND state = 'visible'")
-            .bind(id)
-            .fetch_optional(pool)
-            .await
-            .db()?;
-    let t = row.ok_or(AppError::NotFound)?;
+    let row: Option<(i64, String, String, Option<i64>, bool)> = sqlx::query_as(
+        "SELECT node_id, title, slug, author_id, locked OR archived FROM items WHERE id = $1 AND state = 'visible'",
+    )
+    .bind(id)
+    .fetch_optional(pool)
+    .await
+    .db()?;
+    let mut t = row.ok_or(AppError::NotFound)?;
     let tree = state.forum.get(pool).await?;
+    t.4 |= tree.node(t.0).is_none_or(|n| n.kind == "archive");
     if !tree.perms(&v.actor, t.0).has(Perms::READ) {
         return Err(AppError::NotFound);
     }
@@ -59,6 +62,12 @@ async fn moderates(state: &AppState, v: &Viewer, node: i64) -> Result<bool, AppE
     Ok(tree.perms(&v.actor, node).has(Perms::MODERATE) || is_staff(v))
 }
 
+/// Whether the viewer may set up, end or remove a topic's session: moderators and staff always,
+/// the topic's author while it is open and they are not silenced.
+fn may_run(v: &Viewer, staff: bool, author: Option<i64>, closed: bool) -> bool {
+    staff || (!closed && !v.actor.silenced && v.user.as_ref().is_some_and(|u| author == Some(u.id.get())))
+}
+
 /// The live panel above the posts: the session, its questions, and the forms the viewer may use.
 pub(crate) async fn live_html(
     state: &AppState,
@@ -66,6 +75,7 @@ pub(crate) async fn live_html(
     item: i64,
     node: i64,
     author: Option<i64>,
+    closed: bool,
     csrf: &str,
 ) -> Result<String, AppError> {
     if !enabled(state) {
@@ -74,7 +84,7 @@ pub(crate) async fn live_html(
     let pool = state.db()?;
     let me = v.user.as_ref().map(|u| u.id);
     let staff = moderates(state, v, node).await?;
-    let manage = staff || (me.is_some() && me == author.map(Into::into));
+    let manage = may_run(v, staff, author, closed);
     let token = esc(csrf);
     let csrf_field = hidden_csrf(&token);
     let Some(s) = db::session(pool, item).await.db()? else {
@@ -109,7 +119,7 @@ pub(crate) async fn live_html(
     );
     for q in &questions {
         let mut tools = String::new();
-        if v.user.is_some() && q.status == "approved" && now < s.ends_at {
+        if v.user.is_some() && q.status == "approved" && now < s.ends_at && !closed {
             tools.push_str(&format!(
                 "<form method=\"post\" action=\"/live/questions/{}/vote\" class=\"inline\">{csrf_field}<button class=\"link\" aria-pressed=\"{}\">▲ {}</button></form>",
                 q.id, q.voted, q.votes
@@ -158,7 +168,7 @@ pub(crate) async fn live_html(
         ));
     }
     html.push_str("</ol>");
-    if now < s.ends_at {
+    if now < s.ends_at && !closed {
         if v.user.is_some() {
             html.push_str(&format!(
                 "<form method=\"post\" action=\"/t/{item}/live/ask\" class=\"row-form bf-live-ask\">{csrf_field}<input name=\"body\" maxlength=\"500\" required aria-label=\"{tr2}\" placeholder=\"{tr3}\"> <button class=\"btn primary\">{tr1}</button></form>{}",
@@ -227,8 +237,8 @@ async fn save(
         return Err(AppError::NotFound);
     }
     let user = v.require_user()?;
-    let (node, _, slug, author, _) = topic(&state, &v, id).await?;
-    if !(moderates(&state, &v, node).await? || author == Some(user.id.get())) {
+    let (node, _, slug, author, closed) = topic(&state, &v, id).await?;
+    if !may_run(&v, moderates(&state, &v, node).await?, author, closed) {
         return Err(AppError::Forbidden);
     }
     let parse = |s: &str| NaiveDateTime::parse_from_str(s.trim(), "%Y-%m-%dT%H:%M").map(|n| n.and_utc());
@@ -264,9 +274,9 @@ async fn end(
     Form(f): Form<CsrfForm>,
 ) -> Result<Response, AppError> {
     v.check_csrf(&f.csrf)?;
-    let user = v.require_user()?;
-    let (node, _, slug, author, _) = topic(&state, &v, id).await?;
-    if !(moderates(&state, &v, node).await? || author == Some(user.id.get())) {
+    v.require_user()?;
+    let (node, _, slug, author, closed) = topic(&state, &v, id).await?;
+    if !may_run(&v, moderates(&state, &v, node).await?, author, closed) {
         return Err(AppError::Forbidden);
     }
     db::end(state.db()?, id).await.db()?;
@@ -282,9 +292,9 @@ async fn remove(
     Form(f): Form<CsrfForm>,
 ) -> Result<Response, AppError> {
     v.check_csrf(&f.csrf)?;
-    let user = v.require_user()?;
-    let (node, _, slug, author, _) = topic(&state, &v, id).await?;
-    if !(moderates(&state, &v, node).await? || author == Some(user.id.get())) {
+    v.require_user()?;
+    let (node, _, slug, author, closed) = topic(&state, &v, id).await?;
+    if !may_run(&v, moderates(&state, &v, node).await?, author, closed) {
         return Err(AppError::Forbidden);
     }
     db::remove(state.db()?, id).await.db()?;
@@ -316,10 +326,10 @@ async fn ask(
         return Err(AppError::Forbidden);
     }
     crate::moderation::gate::account_ready(&state, user).map_err(AppError::Validation)?;
-    let (node, _, slug, _, locked) = topic(&state, &v, id).await?;
+    let (node, _, slug, _, closed) = topic(&state, &v, id).await?;
     let pool = state.db()?;
     let s = db::session(pool, id).await.db()?.ok_or(AppError::NotFound)?;
-    if Utc::now() >= s.ends_at || locked {
+    if Utc::now() >= s.ends_at || closed {
         return Err(AppError::Validation("This session has ended.".into()));
     }
     let body: String = f.body.trim().chars().take(500).collect();
@@ -356,7 +366,7 @@ async fn act(
     let user = v.require_user()?;
     let pool = state.db()?;
     let (item, asker, status) = db::question_item(pool, qid).await.db()?.ok_or(AppError::NotFound)?;
-    let (node, _, slug, _, _) = topic(&state, &v, item).await?;
+    let (node, _, slug, _, closed) = topic(&state, &v, item).await?;
     let s = db::session(pool, item).await.db()?.ok_or(AppError::NotFound)?;
     let decides = s.hosts.contains(&user.id.get()) || moderates(&state, &v, node).await?;
     match action.as_str() {
@@ -374,7 +384,7 @@ async fn act(
             if status != "approved" {
                 return Err(AppError::NotFound);
             }
-            if Utc::now() >= s.ends_at {
+            if Utc::now() >= s.ends_at || closed {
                 return Err(AppError::Validation("This session has ended.".into()));
             }
             if asker == Some(user.id.get()) {

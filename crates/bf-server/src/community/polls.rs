@@ -173,8 +173,8 @@ async fn create_poll(
     let f = Fields(fields);
     v.check_csrf(f.get("csrf"))?;
     let user = v.require_user()?;
-    let (t, _, perms) = readable_topic(&state, &v, id).await?;
-    if !perms.has(Perms::MODERATE) && (t.author_id != Some(user.id.get()) || v.actor.silenced) {
+    let (t, tree, perms) = readable_topic(&state, &v, id).await?;
+    if !crate::forum::topics::may_manage(&v, &t, &tree, perms) {
         return Err(AppError::Forbidden);
     }
     crate::moderation::gate::account_ready(&state, user).map_err(AppError::Validation)?;
@@ -223,9 +223,9 @@ async fn edit_poll(
 ) -> Result<Response, AppError> {
     let f = Fields(fields);
     v.check_csrf(f.get("csrf"))?;
-    let user = v.require_user()?;
-    let (t, _, perms) = readable_topic(&state, &v, id).await?;
-    if !perms.has(Perms::MODERATE) && (t.author_id != Some(user.id.get()) || v.actor.silenced) {
+    v.require_user()?;
+    let (t, tree, perms) = readable_topic(&state, &v, id).await?;
+    if !crate::forum::topics::may_manage(&v, &t, &tree, perms) {
         return Err(AppError::Forbidden);
     }
     let pool = state.db()?;
@@ -271,9 +271,9 @@ async fn set_closing(
 ) -> Result<Response, AppError> {
     let f = Fields(fields);
     v.check_csrf(f.get("csrf"))?;
-    let user = v.require_user()?;
-    let (t, _, perms) = readable_topic(&state, &v, id).await?;
-    if !perms.has(Perms::MODERATE) && (t.author_id != Some(user.id.get()) || v.actor.silenced) {
+    v.require_user()?;
+    let (t, tree, perms) = readable_topic(&state, &v, id).await?;
+    if !crate::forum::topics::may_manage(&v, &t, &tree, perms) {
         return Err(AppError::Forbidden);
     }
     if !polls::set_closed(state.db()?, id, poll, f.get("closed") == "1").await.db()? {
@@ -314,9 +314,9 @@ async fn delete_poll(
 ) -> Result<Response, AppError> {
     let f = Fields(fields);
     v.check_csrf(f.get("csrf"))?;
-    let user = v.require_user()?;
-    let (t, _, perms) = readable_topic(&state, &v, id).await?;
-    if !perms.has(Perms::MODERATE) && t.author_id != Some(user.id.get()) {
+    v.require_user()?;
+    let (t, tree, perms) = readable_topic(&state, &v, id).await?;
+    if !crate::forum::topics::may_manage(&v, &t, &tree, perms) {
         return Err(AppError::Forbidden);
     }
     if !polls::delete_poll(state.db()?, id, poll).await.db()? {
@@ -341,7 +341,7 @@ async fn vote(
         return Err(AppError::Forbidden);
     }
     crate::moderation::gate::account_ready(&state, user).map_err(AppError::Validation)?;
-    let (t, _, _) = readable_topic(&state, &v, id).await?;
+    let (t, tree, _) = readable_topic(&state, &v, id).await?;
     let pool = state.db()?;
     let poll_id = f.get("poll").parse::<i64>().ok();
     let poll = match poll_id {
@@ -350,7 +350,7 @@ async fn vote(
         None => polls::polls_of(pool, id).await.db()?.into_iter().next(),
     }
     .ok_or(AppError::NotFound)?;
-    if poll.closed(t.locked || t.archived, Utc::now()) {
+    if poll.closed(crate::forum::topics::is_closed(&t, &tree), Utc::now()) {
         return Err(AppError::Validation("This poll is closed.".into()));
     }
     let groups: Vec<i64> = v.actor.groups.iter().map(|g| g.0).collect();
@@ -548,16 +548,10 @@ pub(crate) async fn poll_html(
     let csrf_field = hidden_csrf(&csrf);
     let sprite = bf_web::assets::ICONS.url();
     let mut html = String::new();
-    let archived: bool = sqlx::query_scalar("SELECT archived FROM items WHERE id = $1")
-        .bind(item)
-        .fetch_optional(pool)
-        .await
-        .db()?
-        .unwrap_or(false);
     let now = Utc::now();
     for p in &all {
         let rows: Vec<_> = options.iter().filter(|o| o.0 == p.id).collect();
-        let closed = p.closed(locked || archived, now);
+        let closed = p.closed(locked, now);
         let voted = rows.iter().any(|r| r.4);
         let show = match p.results.as_str() {
             "voted" => voted || closed || can_manage,

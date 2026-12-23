@@ -29,14 +29,14 @@ async fn solve(
     state.require_feature("solved_enabled")?;
     let pool = state.db()?;
     let p = bf_db::forum::posts::post_ref(pool, id).await.db()?.ok_or(AppError::NotFound)?;
-    let (t, _, perms) = readable_topic(&state, &v, p.item_id).await?;
+    let (t, tree, perms) = readable_topic(&state, &v, p.item_id).await?;
     crate::forum::topics::ensure_post_visible(&p, perms, &v)?;
     if !perms.has(Perms::MODERATE) && (t.author_id != Some(user.id.get()) || v.actor.silenced) {
         return Err(AppError::Forbidden);
     }
     crate::moderation::gate::account_ready(&state, user).map_err(AppError::Validation)?;
     // A closed topic keeps its answer, as it keeps its votes; only a moderator changes it.
-    if (t.locked || t.archived) && !perms.has(Perms::MODERATE) {
+    if crate::forum::topics::is_closed(&t, &tree) && !perms.has(Perms::MODERATE) {
         return Err(AppError::Validation("This topic is closed.".into()));
     }
     if p.post_number <= 1 {

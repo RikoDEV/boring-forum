@@ -429,7 +429,8 @@ async fn forum(
             .iter()
             .take(per_page as usize)
             .map(|t| TopicLine {
-                vote_button: (ideas_voter && !t.locked && !t.archived).then_some((t.vote_count, t.voted)),
+                vote_button: (ideas_voter && !t.locked && !t.archived && node.kind != "archive")
+                    .then_some((t.vote_count, t.voted)),
                 ..topic_line(t)
             })
             .collect(),

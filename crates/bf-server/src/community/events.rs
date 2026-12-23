@@ -160,8 +160,8 @@ async fn set_event(
 ) -> Result<Response, AppError> {
     v.check_csrf(&f.csrf)?;
     let user = v.require_user()?;
-    let (t, _, perms) = readable_topic(&state, &v, id).await?;
-    if !perms.has(Perms::MODERATE) && (t.author_id != Some(user.id.get()) || v.actor.silenced) {
+    let (t, tree, perms) = readable_topic(&state, &v, id).await?;
+    if !crate::forum::topics::may_manage(&v, &t, &tree, perms) {
         return Err(AppError::Forbidden);
     }
     crate::moderation::gate::account_ready(&state, user).map_err(AppError::Validation)?;
@@ -215,8 +215,8 @@ async fn remove_event(
 ) -> Result<Response, AppError> {
     v.check_csrf(&f.csrf)?;
     let user = v.require_user()?;
-    let (t, _, perms) = readable_topic(&state, &v, id).await?;
-    if !perms.has(Perms::MODERATE) && t.author_id != Some(user.id.get()) {
+    let (t, tree, perms) = readable_topic(&state, &v, id).await?;
+    if !crate::forum::topics::may_manage(&v, &t, &tree, perms) {
         return Err(AppError::Forbidden);
     }
     let pool = state.db()?;
@@ -256,12 +256,17 @@ async fn rsvp(
         return Err(AppError::Forbidden);
     }
     crate::moderation::gate::account_ready(&state, user).map_err(AppError::Validation)?;
-    let (t, _, _) = readable_topic(&state, &v, id).await?;
+    let (t, tree, _) = readable_topic(&state, &v, id).await?;
     let status = match f.status.as_str() {
         "going" | "maybe" | "not_going" => Some(f.status.as_str()),
         "clear" => None,
         _ => return Err(AppError::BadRequest("unknown RSVP".into())),
     };
+    // A locked topic still takes answers (announcements are often locked); an archived one is
+    // a record. Taking an answer back stays possible.
+    if status.is_some() && crate::forum::topics::is_archived(&t, &tree) {
+        return Err(AppError::Validation("This topic is closed.".into()));
+    }
     match events::rsvp(state.db()?, id, user.id.get(), status).await.db()? {
         events::Rsvp::Saved => {}
         events::Rsvp::Full => return Err(AppError::Validation("This event is full.".into())),
@@ -324,6 +329,7 @@ pub(crate) async fn event_html(
     viewer: Option<i64>,
     csrf: &str,
     can_manage: bool,
+    can_rsvp: bool,
     t: bf_core::i18n::T,
 ) -> Result<String, AppError> {
     let pool = state.db()?;
@@ -365,7 +371,7 @@ pub(crate) async fn event_html(
             crate::community::people::list(&rows)
         ));
     }
-    if viewer.is_some() {
+    if viewer.is_some() && can_rsvp {
         html.push_str(&format!("<form method=\"post\" action=\"/t/{item}/rsvp\" class=\"bf-manage-row\">{csrf_field}"));
         for (value, label) in [("going", t.msg("Going")), ("maybe", t.msg("Maybe")), ("not_going", t.msg("Not going"))]
         {

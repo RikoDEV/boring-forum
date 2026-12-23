@@ -124,6 +124,41 @@ async fn imported_topic(
     Ok((!has_own || bf_core::slug::names_title(slug, &t.title)).then_some(t))
 }
 
+/// Whether the topic is kept as a record: archived itself, or in an archive forum.
+pub(crate) fn is_archived(t: &TopicRow, tree: &Tree) -> bool {
+    t.archived || tree.node(t.node_id).is_none_or(|n| n.kind == "archive")
+}
+
+/// Whether members may no longer change anything in the topic: locked or archived.
+pub(crate) fn is_closed(t: &TopicRow, tree: &Tree) -> bool {
+    t.locked || is_archived(t, tree)
+}
+
+/// Whether the viewer may manage the topic (title, tags, polls, event, answer): its moderators
+/// always, its author while it is open and they are not silenced.
+pub(crate) fn may_manage(v: &Viewer, t: &TopicRow, tree: &Tree, perms: Perms) -> bool {
+    perms.has(Perms::MODERATE)
+        || (v.user.as_ref().is_some_and(|u| t.author_id == Some(u.id.get()))
+            && !is_closed(t, tree)
+            && !v.actor.silenced)
+}
+
+/// Whether nobody has replied. Action lines ("renamed this topic") take post numbers but are
+/// not replies; a reply that was since deleted still is one.
+pub(crate) async fn unanswered(pool: &sqlx::PgPool, t: &TopicRow) -> Result<bool, AppError> {
+    if t.highest_post_number <= 1 {
+        return Ok(true);
+    }
+    let replied: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM posts WHERE item_id = $1 AND post_number > 1 AND action IS NULL)",
+    )
+    .bind(t.id)
+    .fetch_one(pool)
+    .await
+    .db()?;
+    Ok(!replied)
+}
+
 /// Loads a topic the viewer may read, or 404 (never 403, so hidden forums stay hidden).
 pub(crate) async fn readable_topic(
     state: &AppState,

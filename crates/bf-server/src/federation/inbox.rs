@@ -402,6 +402,7 @@ async fn handle_undo(state: &AppState, actor: &federation::RemoteActor, object: 
             let target = str_of(object, "object").ok_or("undo of nothing")?;
             let post = local_post_for(state, target).await.ok_or("not a post here")?;
             if let Some(user) = actor.user_id {
+                refuse_archived(state, post).await?;
                 bf_db::forum::reactions::set_reaction(pool, post, user, None).await.map_err(|e| e.to_string())?;
             }
             Ok(())
@@ -410,12 +411,29 @@ async fn handle_undo(state: &AppState, actor: &federation::RemoteActor, object: 
     }
 }
 
+/// Remote likes obey the local rule: an archived topic's reactions stay as they are.
+async fn refuse_archived(state: &AppState, post: i64) -> Result<(), String> {
+    let pool = state.pool.as_ref().ok_or("no database")?;
+    let (node, archived): (i64, bool) =
+        sqlx::query_as("SELECT i.node_id, i.archived FROM posts p JOIN items i ON i.id = p.item_id WHERE p.id = $1")
+            .bind(post)
+            .fetch_one(pool)
+            .await
+            .map_err(|e| e.to_string())?;
+    let tree = state.forum.get(pool).await.map_err(|e| e.to_string())?;
+    if archived || tree.node(node).is_none_or(|n| n.kind == "archive") {
+        return Err("archived topic".into());
+    }
+    Ok(())
+}
+
 /// A like on a public post here becomes a reaction by the sender's shadow account.
 async fn handle_like(state: &AppState, actor: &federation::RemoteActor, a: &Value) -> Result<(), String> {
     let pool = state.pool.as_ref().ok_or("no database")?;
     let target = str_of(a, "object").ok_or("like of nothing")?;
     let post = local_post_for(state, target).await.ok_or("not a post here")?;
     let (p, _) = federable_post(state, post).await.ok_or("not a public post")?;
+    refuse_archived(state, post).await?;
     let user = federation::ensure_shadow_user(pool, actor).await.map_err(|e| e.to_string())?;
     // A suspended or silenced shadow account does not react, as it does not reply.
     if restricted_here(pool, user).await? {

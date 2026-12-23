@@ -117,7 +117,8 @@ async fn delete_topic(
         let back = tree.node(t.node_id).map_or_else(|| "/".to_owned(), |n| forum_path(n.id, &n.slug));
         return Ok(Redirect::to(&back).into_response());
     }
-    let own_and_unanswered = t.author_id == Some(user.id.get()) && t.highest_post_number <= 1;
+    let own_and_unanswered = crate::forum::topics::may_manage(&v, &t, &tree, perms)
+        && crate::forum::topics::unanswered(state.db()?, &t).await?;
     if !moderator && !own_and_unanswered {
         return Err(AppError::Forbidden);
     }

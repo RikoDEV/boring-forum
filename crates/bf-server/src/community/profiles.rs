@@ -566,8 +566,8 @@ async fn change_title(
 ) -> Result<Response, AppError> {
     v.check_csrf(&f.csrf)?;
     let user = v.require_user()?;
-    let (t, _, perms) = readable_topic(&state, &v, id).await?;
-    if !perms.has(Perms::MODERATE) && (t.author_id != Some(user.id.get()) || t.locked || v.actor.silenced) {
+    let (t, tree, perms) = readable_topic(&state, &v, id).await?;
+    if !crate::forum::topics::may_manage(&v, &t, &tree, perms) {
         return Err(AppError::Forbidden);
     }
     let checked;

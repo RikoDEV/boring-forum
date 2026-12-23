@@ -165,11 +165,13 @@ pub(super) async fn render_topic(
         .key();
     let mut shown_title = t.title.clone();
     let posts = post_views(&state, &v, &t, moderator, qa, &rows, &mut shown_title).await?;
-    let (poll_html, event_html) = side_panels(&state, &v, &t, moderator, &l.csrf).await?;
+    let (poll_html, event_html) = side_panels(&state, &v, &t, &tree, perms, &l.csrf).await?;
     let topic_tags: Vec<(String, String)> =
         t.tag_pairs.iter().filter_map(|p| p.split_once('|')).map(|(n, s)| (n.to_owned(), s.to_owned())).collect();
     // Ideas: who backs this one, and how many votes the viewer has left to give.
-    let can_vote_topic = mode == "ideas" && uid.is_some() && !t.locked && !t.archived && !v.actor.silenced;
+    let closed = super::is_closed(&t, &tree);
+    let manage = super::may_manage(&v, &t, &tree, perms);
+    let can_vote_topic = mode == "ideas" && uid.is_some() && !closed && !v.actor.silenced;
     let voters = if mode == "ideas" && t.vote_count > 0 {
         bf_db::forum::topics::topic_voters(pool, id, SHOWN_VOTERS)
             .await
@@ -198,11 +200,7 @@ pub(super) async fn render_topic(
         highest: t.highest_post_number,
         solved: t.solved_post_number,
         poll_html,
-        poll_form: if moderator || (uid.is_some() && uid == t.author_id.map(Into::into)) {
-            crate::community::polls::poll_fields(v.t(), None)
-        } else {
-            String::new()
-        },
+        poll_form: if manage { crate::community::polls::poll_fields(v.t(), None) } else { String::new() },
         event_html,
         ideas: mode == "ideas",
         topic_votes: t.vote_count,
@@ -213,12 +211,11 @@ pub(super) async fn render_topic(
         voters,
         assigned: t.assigned_to.is_some(),
         mod_actions: if moderator { bf_web::theme::mod_actions() } else { vec![] },
-        can_solve: state.settings().bool("solved_enabled")
-            && (moderator || (uid.is_some() && uid == t.author_id.map(Into::into))),
+        can_solve: state.settings().bool("solved_enabled") && manage,
         base_url: base.clone(),
         tags_csv: topic_tags.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>().join(", "),
         tags: topic_tags,
-        can_tag: moderator || (uid.is_some() && uid == t.author_id.map(Into::into)),
+        can_tag: manage,
         title: shown_title,
         prefix: t.prefix.clone(),
         crumbs: tree.crumbs(&v.t(), node),
@@ -249,7 +246,7 @@ pub(super) async fn render_topic(
         can_delete: if t.state == "deleted" {
             moderator
         } else {
-            moderator || (uid.is_some() && uid == t.author_id.map(Into::into) && t.highest_post_number <= 1)
+            moderator || (manage && super::unanswered(pool, &t).await?)
         },
         deleted: t.state == "deleted",
         follow,
@@ -336,14 +333,16 @@ async fn side_panels(
     state: &AppState,
     v: &Viewer,
     t: &TopicRow,
-    moderator: bool,
+    tree: &Tree,
+    perms: Perms,
     csrf: &str,
 ) -> Result<(String, String), AppError> {
     let id = t.id;
     let uid = v.user.as_ref().map(|u| u.id);
+    let moderator = perms.has(Perms::MODERATE);
+    let manage = super::may_manage(v, t, tree, perms);
     let poll_html = match &t.poll_question {
         Some(_) => {
-            let manage = moderator || (uid.is_some() && uid == t.author_id.map(Into::into));
             let voter = v.user.as_ref().map(|u| crate::community::polls::Voter {
                 id: u.id.get(),
                 groups: v.actor.groups.iter().map(|g| g.0).collect(),
@@ -355,7 +354,7 @@ async fn side_panels(
                 &crate::community::polls::PollViewer {
                     viewer: voter.as_ref(),
                     csrf,
-                    locked: t.locked,
+                    locked: super::is_closed(t, tree),
                     moderator,
                     can_manage: manage,
                 },
@@ -366,17 +365,26 @@ async fn side_panels(
         None => String::new(),
     };
     let mut event_html = if t.has_event {
-        let manage = moderator || (uid.is_some() && uid == t.author_id.map(Into::into));
-        crate::community::events::event_html(state, id, uid.map(bf_core::ids::UserId::get), csrf, manage, v.t()).await?
+        let viewer = uid.map(bf_core::ids::UserId::get);
+        let can_rsvp = !super::is_archived(t, tree);
+        crate::community::events::event_html(state, id, viewer, csrf, manage, can_rsvp, v.t()).await?
     } else {
         String::new()
     };
     // Live topics: the panel, or for those who may start one, the form to do so.
-    if t.has_live
-        || ((moderator || (uid.is_some() && uid == t.author_id.map(Into::into)))
-            && state.settings().bool("live_topics_enabled"))
-    {
-        event_html.push_str(&crate::forum::live_topics::live_html(state, v, id, t.node_id, t.author_id, csrf).await?);
+    if t.has_live || (manage && state.settings().bool("live_topics_enabled")) {
+        event_html.push_str(
+            &crate::forum::live_topics::live_html(
+                state,
+                v,
+                id,
+                t.node_id,
+                t.author_id,
+                super::is_closed(t, tree),
+                csrf,
+            )
+            .await?,
+        );
     }
     Ok((poll_html, event_html))
 }
@@ -625,6 +633,7 @@ pub(super) async fn post_views(
                 bookmarked: p.bookmarked,
                 liked: p.liked,
                 can_like: uid.is_some()
+                    && !super::is_archived(t, &tree)
                     && p.author_id != uid.map(bf_core::ids::UserId::get)
                     && p.action.is_none()
                     && p.state == "visible",
@@ -636,8 +645,7 @@ pub(super) async fn post_views(
                     && p.post_number > 1
                     && p.author_id != uid.map(bf_core::ids::UserId::get)
                     && p.state == "visible"
-                    && !t.locked
-                    && !t.archived
+                    && !super::is_closed(t, &tree)
                     && !v.actor.silenced,
                 show_votes: qa && p.post_number > 1,
             }

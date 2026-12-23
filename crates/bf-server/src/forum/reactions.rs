@@ -23,6 +23,14 @@ pub fn router() -> Router<AppState> {
         .route("/api/v1/admin/reactions/{id}", put(update_reaction).delete(delete_reaction))
 }
 
+/// An archived topic is a record: its likes and reactions stay as they are. A locked one takes them.
+fn check_open(t: &bf_db::forum::topics::TopicRow, tree: &crate::forum::tree::Tree) -> Result<(), AppError> {
+    if crate::forum::topics::is_archived(t, tree) {
+        return Err(AppError::Validation("This topic is closed.".into()));
+    }
+    Ok(())
+}
+
 /// The limits every reaction write obeys: a change only inside the window, a new one only while
 /// the day's allowance lasts. `adding` is true when this write creates a reaction.
 async fn check_reaction_limits(
@@ -90,8 +98,9 @@ async fn like(
     crate::moderation::gate::account_ready(&state, user).map_err(AppError::Validation)?;
     let pool = state.db()?;
     let p = bf_db::forum::posts::post_ref(pool, id).await.db()?.ok_or(AppError::NotFound)?;
-    let (t, _, perms) = crate::forum::topics::readable_topic(&state, &v, p.item_id).await?;
+    let (t, tree, perms) = crate::forum::topics::readable_topic(&state, &v, p.item_id).await?;
     crate::forum::topics::ensure_post_visible(&p, perms, &v)?;
+    check_open(&t, &tree)?;
     if p.author_id == Some(user.id.get()) {
         return Err(AppError::Validation("You cannot like your own post.".into()));
     }
@@ -176,8 +185,9 @@ pub(crate) async fn react(
     crate::moderation::gate::account_ready(&state, user).map_err(AppError::Validation)?;
     let pool = state.db()?;
     let p = bf_db::forum::posts::post_ref(pool, id).await.db()?.ok_or(AppError::NotFound)?;
-    let (t, _, perms) = crate::forum::topics::readable_topic(&state, &v, p.item_id).await?;
+    let (t, tree, perms) = crate::forum::topics::readable_topic(&state, &v, p.item_id).await?;
     crate::forum::topics::ensure_post_visible(&p, perms, &v)?;
+    check_open(&t, &tree)?;
     if p.author_id == Some(user.id.get()) {
         return Err(AppError::Validation("You cannot react to your own post.".into()));
     }
