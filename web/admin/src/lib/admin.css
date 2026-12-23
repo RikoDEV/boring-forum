@@ -2814,12 +2814,17 @@ a.acp-linkbtn:hover {
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
   gap: var(--bf-space-4) var(--bf-space-6, 2rem);
 }
+.acp-traffic-lists > section {
+  min-width: 0;
+}
 .acp-traffic-lists h3 {
   margin: 0 0 var(--bf-space-2);
   font-size: var(--bf-text-list);
 }
 .acp-traffic-lists ul {
   display: grid;
+  /* A long address is cut off, not let widen the list over its neighbour. */
+  grid-template-columns: minmax(0, 1fr);
   margin: 0;
   padding: 0;
   list-style: none;
