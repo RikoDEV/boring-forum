@@ -4,7 +4,7 @@
 <p class="action-entry"><time class="muted" datetime="{{ p.created_iso }}">{{ p.created }}</time> <span><a href="{{ p.author_url }}">{{ p.author }}</a> {{ note }}</span></p>
 {% endif %}
 {% if let Some(a) = p.action %}
-<p class="action-entry" id="post-{{ p.number }}"><time class="muted" datetime="{{ p.created_iso }}">{{ p.created }}</time> <span><a href="{{ p.author_url }}">{{ p.author }}</a> {{ a }}{% if let Some(d) = p.action_detail %} <em>{{ d }}</em>{% endif %}</span></p>
+<p class="action-entry" id="post-{{ p.number }}"><time class="muted" datetime="{{ p.created_iso }}">{{ p.created }}</time> <span>{{ layout.icon(p.action_icon)|safe }} <a href="{{ p.author_url }}">{{ p.author }}</a> {{ a }}{% if let Some(d) = p.action_detail %} <em>{{ d }}</em>{% endif %}</span></p>
 {% else %}
 <article class="panel post bf-post{% if p.deleted %} is-deleted{% endif %}" id="post-{{ p.number }}" data-post="{{ p.id }}"{% if p.wiki %} data-wiki{% endif %}>
   {% if p.ignored %}<details class="bf-disclosure is-small"><summary>{{ layout.t.f("post.ignored", [("name", p.author.as_str())]) }}</summary>{% endif %}

@@ -458,6 +458,24 @@ pub(super) fn action_sentence(t: &bf_core::i18n::T, stored: &str) -> (String, Op
     (if text == key { action.to_owned() } else { text }, rest)
 }
 
+/// The sprite icon of an action entry, stored the same way as for [`action_sentence`].
+fn action_icon(stored: &str) -> &'static str {
+    match stored.split_once(": ").map_or(stored, |(a, _)| a) {
+        "locked" => "lock",
+        "unlocked" => "lock-open",
+        "pinned" | "unpinned" => "pin",
+        "listed" => "eye",
+        "unlisted" => "eye-off",
+        "archived" | "unarchived" => "archive",
+        "featured" | "unfeatured" => "star",
+        "moved" => "folder-open",
+        "merged" => "layers",
+        "split" => "scissors",
+        "retitled" => "pencil",
+        _ => "wrench",
+    }
+}
+
 /// Reveals `[hide]` blocks to those allowed to see them, and scopes footnote ids to their post.
 pub(super) async fn prepare_rows(
     state: &AppState,
@@ -569,6 +587,7 @@ pub(super) async fn post_views(
                 time_gap: time_gap(&t_lang, p.created_at, timeline.get(&p.id)),
                 author_note: author_note(&t_lang, p, timeline.get(&p.id)),
                 action: p.action.as_deref().map(|a| action_sentence(&t_lang, a).0),
+                action_icon: p.action.as_deref().map_or("", action_icon),
                 action_detail: p.action.as_deref().and_then(|a| action_sentence(&t_lang, a).1),
                 edited: p.edit_count > 0,
                 can_edit: p.state != "deleted"

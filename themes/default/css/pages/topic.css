@@ -197,6 +197,19 @@
   & a {
     color: inherit;
   }
+
+  /* A long sentence wraps beside its time, so the icons stay in one column. */
+  & > span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  & .bf-icon {
+    margin-inline-end: var(--bf-space-2);
+    vertical-align: -0.15em;
+    color: var(--bf-color-muted);
+  }
 }
 
 .quote-float {

@@ -190,6 +190,8 @@ pub struct PostView {
     pub author_note: Option<String>,
     /// The sentence of an action entry, such as "locked this topic".
     pub action: Option<String>,
+    /// The sprite icon of an action entry.
+    pub action_icon: &'static str,
     /// What it changed to, shown in italics.
     pub action_detail: Option<String>,
     pub edited: bool,
