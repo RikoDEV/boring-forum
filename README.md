@@ -34,7 +34,7 @@ on the first response. Written in Rust and Svelte, with PostgreSQL for storage.
 - Profiles and member cards, follows, groups, trust levels and badges
 - Clubs, direct messages and chat
 - Notifications in the app, by email, as digests and as web push
-- English, Polish and Arabic (right to left), with administrator text overrides
+- English, Polish, Arabic (right to left), German, Spanish, French, Ukrainian and Russian, with administrator text overrides
 
 **Moderation**
 - Review queue, reports with auto-hide, bans and warnings, watched words and staff notes

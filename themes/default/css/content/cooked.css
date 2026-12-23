@@ -250,3 +250,22 @@
   cursor: default;
 }
 
+
+/* What members write runs in its own direction, whatever language the interface is in. */
+.cooked :is(p, li, h1, h2, h3, h4, h5, h6, td, th),
+.bf-topic-titlecol h1,
+.bf-topic-title a,
+.bf-last-title {
+  unicode-bidi: plaintext;
+}
+.cooked li {
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
+[dir="rtl"] .bf-topic-titlecol h1 {
+  text-align: right;
+}
+.cooked :is(pre, code) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}

@@ -74,6 +74,11 @@ pub(crate) fn language_name(code: &str) -> String {
         "en" => "English".into(),
         "pl" => "Polish".into(),
         "ar" => "Arabic".into(),
+        "de" => "German".into(),
+        "es" => "Spanish".into(),
+        "fr" => "French".into(),
+        "uk" => "Ukrainian".into(),
+        "ru" => "Russian".into(),
         other => bf_core::i18n::locales()
             .into_iter()
             .find(|(c, _)| *c == other)

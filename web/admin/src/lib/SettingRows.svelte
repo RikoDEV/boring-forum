@@ -29,6 +29,11 @@
       ["en", "English"],
       ["pl", "Polski"],
       ["ar", "العربية"],
+      ["de", "Deutsch"],
+      ["es", "Español"],
+      ["fr", "Français"],
+      ["uk", "Українська"],
+      ["ru", "Русский"],
     ],
     post_style: [
       ["classic", tr("Classic (author column)")],

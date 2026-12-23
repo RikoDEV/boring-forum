@@ -14,16 +14,16 @@ get `js.<name>` keys, which every page sends; the admin panel (web/admin/src, `#
 gets `admin.<name>`, sent by the panel's shell. A browser text that the Rust code already has
 takes its translation from there when `sync` runs.
 
-  python scripts/i18n.py check            list texts without a Polish or Arabic translation, and lint the
+  python scripts/i18n.py check            list texts without a translation in every language, and lint the
                                           catalogs (exit 1 if either finds anything)
   python scripts/i18n.py sync             rewrite the English block from the code; write the missing ones
-                                          to target/i18n-missing.json as {key: [english, "", ""]}
-  python scripts/i18n.py apply FILE.json  add translations: {key: [english, polish, arabic]}
+                                          to target/i18n-missing.json as {key: [english, "", ...]}
+  python scripts/i18n.py apply FILE.json  add translations: {key: [english, pl, ar, de, es, fr, uk, ru]}
 
-The catalogs are Fluent files (crates/bf-core/locales/{en,pl,ar}.ftl). A message id is the catalog key
+The catalogs are Fluent files (crates/bf-core/locales/{en,pl,ar,de,es,fr,uk,ru}.ftl). A message id is the catalog key
 with its dots written as hyphens (`nav.forums` is `nav-forums`); `{name}` in the code is `{ $name }` in
 the files. Each catalog ends with a block that starts with MARKER; the English block is generated, the
-Polish and Arabic blocks hold a `# English` comment above each translation for the translator.
+other languages' blocks hold a `# English` comment above each translation for the translator.
 The JSON files (`target/i18n-missing.json`, `apply`) keep the code's own `{name}` syntax.
 
 Above the generated block a catalog holds hand-written messages, which may use the whole of Fluent as
@@ -270,7 +270,8 @@ def setting_labels(seen):
 
 PLACEHOLDER = re.compile(r'\{(\w+)\}')
 ENTRY = re.compile(r'^((?:msg|js|admin)-[a-z0-9_]+) =')
-LOCALE_CODES = ('en', 'pl', 'ar')
+LOCALE_CODES = ('en', 'pl', 'ar', 'de', 'es', 'fr', 'uk', 'ru')
+TRANSLATED = LOCALE_CODES[1:]
 
 
 def ftl_text(text):
@@ -636,11 +637,39 @@ def to_code(pattern):
     return ''.join(out)
 
 
+def default_text(pattern):
+    """A pattern as the code's text, each select read as its default variant."""
+    out = []
+    for part in pattern:
+        if part[0] == 'place' and part[1][0] == 'select':
+            out.append(default_text(next(pat for _, pat, star in part[1][2] if star)))
+        else:
+            out.append(to_code([part]))
+    return ''.join(out)
+
+
+def is_plural_of(lines, text):
+    """Whether an English entry is the code's text with plural forms written into it by hand
+    (`{ $n } { $n -> [one] topic *[other] topics }`): `sync` keeps such an entry."""
+    entries, errors = parse_catalog('\n'.join(lines))
+    if errors or len(entries) != 1 or not any(e[0] == 'select' for e in exprs(entries[0])):
+        return False
+    try:
+        return default_text(entries[0].patterns[0]).strip() == text.strip()
+    except ValueError:
+        return False
+
+
 CLDR = ('zero', 'one', 'two', 'few', 'many', 'other')
 CATEGORIES = {
     'en': {'one', 'other'},
     'pl': {'one', 'few', 'many', 'other'},
     'ar': {'zero', 'one', 'two', 'few', 'many', 'other'},
+    'de': {'one', 'other'},
+    'es': {'one', 'many', 'other'},
+    'fr': {'one', 'many', 'other'},
+    'uk': {'one', 'few', 'many', 'other'},
+    'ru': {'one', 'few', 'many', 'other'},
 }
 NUMERIC_KEY = re.compile(r'^-?[0-9]+(\.[0-9]+)?$')
 
@@ -779,10 +808,12 @@ def main():
     texts = code_texts()
     if cmd == 'sync':
         write_keys(TABLE)
-        path, head, _ = read('en')
-        write(path, head, {k: ftl_entry(k, ftl_text(t)) for k, t in texts.items()}, texts, False)
+        path, head, old = read('en')
+        entries = {k: old[k] if k in old and is_plural_of(old[k], t) else ftl_entry(k, ftl_text(t))
+                   for k, t in texts.items()}
+        write(path, head, entries, texts, False)
     missing = {}
-    for code in ('pl', 'ar'):
+    for code in TRANSLATED:
         path, head, entries = read(code)
         if cmd == 'sync':
             # The same English already translated under another key (a browser text the server
@@ -792,14 +823,14 @@ def main():
             write(path, head, entries, texts, True)
         for key, text in texts.items():
             if key not in entries:
-                missing.setdefault(key, [text, '', ''])
+                missing.setdefault(key, [text] + [''] * len(TRANSLATED))
     if cmd == 'apply':
         new = json.load(open(sys.argv[2], encoding='utf-8'))
         refused = 0
-        for i, code in ((1, 'pl'), (2, 'ar')):
+        for i, code in enumerate(TRANSLATED, 1):
             path, head, entries = read(code)
             for key, row in new.items():
-                if key in texts and row[i].strip():
+                if key in texts and i < len(row) and row[i].strip():
                     want, got = set(PLACEHOLDER.findall(texts[key])), set(PLACEHOLDER.findall(row[i]))
                     if want != got:
                         print(f'refused {code} {key}: uses {sorted(got)} but the English uses {sorted(want)}')

@@ -161,9 +161,9 @@ is already one link (a notification) stays text, since links cannot nest.
 - Admin panel: `#lib/UserLink.svelte`; relative dates get `title={when(iso)}`.
 - `localTimes()` in `main.js` gives every `<time datetime>` its title, in the reader's zone.
 
-## No English text in code without a translation (English, Polish, Arabic)
+## No English text in code without a translation (all eight languages)
 
-Every word a person reads goes through the catalogs in `crates/bf-core/locales/{en,pl,ar}.ftl` (Fluent). A message id is the catalog key with
+Every word a person reads goes through the catalogs in `crates/bf-core/locales/{en,pl,ar,de,es,fr,uk,ru}.ftl` (Fluent). A message id is the catalog key with
 its dots written as hyphens (`nav.forums` is `nav-forums`), and `{name}` in a catalog is `{ $name }`.
 Write it in English where it is used; `scripts/i18n.py` finds it by the call:
 
@@ -183,13 +183,18 @@ Write it in English where it is used; `scripts/i18n.py` finds it by the call:
 - The first argument is a literal (the catalog key is its words, `msg.first_like`; `sync` keeps
   `locales/keys.json` for the few texts whose words collide). A plural is one Fluent message,
   still called `tn("count.key", n)` / `layout.t.n("count.key", n)`: `count-topics = { $n -> [one] …
-  [few] … *[other] … }` (CLDR categories: en one/other, pl one/few/many/other, Arabic all six; `*` marks
-  the default). Never `n === 1 ? "x" : "xs"`. Translators may use Fluent selects for gender or case,
+  [few] … *[other] … }` (CLDR categories: en and de one/other, es and fr one/many/other, pl, uk and ru
+  one/few/many/other, Arabic all six; `*` marks the default). Never `n === 1 ? "x" : "xs"`.
+  A sentence with a count written with `tr`/`msgf` gets its plural forms in the catalogs, English
+  included: an inline select (`At most { $n } { $n -> [one] link *[other] links }.`) wherever a word
+  would be wrong at 1, 2 or 5. `sync` keeps an English one while its default variants read as the
+  code's text. Never fill the number in after translating (`.replace("{n}", …)`): the form is
+  chosen from the value passed to `msgf`/`tr`. Translators may use Fluent selects for gender or case,
   `-term` and `{ message }` references and `NUMBER()`; hand-written messages go above the generated
   block of a catalog, which `sync` rewrites. The browser gets the catalogs compiled to JSON, and the
   overrides in the admin panel are Fluent patterns.
-- Then `python scripts/i18n.py sync`, translate `target/i18n-missing.json` into Polish and
-  Arabic (keep the `{name}` placeholders), `python scripts/i18n.py apply file.json`;
+- Then `python scripts/i18n.py sync`, translate `target/i18n-missing.json` into every other
+  language (a row is `[english, pl, ar, de, es, fr, uk, ru]`; keep the `{name}` placeholders), `python scripts/i18n.py apply file.json`;
   `python scripts/i18n.py check` (also lints variables, plural categories and ids),
   `python scripts/test_i18n.py` and `cargo test -p bf-core i18n` must pass.
 - Protocol text (ActivityPub, HTTP headers), logs and CLI output stay English.

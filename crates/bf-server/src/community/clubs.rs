@@ -907,6 +907,12 @@ async fn manifest(State(state): State<AppState>) -> Response {
     if let Some(src) = icon {
         doc["icons"] = json!([{ "src": src, "sizes": "any", "purpose": "any" }]);
     }
+    // The name's language, when the site has one of its own rather than the visitor's.
+    let lang = s.str("default_locale");
+    if bf_core::i18n::supported(lang) {
+        doc["lang"] = json!(lang);
+        doc["dir"] = json!(bf_core::i18n::T::new(lang).dir());
+    }
     ([(header::CONTENT_TYPE, "application/manifest+json")], doc.to_string()).into_response()
 }
 

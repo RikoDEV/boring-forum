@@ -227,6 +227,10 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => grou
 function localTimes(root = document) {
   // Group colours go through CSSOM, which the strict CSP allows and style attributes are not.
   groupColours(root);
+  // A spoiler's label is stored with the post, in English; each reader sees their own.
+  for (const s of root.querySelectorAll(".cooked details > summary")) {
+    if (s.textContent === "Spoiler") s.textContent = tr("Spoiler");
+  }
   // Every date shows the full date on hover, in the reader's own time zone (also a <time> the
   // page gave no title), and its words in the page's language: the server's are English.
   // Dates inside posts are the author's own words and keep them.

@@ -19,10 +19,15 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, LazyLock, RwLock};
 
 /// Supported locales: (code, native name, catalog source).
-const LOCALES: [(&str, &str, &str); 3] = [
+const LOCALES: [(&str, &str, &str); 8] = [
     ("en", "English", include_str!("../../locales/en.ftl")),
     ("pl", "Polski", include_str!("../../locales/pl.ftl")),
     ("ar", "العربية", include_str!("../../locales/ar.ftl")),
+    ("de", "Deutsch", include_str!("../../locales/de.ftl")),
+    ("es", "Español", include_str!("../../locales/es.ftl")),
+    ("fr", "Français", include_str!("../../locales/fr.ftl")),
+    ("uk", "Українська", include_str!("../../locales/uk.ftl")),
+    ("ru", "Русский", include_str!("../../locales/ru.ftl")),
 ];
 
 /// One message after loading: its compiled tree (or why it could not be) and the variables it uses.
@@ -397,7 +402,7 @@ fn source_of(id: &str, pattern: &compile::Pat) -> String {
 /// browser can render. The error is shown to the admin.
 pub fn validate_override(source: &str) -> Result<(), String> {
     if source.trim().is_empty() {
-        return Err("The text is empty.".into());
+        return Err(en("The text is empty.").into());
     }
     let pattern = parse_override(source)?;
     let en = &BASE.locales["en"].ast;
@@ -710,7 +715,7 @@ mod tests {
         };
         let mut bad = Vec::new();
         for (id, en) in &BASE.locales["en"].compiled {
-            for code in ["pl", "ar"] {
+            for (code, _, _) in &LOCALES[1..] {
                 if let Some(other) = BASE.locales[code].compiled.get(id)
                     && names(en) != names(other)
                 {
@@ -735,10 +740,15 @@ mod tests {
 
     #[test]
     fn plural_variants_are_categories_of_the_locale() {
-        let allowed: [(&str, &[&str]); 3] = [
+        let allowed: [(&str, &[&str]); 8] = [
             ("en", &["one", "other"]),
             ("pl", &["one", "few", "many", "other"]),
             ("ar", &["zero", "one", "two", "few", "many", "other"]),
+            ("de", &["one", "other"]),
+            ("es", &["one", "many", "other"]),
+            ("fr", &["one", "many", "other"]),
+            ("uk", &["one", "few", "many", "other"]),
+            ("ru", &["one", "few", "many", "other"]),
         ];
         let all = ["zero", "one", "two", "few", "many", "other"];
         for (code, ok) in allowed {
@@ -792,7 +802,7 @@ mod tests {
     #[test]
     fn every_english_key_is_translated() {
         let en = &BASE.locales["en"].ast.messages;
-        for code in ["pl", "ar"] {
+        for (code, _, _) in &LOCALES[1..] {
             let other = &BASE.locales[code].ast.messages;
             let mut missing: Vec<_> = en.keys().filter(|k| !other.contains_key(*k)).map(|k| key_of(k)).collect();
             missing.sort_unstable();
@@ -948,8 +958,10 @@ mod tests {
     #[test]
     fn accept_language() {
         assert_eq!(from_accept_language("pl-PL,pl;q=0.9,en;q=0.8"), Some("pl"));
-        assert_eq!(from_accept_language("de-DE, en;q=0.5"), Some("en"));
-        assert_eq!(from_accept_language("de, fr;q=0.8"), None);
+        assert_eq!(from_accept_language("de-DE, en;q=0.5"), Some("de"));
+        assert_eq!(from_accept_language("uk-UA,uk;q=0.9,ru;q=0.8"), Some("uk"));
+        assert_eq!(from_accept_language("it-IT, en;q=0.5"), Some("en"));
+        assert_eq!(from_accept_language("it, pt;q=0.8"), None);
         assert_eq!(from_accept_language("en;q=0.2, pl;q=0.9"), Some("pl"));
         // The site's own language: a language we have, else English (the setting says "browser").
         assert_eq!((site_language("pl"), site_language("browser"), site_language("")), ("pl", "en", "en"));

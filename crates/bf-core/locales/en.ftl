@@ -362,7 +362,10 @@ forum-moved = Moved:
 forum-show = Show
 forum-prefix = Prefix
 forum-sort = Sort:
-forum-votes_left = { $left } of { $limit } votes left. Closed ideas give their votes back.
+forum-votes_left = { $left } of { $limit ->
+         [one] { $limit } vote
+       *[other] { $limit } votes
+    } left. Closed ideas give their votes back.
 forum-selected = Selected topics:
 forum-bulk_lock = Lock
 forum-bulk_unlock = Unlock
@@ -401,7 +404,10 @@ forum-show_mine = My topics
 topic-archived = Archived
 topic-featured = Featured
 topic-voted = Voted
-topic-votes_left = { $left } of { $limit } votes left
+topic-votes_left = { $left } of { $limit ->
+         [one] { $limit } vote
+       *[other] { $limit } votes
+    } left
 count-votes = { $n ->
     [one] { $n } vote
    *[other] { $n } votes
@@ -1284,7 +1290,10 @@ msg-username_must_start_and_end_with_a_letter_or_digit = Username must start and
 msg-username_must_use_letters_from_one_writing_system = Username must use letters from one writing system
 msg-unknown_browser = Unknown browser
 msg-unknown_system = unknown system
-msg-at_most_max_images = At most { $max } images.
+msg-at_most_max_images = At most { $max ->
+         [one] { $max } image
+       *[other] { $max } images
+    }.
 msg-not_found = Not found
 msg-bad_request = Bad request
 msg-forbidden = Forbidden
@@ -1350,13 +1359,19 @@ msg-bookmarks = Bookmarks
 msg-community = Community
 msg-from_staff = From staff
 msg-turn_on_cloudflare_s_real_visitor_address = Turn on Cloudflare's real visitor address
-msg-n_of_total_recent_sign_ins_came_from_cloudflare_s_own = { $n } of { $total } recent sign-ins came from Cloudflare's own addresses, so the site sees the same few visitors: rate limits, IP bans and the staff log use the wrong address. The setting trusts the visitor address Cloudflare passes on, only from Cloudflare.
+msg-n_of_total_recent_sign_ins_came_from_cloudflare_s_own = { $n } of { $total ->
+         [one] { $total } recent sign-in
+       *[other] { $total } recent sign-ins
+    } came from Cloudflare's own addresses, so the site sees the same few visitors: rate limits, IP bans and the staff log use the wrong address. The setting trusts the visitor address Cloudflare passes on, only from Cloudflare.
 msg-name_your_reverse_proxy_in_bf_trusted_proxies = Name your reverse proxy in BF_TRUSTED_PROXIES
 msg-requests_arrive_through_a_proxy_on_a_private_address = Requests arrive through a proxy on a private address that sends forwarding headers, but BF_TRUSTED_PROXIES is empty. Every visitor then looks like the proxy: rate limits and IP bans hit everyone at once. Set it to the proxy's address and restart.
 msg-the_site_address_does_not_use_https = The site address does not use https
 msg-bf_base_url_starts_with_http_so_links_in_email_feeds = BF_BASE_URL starts with http://, so links in email, feeds and previews are not secure and some browser features will not work. Serve the site over https and change the address.
 msg-administrators_without_two_factor_sign_in = Administrators without two-factor sign-in
-msg-n_administrator_accounts_have_neither_an_authenticator = { $n } administrator accounts have neither an authenticator app nor a passkey. A stolen password would give full control of the site.
+msg-n_administrator_accounts_have_neither_an_authenticator = { $n ->
+         [one] { $n } administrator account has
+       *[other] { $n } administrator accounts have
+    } neither an authenticator app nor a passkey. A stolen password would give full control of the site.
 msg-turn_on_automatic_backups = Turn on automatic backups
 msg-the_site_has_members_and_content_but_is_not_backed_up = The site has members and content but is not backed up automatically.
 msg-tell_search_engines_about_new_topics_at_once = Tell search engines about new topics at once
@@ -1585,9 +1600,13 @@ msg-guests = Guests
 msg-members = Members
 msg-moderators = Moderators
 msg-administrators = Administrators
+msg-rookie = Rookie
+msg-contributor = Contributor
+msg-legend = Legend
 msg-off_topic = Off topic
 msg-inappropriate = Inappropriate
 msg-illegal = Illegal
+msg-the_text_is_empty = The text is empty.
 msg-ai_turn_on_the_features_below_needs_a_provider = AI: turn on the features below (needs a provider)
 msg-ai_provider_openai_openai_ollama_vllm_openrouter_gemini = AI provider: openai (OpenAI, Ollama, vLLM, OpenRouter, Gemini and others that speak its API), anthropic or mock (canned answers, no network; for development and tests)
 msg-ai_provider_base_address_of_the_api = AI provider: base address of the API
@@ -1662,7 +1681,7 @@ msg-most_links_a_new_member_may_put_in_one_post = Most links a new member may pu
 msg-refuse_addresses_from_known_temporary_email_services = Refuse addresses from known temporary email services
 msg-comma_separated_email_domains_refused_at_sign_up_and_on = Comma-separated email domains refused at sign-up and on email change
 msg-sign_members_out_after_this_long_without_activity_0_is = Sign members out after this long without activity; 0 is off
-msg-language_for_visitors_who_have_not_picked_one_browser = Language for visitors who have not picked one: browser (from their browser, English if we have none of theirs) or one language for all (en, pl, ar)
+msg-language_for_visitors_who_have_not_picked_one_browser = Language for visitors who have not picked one: browser (from their browser, English if we have none of theirs) or one language for all (en, pl, ar, de, es, fr, uk, ru)
 msg-how_posts_look_classic_author_column_or_discourse = How posts look: classic (author column) or discourse (avatar beside the text)
 msg-how_the_forum_index_lists_forums_list_rows_with_the = How the forum index lists forums: list (rows with the latest post), boxes (cards), compact (one line each) or latest (forums beside the latest topics)
 msg-show_which_members_were_on_a_page_in_the_last_15_minutes = Show which members were on a page in the last 15 minutes
@@ -1947,7 +1966,10 @@ msg-these_uploads_are_not_in_this_archive_size_limit_or_the = These uploads are 
 msg-hi_name_your_account_on_site_will_be_deleted_in_days =
     Hi { $name },
 
-    Your account on { $site } will be deleted in { $days } days.
+    Your account on { $site } will be deleted in { $days ->
+         [one] { $days } day
+       *[other] { $days } days
+    }.
 
     If you did not ask for this, log in and cancel it under Account settings: { $link }
 
@@ -1989,7 +2011,10 @@ msg-your_account_now_uses_email = Your account now uses { $email }.
 msg-another_account_now_uses_that_address = Another account now uses that address.
 msg-usernames_cannot_be_changed_on_this_site = Usernames cannot be changed on this site.
 msg-changing_your_username_needs_trust_level_need_you_are = Changing your username needs trust level { $need }. You are at level { $have }. Follow your progress at /trust.
-msg-you_can_change_your_username_once_every_days_days = You can change your username once every { $days } days.
+msg-you_can_change_your_username_once_every_days_days = You can change your username once { $days ->
+         [one] every { $days } day
+       *[other] every { $days } days
+    }.
 msg-that_username_looks_too_much_like_another_member_s = That username looks too much like another member's.
 msg-that_is_already_your_username = That is already your username.
 msg-that_username_is_not_allowed = That username is not allowed.
@@ -2032,7 +2057,10 @@ msg-a_mass_message_needs_a_subject_of_up_to_150_characters = A mass message need
 msg-the_text_is_too_long = The text is too long.
 msg-choose_how_to_send_it_a_notice_with_email_a_private = Choose how to send it: a notice with email, a private message, or both.
 msg-no_member_matches_those_filters = No member matches those filters.
-msg-that_reaches_n_members_one_message_can_reach_at_most = That reaches { $n } members; one message can reach at most { $max }. Narrow the filters.
+msg-that_reaches_n_members_one_message_can_reach_at_most = That reaches { $n ->
+         [one] { $n } member
+       *[other] { $n } members
+    }; one message can reach at most { $max }. Narrow the filters.
 msg-enter_an_email_address = Enter an email address.
 msg-styleguide = Styleguide
 msg-no_mail_transport_is_configured_so_email_is_not = No mail transport is configured, so email is not delivered
@@ -2048,7 +2076,10 @@ msg-the_query_failed_n = The query failed: { $n }
 msg-kind_must_be_category_forum_link_or_archive_and_title = kind must be category, forum, link or archive, and title is required
 msg-link_forums_need_an_http_s_or_path_url_other_kinds_take = Link forums need an http(s) or /path url; other kinds take none.
 msg-new_topics_since_your_last_digest = New topics since your last digest:
-msg-you_have_count_unread_notifications = You have { $count } unread notifications.
+msg-you_have_count_unread_notifications = You have { $count ->
+         [one] { $count } unread notification
+       *[other] { $count } unread notifications
+    }.
 msg-the_text_must_contain_name = The text must contain { $name }.
 msg-an_address_is_up_to_three_parts_of_lowercase_letters = An address is up to three parts of lowercase letters, digits and dashes, like /about or /help/rules.
 msg-a_page_needs_a_title_of_up_to_150_characters = A page needs a title of up to 150 characters.
@@ -2219,7 +2250,10 @@ msg-too_many_failed_attempts_try_again_after_time_utc_or = Too many failed attem
 msg-hi_name_there_were_5_failed_attempts_to_log_in_to_your =
     Hi { $name },
 
-    There were 5 failed attempts to log in to your account, so it is locked for { $minutes } minutes.
+    There were 5 failed attempts to log in to your account, so it is locked for { $minutes ->
+         [one] { $minutes } minute
+       *[other] { $minutes } minutes
+    }.
 
     If this was not you, consider changing your password: { $link }
 
@@ -2248,8 +2282,14 @@ msg-two_factor_code = Two-factor code
 msg-6_digit_code_or_a_backup_code = 6-digit code, or a backup code
 msg-remember_this_device_for_30_days = Remember this device for 30 days
 msg-start_over = Start over
-msg-password_must_be_at_least_n_characters = Password must be at least { $n } characters
-msg-password_must_contain_at_least_n_different_characters = Password must contain at least { $n } different characters
+msg-password_must_be_at_least_n_characters = Password must be at least { $n ->
+         [one] { $n } character
+       *[other] { $n } characters
+    }
+msg-password_must_contain_at_least_n_different_characters = Password must contain at least { $n ->
+         [one] { $n } different character
+       *[other] { $n } different characters
+    }
 msg-username_must_be_min_max_characters = Username must be { $min }–{ $max } characters
 msg-that_username_is_reserved = That username is reserved
 msg-no_id_token_from_apple = No id_token from Apple
@@ -2294,7 +2334,10 @@ msg-enter_the_password_you_chose_for_name = Enter the password you chose for { $
 msg-that_password_is_not_right = That password is not right.
 msg-that_username_looks_too_much_like_an_existing_member_s = That username looks too much like an existing member's.
 msg-that_invite_code_is_no_longer_valid = That invite code is no longer valid.
-msg-new_members_can_include_at_most_n_links_here = New members can include at most { $n } links here.
+msg-new_members_can_include_at_most_n_links_here = New members can include at most { $n ->
+         [one] { $n } link
+       *[other] { $n } links
+    } here.
 msg-hi_name_someone_just_tried_to_register_on_site_with =
     Hi { $name },
 
@@ -2433,8 +2476,14 @@ msg-repeats_yearly = repeats yearly
 msg-repeats_until_date = { $repeats } until { $date }
 msg-event = Event
 msg-going_going_maybe_maybe = { $going } going · { $maybe } maybe
-msg-n_places_full = { $n } places, full
-msg-n_places = { $n } places
+msg-n_places_full = { $n ->
+         [one] { $n } place
+       *[other] { $n } places
+    }, full
+msg-n_places = { $n ->
+         [one] { $n } place
+       *[other] { $n } places
+    }
 msg-going_2 = Going:
 msg-going = Going
 msg-maybe = Maybe
@@ -2483,7 +2532,10 @@ msg-close_report = Close report
 msg-a_message_must_be_1_to_max_body_characters = A message must be 1 to { $MAX_BODY } characters.
 msg-could_not_find_name_e = Could not find { $name }: { $e }
 msg-a_subject_must_be_1_to_max_subject_characters = A subject must be 1 to { $MAX_SUBJECT } characters.
-msg-please_wait_n_more_seconds = Please wait { $n } more seconds.
+msg-please_wait_n_more_seconds = Please wait { $n ->
+         [one] { $n } more second
+       *[other] { $n } more seconds
+    }.
 msg-line_link_change_which_emails_you_get_under_account =
     { $line }:
 
@@ -2573,19 +2625,37 @@ msg-edit_poll = Edit poll
 msg-reopen_poll = Reopen poll
 msg-close_poll = Close poll
 msg-remove_poll = Remove poll
-msg-a_rating_poll_runs_from_a_number_to_a_larger_one_with_n = A rating poll runs from a number to a larger one, with { $n } values at most.
-msg-a_poll_needs_2_to_n_options_of_up_to_100_characters_one = A poll needs 2 to { $n } options of up to 100 characters, one per line.
+msg-a_rating_poll_runs_from_a_number_to_a_larger_one_with_n = A rating poll runs from a number to a larger one, with { $n ->
+         [one] { $n } value
+       *[other] { $n } values
+    } at most.
+msg-a_poll_needs_2_to_n_options_of_up_to_100_characters_one = A poll needs 2 to { $n ->
+         [one] { $n } option
+       *[other] { $n } options
+    } of up to 100 characters, one per line.
 msg-there_is_no_group_called_name = There is no group called { $name }.
-msg-a_topic_can_have_at_most_n_polls = A topic can have at most { $n } polls.
-msg-removing_those_options_deletes_n_votes_tick_the_box_to = Removing those options deletes { $n } votes. Tick the box to confirm.
-msg-choose_at_most_n_options = Choose at most { $n } options.
+msg-a_topic_can_have_at_most_n_polls = A topic can have at most { $n ->
+         [one] { $n } poll
+       *[other] { $n } polls
+    }.
+msg-removing_those_options_deletes_n_votes_tick_the_box_to = Removing those options deletes { $n ->
+         [one] { $n } vote
+       *[other] { $n } votes
+    }. Tick the box to confirm.
+msg-choose_at_most_n_options = Choose at most { $n ->
+         [one] { $n } option
+       *[other] { $n } options
+    }.
 msg-a_topic_with_this_title_already_exists = A topic with this title already exists.
 msg-post_n = post #{ $n }
 msg-new_topic = New topic
 msg-reply = Reply
 msg-a_group_rule_needs_a_name_at_least_one_condition_and_a = A group rule needs a name, at least one condition and a group (not a staff group). Trust levels are set in Settings.
 msg-referrals = Referrals
-msg-bring_n_members_who_stay_and_post_and_you_join_groups = Bring { $n } members who stay and post, and you join { $groups }. So far: { $qualified } of { $n }.
+msg-bring_n_members_who_stay_and_post_and_you_join_groups = Bring { $n ->
+         [one] { $n } member who stays and posts
+       *[other] { $n } members who stay and post
+    }, and you join { $groups }. So far: { $qualified } of { $n }.
 msg-your_link = Your link
 msg-share_this_anyone_who_signs_up_within_30_days_of = Share this. Anyone who signs up within 30 days of opening it counts as yours.
 msg-your_referral_link = Your referral link
@@ -2606,7 +2676,10 @@ msg-reputation = Reputation
 msg-likes_received = Likes received
 msg-likes_given = Likes given
 msg-days_visited = Days visited
-msg-posts_in_the_last_days_days = Posts in the last { $days } days
+msg-posts_in_the_last_days_days = Posts in the last { $days ->
+         [one] { $days } day
+       *[other] { $days } days
+    }
 msg-your_trust_level = Your trust level
 msg-a_moderator_set_your_level_so_it_does_not_change_by = A moderator set your level, so it does not change by itself.
 msg-you_are_not_promoted_while_your_account_is_suspended_or = You are not promoted while your account is suspended or silenced.
@@ -2614,11 +2687,29 @@ msg-this_is_the_highest_level = This is the highest level.
 msg-this_is_the_highest_level_you_can_earn = This is the highest level you can earn.
 msg-you_meet_every_requirement_your_level_goes_up_at_the = You meet every requirement. Your level goes up at the next check, within ten minutes.
 msg-given_by_a_moderator = Given by a moderator
-msg-your_first_posts_posts_can_have_at_most_links_links = Your first { $posts } posts can have at most { $links } links.
-msg-a_moderator_checks_your_first_n_posts_before_they_appear = A moderator checks your first { $n } posts before they appear.
-msg-in_your_first_day_you_can_start_n_topics = In your first day you can start { $n } topics.
-msg-in_your_first_day_you_can_post_n_replies = In your first day you can post { $n } replies.
-msg-you_can_post_once_every_n_seconds = You can post once every { $n } seconds.
+msg-your_first_posts_posts_can_have_at_most_links_links = Your first { $posts ->
+         [one] { $posts } post
+       *[other] { $posts } posts
+    } can have at most { $links ->
+         [one] { $links } link
+       *[other] { $links } links
+    }.
+msg-a_moderator_checks_your_first_n_posts_before_they_appear = A moderator checks your first { $n ->
+         [one] post before it appears
+       *[other] { $n } posts before they appear
+    }.
+msg-in_your_first_day_you_can_start_n_topics = In your first day you can start { $n ->
+         [one] { $n } topic
+       *[other] { $n } topics
+    }.
+msg-in_your_first_day_you_can_post_n_replies = In your first day you can post { $n ->
+         [one] { $n } reply
+       *[other] { $n } replies
+    }.
+msg-you_can_post_once_every_n_seconds = You can post once { $n ->
+         [one] every { $n } second
+       *[other] every { $n } seconds
+    }.
 msg-write_in_chat_channels = Write in chat channels
 msg-start_a_direct_message_in_chat = Start a direct message in chat
 msg-start_an_invite_only_chat_channel = Start an invite-only chat channel
@@ -2631,7 +2722,10 @@ msg-access_must_be_open_groups_or_invite = Access must be open, groups or invite
 msg-choose_at_least_one_group = Choose at least one group.
 msg-only_a_channel_open_to_all_members_can_add_everyone = Only a channel open to all members can add everyone.
 msg-you_cannot_message_that_member = You cannot message that member.
-msg-choose_1_to_max_people = Choose 1 to { $max } people.
+msg-choose_1_to_max_people = Choose 1 to { $max ->
+         [one] { $max } person
+       *[other] { $max } people
+    }.
 msg-only_invite_only_channels_have_a_member_list_to_manage = Only invite-only channels have a member list to manage.
 msg-you_cannot_add_that_member = You cannot add that member.
 msg-the_creator_stays_in_the_channel = The creator stays in the channel.
@@ -2640,18 +2734,28 @@ msg-you_cannot_flag_that_message = You cannot flag that message.
 msg-filter_must_be_follow_watch_or_mute = Filter must be follow, watch or mute.
 msg-this_provider_needs_its_address_and_token = This provider needs its address and token.
 msg-this_provider_needs_a_channel = This provider needs a channel.
+msg-chat_integration_rule_id_provider_failed_error = Chat integration rule { $id } ({ $provider }) failed: { $error }
 msg-provider_must_be_one_of_n = Provider must be one of { $n }.
 msg-the_service_refused_it_e = The service refused it: { $e }
 msg-files_are_not_allowed_in_chat = Files are not allowed in chat.
 msg-you_are_sending_messages_too_quickly = You are sending messages too quickly.
 msg-you_just_sent_that_message = You just sent that message.
 msg-this_looks_like_spam_so_it_was_not_sent = This looks like spam, so it was not sent.
-msg-a_message_is_1_to_max_characters = A message is 1 to { $max } characters.
+msg-a_message_is_1_to_max_characters = A message is 1 to { $max ->
+         [one] { $max } character
+       *[other] { $max } characters
+    }.
 msg-files_in_chat_can_be_added_from_trust_level_n = Files in chat can be added from trust level { $n }.
-msg-a_chat_message_can_carry_at_most_n_files = A chat message can carry at most { $n } files.
+msg-a_chat_message_can_carry_at_most_n_files = A chat message can carry at most { $n ->
+         [one] { $n } file
+       *[other] { $n } files
+    }.
 msg-chat_accepts_only_these_kinds_of_file_types = Chat accepts only these kinds of file: { $types }.
 msg-your_message_contains_a_blocked_word_word = Your message contains a blocked word: { $word }
-msg-new_members_can_put_at_most_n_links_in_a_message = New members can put at most { $n } links in a message.
+msg-new_members_can_put_at_most_n_links_in_a_message = New members can put at most { $n ->
+         [one] { $n } link
+       *[other] { $n } links
+    } in a message.
 msg-choose_a_forum_guests_can_read_what_arrives_there_is = Choose a forum guests can read: what arrives there is public.
 msg-that_is_a_person_not_a_group_or_community = That is a person, not a group or community.
 msg-another_forum_already_mirrors_that_group = Another forum already mirrors that group.
@@ -2760,7 +2864,10 @@ msg-your_email_subject_to_site_was_not_posted_reason_reason =
 msg-your_email_was_not_posted_site = Your email was not posted - { $site }
 msg-send_a_mail_to = Send a mail to
 msg-with_forum_as_the_forum_s_number_in_its_address_the = , with FORUM as the forum's number in its address. The subject becomes the title. Anyone with this address can post as you, so keep it private. Asking again replaces it.
-msg-this_topic_is_in_slow_mode_try_again_in_s_seconds = This topic is in slow mode. Try again in { $s } seconds.
+msg-this_topic_is_in_slow_mode_try_again_in_s_seconds = This topic is in slow mode. Try again in { $s ->
+         [one] { $s } second
+       *[other] { $s } seconds
+    }.
 msg-files_can_be_added_from_trust_level_n = Files can be added from trust level { $n }.
 msg-files_can_be_at_most_max_kb_kb = Files can be at most { $max_kb } KB.
 msg-only_these_kinds_of_file_can_be_added_here_types = Only these kinds of file can be added here: { $types }.
@@ -2802,7 +2909,10 @@ msg-a_vote_is_1_1_or_0 = a vote is 1, -1 or 0
 msg-you_can_vote_on_other_members_answers = You can vote on other members' answers.
 msg-this_question_is_closed = This question is closed.
 msg-this_topic_is_closed_so_it_takes_no_more_votes = This topic is closed, so it takes no more votes.
-msg-you_have_used_all_limit_of_your_votes_take_one_back = You have used all { $limit } of your votes. Take one back from another idea, or wait until one closes.
+msg-you_have_used_all_limit_of_your_votes_take_one_back = You have used { $limit ->
+         [one] your only vote
+       *[other] all { $limit } of your votes
+    }. Take one back from another idea, or wait until one closes.
 msg-post_is_too_long = Post is too long
 msg-no_member_by_that_name_can_read_this_topic = No member by that name can read this topic.
 msg-you_have_invited_a_lot_of_people_lately_please_try = You have invited a lot of people lately. Please try again later.
@@ -2814,8 +2924,14 @@ msg-no_member_has_that_username = No member has that username.
 msg-a_moderator_removed_the_post_as_against_the_site_s = A moderator removed the post as against the site's terms and guidelines.
 msg-someone_edited_this_post_while_you_were_editing_compare = Someone edited this post while you were editing. Compare the changes below, merge them into your text and save again.
 msg-other_forums = Other forums
-msg-a_topic_can_have_at_most_n_tags = A topic can have at most { $n } tags.
-msg-a_topic_needs_at_least_n_tags = A topic needs at least { $n } tags.
+msg-a_topic_can_have_at_most_n_tags = A topic can have at most { $n ->
+         [one] { $n } tag
+       *[other] { $n } tags
+    }.
+msg-a_topic_needs_at_least_n_tags = A topic needs at least { $n ->
+         [one] { $n } tag
+       *[other] { $n } tags
+    }.
 msg-site_title = [{ $site }] { $title }
 msg-re_site_title = Re: [{ $site }] { $title }
 msg-author_wrote = { $author } wrote:
@@ -2825,27 +2941,75 @@ msg-read_it_on_the_site_link_reply_to_this_email_to_answer =
 msg-you_already_posted_exactly_this_a_moment_ago = You already posted exactly this a moment ago.
 msg-posting_in_this_forum_needs_trust_level_need_name_you = Posting in this forum needs trust level { $need } ({ $name }). You are at level { $have }. Follow your progress at /trust.
 msg-a_watched_word_that_silences_its_author_was_used = A watched word that silences its author was used.
-msg-posts_must_be_at_least_n_characters = Posts must be at least { $n } characters.
-msg-posts_can_be_at_most_n_characters = Posts can be at most { $n } characters.
+msg-posts_must_be_at_least_n_characters = Posts must be at least { $n ->
+         [one] { $n } character
+       *[other] { $n } characters
+    }.
+msg-posts_can_be_at_most_n_characters = Posts can be at most { $n ->
+         [one] { $n } character
+       *[other] { $n } characters
+    }.
 msg-titles_cannot_contain_hidden_or_direction_changing = Titles cannot contain hidden or direction-changing characters.
 msg-titles_must_be_min_max_characters = Titles must be { $min }–{ $max } characters.
 msg-titles_can_have_at_most_n_emoji = Titles can have at most { $n } emoji.
-msg-words_in_a_title_can_be_at_most_n_characters_long = Words in a title can be at most { $n } characters long.
+msg-words_in_a_title_can_be_at_most_n_characters_long = Words in a title can be at most { $n ->
+         [one] { $n } character
+       *[other] { $n } characters
+    } long.
 msg-titles_cannot_be_written_entirely_in_capital_letters = Titles cannot be written entirely in capital letters.
 msg-your_post_contains_a_blocked_word_word = Your post contains a blocked word: { $word }
-msg-your_first_post_must_be_at_least_n_characters = Your first post must be at least { $n } characters.
-msg-a_post_can_have_at_most_n_quotes = A post can have at most { $n } quotes.
-msg-new_members_can_include_at_most_n_images_or_embeds_in_a = New members can include at most { $n } images or embeds in a post.
-msg-you_can_start_n_topics_a_day_please_come_back_tomorrow = You can start { $n } topics a day. Please come back tomorrow.
-msg-new_members_can_start_n_topics_in_their_first_day = New members can start { $n } topics in their first day.
-msg-new_members_can_post_n_replies_in_their_first_day = New members can post { $n } replies in their first day.
-msg-you_have_already_replied_n_times_in_a_row_here_wait_for = You have already replied { $n } times in a row here. Wait for someone else to answer.
-msg-you_can_edit_posts_n_times_a_day_please_come_back = You can edit posts { $n } times a day. Please come back tomorrow.
-msg-a_post_can_have_at_most_n_links = A post can have at most { $n } links.
-msg-new_members_can_include_at_most_n_links_in_a_post = New members can include at most { $n } links in a post.
-msg-a_post_can_have_at_most_max_images = A post can have at most { $max } images.
-msg-please_wait_n_more_seconds_before_posting_again = Please wait { $n } more seconds before posting again.
-msg-your_group_can_post_max_times_a_day_please_come_back = Your group can post { $max } times a day. Please come back tomorrow.
+msg-your_first_post_must_be_at_least_n_characters = Your first post must be at least { $n ->
+         [one] { $n } character
+       *[other] { $n } characters
+    }.
+msg-a_post_can_have_at_most_n_quotes = A post can have at most { $n ->
+         [one] { $n } quote
+       *[other] { $n } quotes
+    }.
+msg-new_members_can_include_at_most_n_images_or_embeds_in_a = New members can include at most { $n ->
+         [one] { $n } image or embed
+       *[other] { $n } images or embeds
+    } in a post.
+msg-you_can_start_n_topics_a_day_please_come_back_tomorrow = You can start { $n ->
+         [one] { $n } topic
+       *[other] { $n } topics
+    } a day. Please come back tomorrow.
+msg-new_members_can_start_n_topics_in_their_first_day = New members can start { $n ->
+         [one] { $n } topic
+       *[other] { $n } topics
+    } in their first day.
+msg-new_members_can_post_n_replies_in_their_first_day = New members can post { $n ->
+         [one] { $n } reply
+       *[other] { $n } replies
+    } in their first day.
+msg-you_have_already_replied_n_times_in_a_row_here_wait_for = You have already replied { $n ->
+         [one] { $n } time
+       *[other] { $n } times
+    } in a row here. Wait for someone else to answer.
+msg-you_can_edit_posts_n_times_a_day_please_come_back = You can edit posts { $n ->
+         [one] { $n } time
+       *[other] { $n } times
+    } a day. Please come back tomorrow.
+msg-a_post_can_have_at_most_n_links = A post can have at most { $n ->
+         [one] { $n } link
+       *[other] { $n } links
+    }.
+msg-new_members_can_include_at_most_n_links_in_a_post = New members can include at most { $n ->
+         [one] { $n } link
+       *[other] { $n } links
+    } in a post.
+msg-a_post_can_have_at_most_max_images = A post can have at most { $max ->
+         [one] { $max } image
+       *[other] { $max } images
+    }.
+msg-please_wait_n_more_seconds_before_posting_again = Please wait { $n ->
+         [one] { $n } more second
+       *[other] { $n } more seconds
+    } before posting again.
+msg-your_group_can_post_max_times_a_day_please_come_back = Your group can post { $max ->
+         [one] { $max } time
+       *[other] { $max } times
+    } a day. Please come back tomorrow.
 msg-bad_click = bad click
 msg-idempotency_key_must_be_1_to_255_visible_ascii = Idempotency-Key must be 1 to 255 visible ASCII characters.
 msg-the_request_body_could_not_be_read = The request body could not be read.
@@ -3276,6 +3440,7 @@ msg-no_such_profile_field = No such profile field.
 msg-this_sign_in_option_is_not_working = This sign-in option is not working.
 msg-this_sign_in_link_has_expired_please_try_again = This sign-in link has expired. Please try again.
 msg-that_sign_in_did_not_succeed = That sign-in did not succeed.
+msg-plugin_id_kept_failing_and_was_disabled = Plugin { $id } kept failing and was disabled
 msg-log_in_to_your_account = Log in to your account
 msg-confirm_the_new_address = Confirm the new address
 msg-review_account_security = Review account security
@@ -3311,6 +3476,9 @@ msg-since_your_last_summary = Since your last summary
 msg-popular_topics = Popular topics
 msg-read_more = Read more
 msg-advertisement = Advertisement
+msg-gold = Gold
+msg-silver = Silver
+msg-bronze = Bronze
 msg-under_maintenance = Under maintenance
 msg-signed_in_members_on_this_page_in_the_last_15_minutes = Signed-in members on this page in the last 15 minutes
 msg-first_column = First column
@@ -3338,7 +3506,10 @@ msg-save_note = Save note
 msg-delete_this_post = Delete this post?
 msg-the_post_is_removed_from_the_topic_moderators_can_still = The post is removed from the topic. Moderators can still see it in the deleted items.
 msg-similar_in_meaning = Similar in meaning
-msg-n_more_matching_posts_in_this_topic = { $n } more matching posts in this topic
+msg-n_more_matching_posts_in_this_topic = { $n ->
+         [one] { $n } more matching post
+       *[other] { $n } more matching posts
+    } in this topic
 msg-create_account = Create account
 msg-delete_this_topic_permanently = Delete this topic permanently?
 msg-the_topic_and_all_its_posts_are_removed_for_good_this = The topic and all its posts are removed for good. This cannot be undone.
@@ -3570,6 +3741,7 @@ js-dark = Dark
 js-theme_name = Theme: { $name }
 js-copy = Copy
 js-copied = Copied
+js-spoiler = Spoiler
 js-back_to_where_you_were_n = Back to where you were (#{ $n })
 js-dismiss = Dismiss
 js-name_is_typing = { $name } is typing…
@@ -3829,7 +4001,10 @@ js-in_n_min = in { $n } min
 js-formatting = Formatting
 js-format_selection = Format selection
 js-write_in_markdown = Write in Markdown…
-js-n_of_max_characters = { $n } of { $max } characters
+js-n_of_max_characters = { $n } of { $max ->
+         [one] { $max } character
+       *[other] { $max } characters
+    }
 js-already_posted_list = Already posted: { $list }
 js-url_in_title = { $url } in “{ $title }”
 js-uploading_name = Uploading { $name }
@@ -3901,7 +4076,10 @@ admin-tab_page = Tab · { $page }
 admin-settings_could_not_be_loaded = Settings could not be loaded.
 admin-nothing_matches_q = Nothing matches “{ $q }”.
 admin-title_total_at_most_max_in_a_column = { $title }: { $total }, at most { $max } in a column
-admin-title_total_in_the_last_length_days_at_most_max_in_a_day = { $title }: { $total } in the last { $length } days, at most { $max } in a day
+admin-title_total_in_the_last_length_days_at_most_max_in_a_day = { $title }: { $total } in the last { $length ->
+         [one] { $length } day
+       *[other] { $length } days
+    }, at most { $max } in a day
 admin-view_as_table = View as table
 admin-slot = Slot
 admin-day = Day
@@ -4038,14 +4216,23 @@ admin-crawlers = Crawlers
 admin-n_s = { $n } s
 admin-m_min_s_s = { $m } min { $s } s
 admin-site_traffic = Site traffic
-admin-views_pageviews_in_the_last_days_days = { $views } pageviews in the last { $days } days
+admin-views_pageviews_in_the_last_days_days = { $views ->
+         [one] { $views } pageview
+       *[other] { $views } pageviews
+    } in the last { $days ->
+         [one] { $days } day
+       *[other] { $days } days
+    }
 admin-up_pct = up { $pct }%
 admin-down_pct = down { $pct }%
 admin-logged_in_share = Logged-in share
 admin-direct_traffic = Direct traffic
 admin-bounce_rate = Bounce rate
 admin-avg_visit_length = Avg. visit length
-admin-title_total_in_the_last_length_days = { $title }: { $total } in the last { $length } days
+admin-title_total_in_the_last_length_days = { $title }: { $total } in the last { $length ->
+         [one] { $length } day
+       *[other] { $length } days
+    }
 admin-page_views = Page views
 admin-no_page_views_recorded_yet_they_are_counted_as_people = No page views recorded yet: they are counted as people browse the site.
 admin-show_in_the_chart = Show in the chart
@@ -4482,7 +4669,10 @@ admin-last_7_days = Last 7 days
 admin-last_30_days = Last 30 days
 admin-uploads = Uploads
 admin-busiest_forums = Busiest forums
-admin-posts_days_days = Posts, { $days } days
+admin-posts_days_days = Posts, { $days ->
+         [one] { $days } day
+       *[other] { $days } days
+    }
 admin-no_posts_in_this_period = No posts in this period.
 admin-most_active_members = Most active members
 admin-members_by_trust_level = Members by trust level
@@ -5239,7 +5429,10 @@ admin-send_email_to_members = Send email to members
 admin-push_live_events_to_members_open_pages = Push live events to members' open pages
 admin-run_its_own_javascript_on_every_page_of_this_site_that = Run its own JavaScript on every page of this site. That code is outside the sandbox and acts with the visitor's own session, so it can do anything a visitor can. Approve only plugins you trust fully.
 admin-install_failed = Install failed
-admin-updated_from_version_it_needs_your_approval_for_count = Updated from { $version }. It needs your approval for { $count } new capabilities.
+admin-updated_from_version_it_needs_your_approval_for_count = Updated from { $version }. It needs your approval for { $count ->
+         [one] { $count } new capability
+       *[other] { $count } new capabilities
+    }.
 admin-settings_must_be_valid_json = Settings must be valid JSON.
 admin-go_back_to_version_version_of_name = Go back to version { $version } of { $name }?
 admin-plugins_run_sandboxed_and_can_do_only_what_you_approve = Plugins run sandboxed and can do only what you approve. Packages are not signed yet, so install only ones you trust. If one breaks the site, open
@@ -5260,7 +5453,13 @@ admin-checksum_checksum_hooks_hooks = Checksum { $checksum }… · hooks: { $hoo
 admin-none_3 = none
 admin-needs_plugins = Needs: { $plugins }
 admin-missing_plugins = Missing: { $plugins }
-admin-calls_calls_errors_errors_about_fuel_fuel_per_call = { $calls } calls, { $errors } errors, about { $fuel } fuel per call
+admin-calls_calls_errors_errors_about_fuel_fuel_per_call = { $calls ->
+         [one] { $calls } call
+       *[other] { $calls } calls
+    }, { $errors ->
+         [one] { $errors } error
+       *[other] { $errors } errors
+    }, about { $fuel } fuel per call
 admin-last_error = Last error
 admin-asks_for_nothing = Asks for nothing.
 admin-administrators_always_hold_it = Administrators always hold it.
@@ -5269,7 +5468,10 @@ admin-uninstall_name_and_delete_its_data = Uninstall { $name } and delete its da
 admin-uninstall = Uninstall
 admin-settings_json = Settings (JSON)
 admin-save_settings = Save settings
-admin-log_count_lines = Log ({ $count } lines)
+admin-log_count_lines = Log ({ $count ->
+         [one] { $count } line
+       *[other] { $count } lines
+    })
 admin-none_installed = None installed.
 admin-limits_and_signing = Limits and signing
 admin-this_plugin_has_no_such_page = This plugin has no such page.
@@ -5383,7 +5585,10 @@ admin-the_levels_members_climb_earned_levels_rise_by = The levels members climb.
 admin-preview_changes = Preview changes
 admin-new_level = New level
 admin-what_would_change = What would change
-admin-n_members_checked = { $n } members checked.
+admin-n_members_checked = { $n ->
+         [one] { $n } member
+       *[other] { $n } members
+    } checked.
 admin-n_would_move_up_to_level_level = { $n } would move up to level { $level }.
 admin-n_would_drop_a_level_for_lack_of_recent_activity = { $n } would drop a level for lack of recent activity.
 admin-n_would_move_down_because_their_level_is_removed = { $n } would move down because their level is removed.
@@ -5598,7 +5803,10 @@ admin-replacement = Replacement
 admin-word_list = Word list
 admin-a_text_file_one_word_per_line_or_words_separated_by = A text file: one word per line, or words separated by commas. Lines starting with # are ignored.
 admin-choose_a_file = Choose a file
-admin-name_n_words_found = { $name }: { $n } words found
+admin-name_n_words_found = { $name }: { $n ->
+         [one] { $n } word
+       *[other] { $n } words
+    } found
 admin-no_file_chosen = No file chosen.
 admin-word = Word
 admin-no_watched_words = No watched words.

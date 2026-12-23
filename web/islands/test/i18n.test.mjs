@@ -61,3 +61,8 @@ test("number formatting", () => {
   assert.notEqual(fmt(m, { n: 1234567 }, "en"), "1234567");
   assert.equal(fmt([{ v: "n" }], { n: 1234567 }, "en"), "1234567");
 });
+test("a count formatted into digits still picks its form", () => {
+  const m = [{ sel: "n", cases: { one: ["post"], other: ["posts"] }, def: "other" }];
+  assert.equal(fmt(m, { n: "1" }, "en"), "post");
+  assert.equal(fmt(m, { n: "1,200" }, "en"), "posts");
+});

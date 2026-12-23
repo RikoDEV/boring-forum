@@ -215,6 +215,14 @@ class Lint(unittest.TestCase):
         self.assertEqual(errors, [])
 
 
+class HandWrittenPlurals(unittest.TestCase):
+    def test_sync_keeps_an_english_plural_of_the_code_text(self):
+        lines = ['a = At most { $n } { $n ->', '        [one] link', '       *[other] links', '    }.']
+        self.assertTrue(i18n.is_plural_of(lines, 'At most {n} links.'))
+        self.assertFalse(i18n.is_plural_of(lines, 'At most {n} images.'))
+        self.assertFalse(i18n.is_plural_of(['a = At most { $n } links.'], 'At most {n} links.'))
+
+
 class RealCatalogs(unittest.TestCase):
     def test_catalogs_parse(self):
         for code in i18n.LOCALE_CODES:

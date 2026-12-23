@@ -90,10 +90,12 @@ async fn page(State(state): State<AppState>, v: Viewer) -> Result<Response, AppE
         }
         format!(
             "<p>{}</p>",
-            trh("Bring {n} members who stay and post, and you join {groups}. So far: {qualified} of {n}.")
-                .replace("{n}", &n.to_string())
-                .replace("{qualified}", &qualified.to_string())
-                .replace("{groups}", &names.join(", "))
+            // The group names are HTML, so they go in after the sentence is escaped.
+            esc(&trf(
+                "Bring {n} members who stay and post, and you join {groups}. So far: {qualified} of {n}.",
+                &[("n", &n.to_string()), ("qualified", &qualified.to_string()), ("groups", "{groups}")],
+            ))
+            .replace("{groups}", &names.join(", "))
         )
     };
     let mut html = format!(

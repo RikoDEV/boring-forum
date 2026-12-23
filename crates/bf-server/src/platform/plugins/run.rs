@@ -137,7 +137,8 @@ pub(super) async fn call(state: &AppState, p: Arc<Loaded>, hook: &str, data: &Va
             }
             if plugins::record_failure(&pool, &p.id).await.is_ok_and(|n| n >= MAX_FAILURES) {
                 let _ = plugins::disable(&pool, &p.id).await;
-                let text = format!("Plugin {} kept failing and was disabled", p.id);
+                let t = bf_core::i18n::T::new(bf_core::i18n::site_language(state.settings().str("default_locale")));
+                let text = t.msgf("Plugin {id} kept failing and was disabled", &[("id", &p.id)]);
                 let _ = bf_db::admin::notices::add_notice(&pool, "plugin", &text).await;
                 let _ = reload_everywhere(state).await;
             }

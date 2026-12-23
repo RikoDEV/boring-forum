@@ -220,7 +220,11 @@ pub(crate) async fn integrate(state: &AppState, node: i64, topic: i64, new_topic
     for r in firing(&rules, node, &tags, new_topic) {
         if let Err(e) = deliver(r, line).await {
             tracing::warn!(rule = r.id, error = %e, "chat integration failed");
-            let text = format!("Chat integration rule {} ({}) failed: {e}", r.id, r.provider);
+            let t = bf_core::i18n::T::new(bf_core::i18n::site_language(state.settings().str("default_locale")));
+            let text = t.msgf(
+                "Chat integration rule {id} ({provider}) failed: {error}",
+                &[("id", &r.id.to_string()), ("provider", &r.provider), ("error", &e)],
+            );
             let _ = bf_db::admin::notices::add_notice(pool, "chat", &text).await;
         }
     }

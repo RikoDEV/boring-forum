@@ -22,6 +22,11 @@
     ["en", "English"],
     ["pl", "Polski"],
     ["ar", "العربية"],
+    ["de", "Deutsch"],
+    ["es", "Español"],
+    ["fr", "Français"],
+    ["uk", "Українська"],
+    ["ru", "Русский"],
   ];
   const WIDTHS = [
     ["desktop", tr("Desktop")],

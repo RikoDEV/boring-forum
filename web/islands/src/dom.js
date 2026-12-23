@@ -92,7 +92,9 @@ export function fmt(message, vars, locale) {
   for (const part of message) {
     if (typeof part === "string") out += part;
     else if (part.sel !== undefined) {
-      const v = vars[part.sel];
+      let v = vars[part.sel];
+      // A count already formatted into digits still picks its plural form.
+      if (typeof v === "string" && /^\d+$/.test(v)) v = Number(v);
       let key = part.def;
       if (typeof v === "number") {
         const exact = Object.keys(part.cases).find((k) => k.trim() !== "" && Number(k) === v);

@@ -91,7 +91,9 @@
   }
 }
 
+/* The tools sit at the start edge, so the menu opens towards the end. */
 .bf-menu-up .bf-menu-body {
+  inset-inline: 0 auto;
   inset-block: auto calc(100% + var(--bf-space-1));
 }
 

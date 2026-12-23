@@ -98,17 +98,35 @@ notify-mention = أشار إليك { $by } في { $title }
 notify-direct_reply = ردّ { $by } على مشاركتك في { $title }
 notify-quote = اقتبس { $by } مشاركتك في { $title }
 notify-reply = نشر { $by } في { $title }
-notify-reply-many = { $n } مشاركات جديدة في { $title }
+notify-reply-many = { $n ->
+         [one] مشاركة جديدة
+         [two] مشاركتان جديدتان
+         [few] { $n } مشاركات جديدة
+         [many] { $n } مشاركة جديدة
+       *[other] { $n } مشاركة جديدة
+    } في { $title }
 notify-topic_invite = دعاك { $by } إلى { $title }
 notify-linked = وضع { $by } رابطًا إلى موضوعك في { $title }
 notify-like = أعجب { $by } بمشاركتك في { $title }
 notify-like-two = أعجب { $by } وشخص آخر بمشاركتك في { $title }
-notify-like-many = أعجب { $by } و{ $n } آخرون بمشاركتك في { $title }
+notify-like-many = أعجب { $by } و{ $n ->
+         [one] شخص آخر
+         [two] شخصان آخران
+         [few] { $n } آخرون
+         [many] { $n } آخرين
+       *[other] { $n } آخرين
+    } بمشاركتك في { $title }
 notify-like-anon = أُعجب أحدهم بمشاركتك في { $title }
 notify-message = أرسل إليك { $by } رسالة: { $title }
 notify-follower = بدأ { $by } بمتابعتك
 notify-followed_post = نشر { $by } في { $title }
-notify-followed_post-many = نشر { $by } { $n } مرات في { $title }
+notify-followed_post-many = نشر { $by } { $n ->
+         [one] مرة واحدة
+         [two] مرتين
+         [few] { $n } مرات
+         [many] { $n } مرة
+       *[other] { $n } مرة
+    } في { $title }
 notify-status_reply = ردّ { $by } على حالتك
 notify-badge = حصلت على وسام { $name }
 notify-trust_level = مستوى ثقتك الآن { $name }
@@ -120,7 +138,13 @@ notify-invite_accepted = قبل { $by } دعوتك
 notify-club_invite = دعاك { $by } إلى النادي { $name }
 notify-club_request = طلب { $by } الانضمام إلى ناديك { $name }
 notify-poll_vote = صوّت { $by } في استطلاعك في { $title }
-notify-poll_vote-many = { $n } أصوات جديدة في استطلاعك في { $title }
+notify-poll_vote-many = { $n ->
+         [one] صوت جديد
+         [two] صوتان جديدان
+         [few] { $n } أصوات جديدة
+         [many] { $n } صوتًا جديدًا
+       *[other] { $n } صوت جديد
+    } في استطلاعك في { $title }
 notify-poll_closed = أُغلق الاستطلاع في { $title }
 notify-event_reminder = { $title } غدًا
 notify-reminder = تذكير بمشاركة حفظتها
@@ -145,7 +169,13 @@ notify-post_rejected = لم تتم الموافقة على مشاركتك في {
 notify-post_hidden = أُخفيت مشاركتك في { $title } بعد بلاغات. سيراجعها الطاقم، أو يمكنك مراسلتهم
 notify-report_resolved = عولج بلاغك عن { $title }
 notify-review_queue = عنصر جديد بانتظار المراجعة
-notify-review_queue-many = { $n } عناصر جديدة بانتظار المراجعة
+notify-review_queue-many = { $n ->
+         [one] عنصر جديد
+         [two] عنصران جديدان
+         [few] { $n } عناصر جديدة
+         [many] { $n } عنصرًا جديدًا
+       *[other] { $n } عنصر جديد
+    } بانتظار المراجعة
 notify-admin_notice = مشكلة في الموقع
 notify-moderation = حذف { $by } مشاركتك في { $title }
 notify-warning = تلقيت تحذيرًا
@@ -154,7 +184,13 @@ notify-silenced = كُتم حسابك
 notify-restored = رُفعت القيود عن حسابك
 notify-new_login = تسجيل دخول جديد إلى حسابك
 notify-chat_message = أرسل إليك { $by } رسالة دردشة
-notify-chat_message-many = { $n } رسائل دردشة جديدة من { $by }
+notify-chat_message-many = { $n ->
+         [one] رسالة دردشة جديدة
+         [two] رسالتا دردشة جديدتان
+         [few] { $n } رسائل دردشة جديدة
+         [many] { $n } رسالة دردشة جديدة
+       *[other] { $n } رسالة دردشة جديدة
+    } من { $by }
 notify-chat_mention = أشار إليك { $by } في الدردشة: { $title }
 notify-chat_added = أضافك { $by } إلى قناة الدردشة { $title }
 notify-statement = قيّد الطاقم { $title }. اطّلع على السبب وطريقة الاعتراض
@@ -1520,7 +1556,13 @@ msg-unknown_browser = متصفح غير معروف
 # unknown system
 msg-unknown_system = نظام غير معروف
 # At most {max} images.
-msg-at_most_max_images = { $max } صور على الأكثر.
+msg-at_most_max_images = { $max ->
+         [one] صورة واحدة
+         [two] صورتين
+         [few] { $max } صور
+         [many] { $max } صورة
+       *[other] { $max } صورة
+    } على الأكثر.
 # Not found
 msg-not_found = غير موجود
 # Bad request
@@ -1548,7 +1590,13 @@ msg-the_event_title_was_changed = تم تغيير الفعالية «{ $title }�
 # The event “{title}” was cancelled
 msg-the_event_title_was_cancelled = تم إلغاء الفعالية «{ $title }»
 # {n} people answered your event “{title}”
-msg-n_people_answered_your_event_title = أجاب { $n } أشخاص على فعاليتك «{ $title }»
+msg-n_people_answered_your_event_title = أجاب { $n ->
+         [one] شخص واحد
+         [two] شخصان
+         [few] { $n } أشخاص
+         [many] { $n } شخصًا
+       *[other] { $n } شخص
+    } على فعاليتك «{ $title }»
 # {by} answered your event “{title}”
 msg-by_answered_your_event_title = أجاب { $by } على فعاليتك «{ $title }»
 # Someone mentions you
@@ -2121,12 +2169,20 @@ msg-members = الأعضاء
 msg-moderators = المشرفون
 # Administrators
 msg-administrators = المسؤولون
+# Rookie
+msg-rookie = مبتدئ
+# Contributor
+msg-contributor = مساهم
+# Legend
+msg-legend = أسطورة
 # Off topic
 msg-off_topic = خارج الموضوع
 # Inappropriate
 msg-inappropriate = غير لائق
 # Illegal
 msg-illegal = غير قانوني
+# The text is empty.
+msg-the_text_is_empty = النص فارغ.
 # AI: turn on the features below (needs a provider)
 msg-ai_turn_on_the_features_below_needs_a_provider = الذكاء الاصطناعي: فعّل الميزات أدناه (يتطلب مزوّدًا)
 # AI provider: openai (OpenAI, Ollama, vLLM, OpenRouter, Gemini and others that speak its API), anthropic or mock (canned answers, no network; for development and tests)
@@ -2275,8 +2331,8 @@ msg-refuse_addresses_from_known_temporary_email_services = رفض العناوي
 msg-comma_separated_email_domains_refused_at_sign_up_and_on = نطاقات بريد إلكتروني تفصل بينها فواصل تُرفض عند التسجيل وعند تغيير البريد
 # Sign members out after this long without activity; 0 is off
 msg-sign_members_out_after_this_long_without_activity_0_is = تسجيل خروج الأعضاء بعد هذه المدة من الخمول؛ 0 للإيقاف
-# Language for visitors who have not picked one: browser (from their browser, English if we have none of theirs) or one language for all (en, pl, ar)
-msg-language_for_visitors_who_have_not_picked_one_browser = اللغة للزوار الذين لم يختاروا لغة: browser (من متصفحهم، والإنجليزية إن لم نملك أيًّا من لغاتهم) أو لغة واحدة للجميع (en, pl, ar)
+# Language for visitors who have not picked one: browser (from their browser, English if we have none of theirs) or one language for all (en, pl, ar, de, es, fr, uk, ru)
+msg-language_for_visitors_who_have_not_picked_one_browser = اللغة للزوار الذين لم يختاروا لغة: browser (من متصفحهم، والإنجليزية إن لم نملك أيًّا من لغاتهم) أو لغة واحدة للجميع (en, pl, ar, de, es, fr, uk, ru)
 # How posts look: classic (author column) or discourse (avatar beside the text)
 msg-how_posts_look_classic_author_column_or_discourse = شكل المنشورات: classic (عمود الكاتب) أو discourse (الصورة بجانب النص)
 # How the forum index lists forums: list (rows with the latest post), boxes (cards), compact (one line each) or latest (forums beside the latest topics)
@@ -2843,7 +2899,13 @@ msg-these_uploads_are_not_in_this_archive_size_limit_or_the = هذه الملف�
 msg-hi_name_your_account_on_site_will_be_deleted_in_days =
     مرحبًا { $name }،
 
-    سيُحذف حسابك في { $site } بعد { $days } يومًا.
+    سيُحذف حسابك في { $site } بعد { $days ->
+         [one] يوم واحد
+         [two] يومين
+         [few] { $days } أيام
+         [many] { $days } يومًا
+       *[other] { $days } يوم
+    }.
 
     إذا لم تطلب ذلك، سجّل الدخول وألغِ الحذف من إعدادات الحساب: { $link }
 
@@ -2914,7 +2976,13 @@ msg-usernames_cannot_be_changed_on_this_site = لا يمكن تغيير أسما
 # Changing your username needs trust level {need}. You are at level {have}. Follow your progress at /trust.
 msg-changing_your_username_needs_trust_level_need_you_are = تغيير اسم المستخدم يتطلب مستوى الثقة { $need }. أنت في المستوى { $have }. تابع تقدمك على /trust.
 # You can change your username once every {days} days.
-msg-you_can_change_your_username_once_every_days_days = يمكنك تغيير اسم المستخدم مرة كل { $days } يومًا.
+msg-you_can_change_your_username_once_every_days_days = يمكنك تغيير اسم المستخدم مرة كل { $days ->
+         [one] يوم واحد
+         [two] يومين
+         [few] { $days } أيام
+         [many] { $days } يومًا
+       *[other] { $days } يوم
+    }.
 # That username looks too much like another member's.
 msg-that_username_looks_too_much_like_another_member_s = يشبه اسم المستخدم هذا اسم عضو آخر أكثر مما ينبغي.
 # That is already your username.
@@ -3000,7 +3068,13 @@ msg-choose_how_to_send_it_a_notice_with_email_a_private = اختر طريقة ا
 # No member matches those filters.
 msg-no_member_matches_those_filters = لا يطابق أي عضو هذه المرشحات.
 # That reaches {n} members; one message can reach at most {max}. Narrow the filters.
-msg-that_reaches_n_members_one_message_can_reach_at_most = هذا يصل إلى { $n } عضوًا، والرسالة الواحدة تصل إلى { $max } على الأكثر. ضيّق المرشحات.
+msg-that_reaches_n_members_one_message_can_reach_at_most = هذا يصل إلى { $n ->
+         [one] عضو واحد
+         [two] عضوين
+         [few] { $n } أعضاء
+         [many] { $n } عضوًا
+       *[other] { $n } عضو
+    }، والرسالة الواحدة تصل إلى { $max } على الأكثر. ضيّق المرشحات.
 # Enter an email address.
 msg-enter_an_email_address = أدخل عنوان بريد إلكتروني.
 # Styleguide
@@ -3032,7 +3106,13 @@ msg-link_forums_need_an_http_s_or_path_url_other_kinds_take = تحتاج منت�
 # New topics since your last digest:
 msg-new_topics_since_your_last_digest = مواضيع جديدة منذ آخر ملخص:
 # You have {count} unread notifications.
-msg-you_have_count_unread_notifications = لديك { $count } إشعارات غير مقروءة.
+msg-you_have_count_unread_notifications = لديك { $count ->
+         [one] إشعار واحد
+         [two] إشعاران
+         [few] { $count } إشعارات
+         [many] { $count } إشعارًا
+       *[other] { $count } إشعار
+    } غير مقروءة.
 # The text must contain {name}.
 msg-the_text_must_contain_name = يجب أن يحتوي النص على { $name }.
 # An address is up to three parts of lowercase letters, digits and dashes, like /about or /help/rules.
@@ -3364,7 +3444,13 @@ msg-too_many_failed_attempts_try_again_after_time_utc_or = محاولات فاش
 msg-hi_name_there_were_5_failed_attempts_to_log_in_to_your =
     مرحبًا { $name }،
 
-    حدثت 5 محاولات فاشلة لتسجيل الدخول إلى حسابك، لذا تم قفله لمدة { $minutes } دقيقة.
+    حدثت 5 محاولات فاشلة لتسجيل الدخول إلى حسابك، لذا تم قفله لمدة { $minutes ->
+         [one] دقيقة واحدة
+         [two] دقيقتين
+         [few] { $minutes } دقائق
+         [many] { $minutes } دقيقة
+       *[other] { $minutes } دقيقة
+    }.
 
     إذا لم تكن أنت، ففكّر في تغيير كلمة المرور: { $link }
 
@@ -3409,9 +3495,21 @@ msg-remember_this_device_for_30_days = تذكّر هذا الجهاز لمدة 3
 # Start over
 msg-start_over = البدء من جديد
 # Password must be at least {n} characters
-msg-password_must_be_at_least_n_characters = يجب ألا تقل كلمة المرور عن { $n } حرفًا
+msg-password_must_be_at_least_n_characters = يجب ألا تقل كلمة المرور عن { $n ->
+         [one] حرف واحد
+         [two] حرفين
+         [few] { $n } أحرف
+         [many] { $n } حرفًا
+       *[other] { $n } حرف
+    }
 # Password must contain at least {n} different characters
-msg-password_must_contain_at_least_n_different_characters = يجب أن تحتوي كلمة المرور على { $n } أحرف مختلفة على الأقل
+msg-password_must_contain_at_least_n_different_characters = يجب أن تحتوي كلمة المرور على { $n ->
+         [one] حرف واحد
+         [two] حرفين
+         [few] { $n } أحرف
+         [many] { $n } حرفًا
+       *[other] { $n } حرف
+    } مختلفة على الأقل
 # Username must be {min}–{max} characters
 msg-username_must_be_min_max_characters = يجب أن يتراوح اسم المستخدم بين { $min } و{ $max } حرفًا
 # That username is reserved
@@ -3501,7 +3599,13 @@ msg-that_username_looks_too_much_like_an_existing_member_s = يشبه اسم ا�
 # That invite code is no longer valid.
 msg-that_invite_code_is_no_longer_valid = رمز الدعوة هذا لم يعد صالحًا.
 # New members can include at most {n} links here.
-msg-new_members_can_include_at_most_n_links_here = يمكن للأعضاء الجدد تضمين { $n } روابط على الأكثر هنا.
+msg-new_members_can_include_at_most_n_links_here = يمكن للأعضاء الجدد تضمين { $n ->
+         [one] رابط واحد
+         [two] رابطين
+         [few] { $n } روابط
+         [many] { $n } رابطًا
+       *[other] { $n } رابط
+    } على الأكثر هنا.
 # Hi {name},\n\nSomeone just tried to register on {site} with this email address, but it already belongs to your account.\n\nIf it was you, log in, or reset your password if you have forgotten it: {link}\n\nIf not, you can ignore this email.\n\n— {site}\n
 msg-hi_name_someone_just_tried_to_register_on_site_with =
     مرحبًا { $name }،
@@ -3530,7 +3634,13 @@ msg-sign_ups_are_not_available_right_now_please_try_again = التسجيل غي�
 # That was quick! Please wait a moment and submit again.
 msg-that_was_quick_please_wait_a_moment_and_submit_again = كان ذلك سريعًا! انتظر قليلًا ثم أرسل مجددًا.
 # You must be at least {min_age} years old to register.
-msg-you_must_be_at_least_min_age_years_old_to_register = يجب ألا يقل عمرك عن { $min_age } سنة للتسجيل.
+msg-you_must_be_at_least_min_age_years_old_to_register = يجب ألا يقل عمرك عن { $min_age ->
+         [one] سنة واحدة
+         [two] سنتين
+         [few] { $min_age } سنوات
+         [many] { $min_age } سنة
+       *[other] { $min_age } سنة
+    } للتسجيل.
 # Please accept the terms and privacy policy.
 msg-please_accept_the_terms_and_privacy_policy = يُرجى قبول الشروط وسياسة الخصوصية.
 # Password
@@ -3770,9 +3880,21 @@ msg-event = الحدث
 # {going} going · {maybe} maybe
 msg-going_going_maybe_maybe = سيحضر { $going } · ربما { $maybe }
 # {n} places, full
-msg-n_places_full = { $n } مكانًا، ممتلئ
+msg-n_places_full = { $n ->
+         [one] مكان واحد
+         [two] مكانان
+         [few] { $n } أماكن
+         [many] { $n } مكانًا
+       *[other] { $n } مكان
+    }، ممتلئ
 # {n} places
-msg-n_places = { $n } مكانًا
+msg-n_places = { $n ->
+         [one] مكان واحد
+         [two] مكانان
+         [few] { $n } أماكن
+         [many] { $n } مكانًا
+       *[other] { $n } مكان
+    }
 # Going:
 msg-going_2 = الحاضرون:
 # Going
@@ -3870,7 +3992,13 @@ msg-could_not_find_name_e = تعذّر العثور على { $name }: { $e }
 # A subject must be 1 to {MAX_SUBJECT} characters.
 msg-a_subject_must_be_1_to_max_subject_characters = يجب أن يكون الموضوع من 1 إلى { $MAX_SUBJECT } حرفًا.
 # Please wait {n} more seconds.
-msg-please_wait_n_more_seconds = انتظر { $n } ثانية أخرى.
+msg-please_wait_n_more_seconds = انتظر { $n ->
+         [one] ثانية واحدة
+         [two] ثانيتين
+         [few] { $n } ثوانٍ
+         [many] { $n } ثانية
+       *[other] { $n } ثانية
+    } أخرى.
 # {line}:\n\n{link}\n\nChange which emails you get under Account settings.\n\n— {site}\n
 msg-line_link_change_which_emails_you_get_under_account =
     { $line }:
@@ -4045,15 +4173,39 @@ msg-remove_poll = إزالة الاستطلاع
 # A rating poll runs from a number to a larger one, with {n} values at most.
 msg-a_rating_poll_runs_from_a_number_to_a_larger_one_with_n = يمتد استطلاع التقييم من رقم إلى رقم أكبر منه، بما لا يزيد عن { $n } قيمة.
 # A poll needs 2 to {n} options of up to 100 characters, one per line.
-msg-a_poll_needs_2_to_n_options_of_up_to_100_characters_one = يحتاج الاستطلاع من 2 إلى { $n } خيارًا، كل خيار حتى 100 حرف، في سطر منفصل.
+msg-a_poll_needs_2_to_n_options_of_up_to_100_characters_one = يحتاج الاستطلاع من 2 إلى { $n ->
+         [one] خيار واحد
+         [two] خيارين
+         [few] { $n } خيارات
+         [many] { $n } خيارًا
+       *[other] { $n } خيار
+    }، كل خيار حتى 100 حرف، في سطر منفصل.
 # There is no group called {name}.
 msg-there_is_no_group_called_name = لا توجد مجموعة باسم { $name }.
 # A topic can have at most {n} polls.
-msg-a_topic_can_have_at_most_n_polls = يمكن أن يحتوي الموضوع على { $n } استطلاعات على الأكثر.
+msg-a_topic_can_have_at_most_n_polls = يمكن أن يحتوي الموضوع على { $n ->
+         [one] استطلاع واحد
+         [two] استطلاعين
+         [few] { $n } استطلاعات
+         [many] { $n } استطلاعًا
+       *[other] { $n } استطلاع
+    } على الأكثر.
 # Removing those options deletes {n} votes. Tick the box to confirm.
-msg-removing_those_options_deletes_n_votes_tick_the_box_to = إزالة هذه الخيارات تحذف { $n } صوتًا. فعّل الخانة للتأكيد.
+msg-removing_those_options_deletes_n_votes_tick_the_box_to = إزالة هذه الخيارات تحذف { $n ->
+         [one] صوت واحد
+         [two] صوتين
+         [few] { $n } أصوات
+         [many] { $n } صوتًا
+       *[other] { $n } صوت
+    }. فعّل الخانة للتأكيد.
 # Choose at most {n} options.
-msg-choose_at_most_n_options = اختر { $n } خيارات على الأكثر.
+msg-choose_at_most_n_options = اختر { $n ->
+         [one] خيار واحد
+         [two] خيارين
+         [few] { $n } خيارات
+         [many] { $n } خيارًا
+       *[other] { $n } خيار
+    } على الأكثر.
 # A topic with this title already exists.
 msg-a_topic_with_this_title_already_exists = يوجد موضوع بهذا العنوان بالفعل.
 # post #{n}
@@ -4067,7 +4219,13 @@ msg-a_group_rule_needs_a_name_at_least_one_condition_and_a = تحتاج قاعد
 # Referrals
 msg-referrals = الإحالات
 # Bring {n} members who stay and post, and you join {groups}. So far: {qualified} of {n}.
-msg-bring_n_members_who_stay_and_post_and_you_join_groups = أحضر { $n } أعضاء يبقون وينشرون، وستنضم إلى { $groups }. حتى الآن: { $qualified } من { $n }.
+msg-bring_n_members_who_stay_and_post_and_you_join_groups = أحضر { $n ->
+         [one] عضو واحد
+         [two] عضوين
+         [few] { $n } أعضاء
+         [many] { $n } عضوًا
+       *[other] { $n } عضو
+    } يبقون وينشرون، وستنضم إلى { $groups }. حتى الآن: { $qualified } من { $n }.
 # Your link
 msg-your_link = رابطك
 # Share this. Anyone who signs up within 30 days of opening it counts as yours.
@@ -4109,7 +4267,13 @@ msg-likes_given = الإعجابات الممنوحة
 # Days visited
 msg-days_visited = أيام الزيارة
 # Posts in the last {days} days
-msg-posts_in_the_last_days_days = المنشورات في آخر { $days } يومًا
+msg-posts_in_the_last_days_days = المنشورات في آخر { $days ->
+         [one] يوم واحد
+         [two] يومين
+         [few] { $days } أيام
+         [many] { $days } يومًا
+       *[other] { $days } يوم
+    }
 # Your trust level
 msg-your_trust_level = مستوى ثقتك
 # A moderator set your level, so it does not change by itself.
@@ -4125,15 +4289,51 @@ msg-you_meet_every_requirement_your_level_goes_up_at_the = تستوفي كل ا�
 # Given by a moderator
 msg-given_by_a_moderator = يمنحه مشرف
 # Your first {posts} posts can have at most {links} links.
-msg-your_first_posts_posts_can_have_at_most_links_links = يمكن أن تحتوي أول { $posts } منشورات لك على { $links } روابط كحد أقصى.
+msg-your_first_posts_posts_can_have_at_most_links_links = يمكن أن تحتوي أول { $posts ->
+         [one] منشور
+         [two] منشورين
+         [few] { $posts } منشورات
+         [many] { $posts } منشورًا
+       *[other] { $posts } منشور
+    } لك على { $links ->
+         [one] رابط واحد
+         [two] رابطين
+         [few] { $links } روابط
+         [many] { $links } رابطًا
+       *[other] { $links } رابط
+    } كحد أقصى.
 # A moderator checks your first {n} posts before they appear.
-msg-a_moderator_checks_your_first_n_posts_before_they_appear = يراجع مشرف أول { $n } منشورات لك قبل ظهورها.
+msg-a_moderator_checks_your_first_n_posts_before_they_appear = يراجع مشرف أول { $n ->
+         [one] منشور واحد
+         [two] منشورين
+         [few] { $n } منشورات
+         [many] { $n } منشورًا
+       *[other] { $n } منشور
+    } لك قبل الظهور.
 # In your first day you can start {n} topics.
-msg-in_your_first_day_you_can_start_n_topics = في يومك الأول يمكنك بدء { $n } مواضيع.
+msg-in_your_first_day_you_can_start_n_topics = في يومك الأول يمكنك بدء { $n ->
+         [one] موضوع واحد
+         [two] موضوعين
+         [few] { $n } مواضيع
+         [many] { $n } موضوعًا
+       *[other] { $n } موضوع
+    }.
 # In your first day you can post {n} replies.
-msg-in_your_first_day_you_can_post_n_replies = في يومك الأول يمكنك نشر { $n } ردود.
+msg-in_your_first_day_you_can_post_n_replies = في يومك الأول يمكنك نشر { $n ->
+         [one] رد واحد
+         [two] ردين
+         [few] { $n } ردود
+         [many] { $n } ردًا
+       *[other] { $n } رد
+    }.
 # You can post once every {n} seconds.
-msg-you_can_post_once_every_n_seconds = يمكنك النشر مرة كل { $n } ثانية.
+msg-you_can_post_once_every_n_seconds = يمكنك النشر مرة كل { $n ->
+         [one] ثانية واحدة
+         [two] ثانيتين
+         [few] { $n } ثوانٍ
+         [many] { $n } ثانية
+       *[other] { $n } ثانية
+    }.
 # Write in chat channels
 msg-write_in_chat_channels = الكتابة في قنوات الدردشة
 # Start a direct message in chat
@@ -4159,7 +4359,13 @@ msg-only_a_channel_open_to_all_members_can_add_everyone = يمكن للقناة 
 # You cannot message that member.
 msg-you_cannot_message_that_member = لا يمكنك مراسلة هذا العضو.
 # Choose 1 to {max} people.
-msg-choose_1_to_max_people = اختر من 1 إلى { $max } أشخاص.
+msg-choose_1_to_max_people = اختر من 1 إلى { $max ->
+         [one] شخص واحد
+         [two] شخصين
+         [few] { $max } أشخاص
+         [many] { $max } شخصًا
+       *[other] { $max } شخص
+    }.
 # Only invite-only channels have a member list to manage.
 msg-only_invite_only_channels_have_a_member_list_to_manage = لا تملك قائمة أعضاء قابلة للإدارة إلا القنوات المقتصرة على الدعوة.
 # You cannot add that member.
@@ -4176,6 +4382,8 @@ msg-filter_must_be_follow_watch_or_mute = يجب أن يكون المرشح foll
 msg-this_provider_needs_its_address_and_token = يحتاج هذا المزوّد إلى عنوانه ورمزه.
 # This provider needs a channel.
 msg-this_provider_needs_a_channel = يحتاج هذا المزوّد إلى قناة.
+# Chat integration rule {id} ({provider}) failed: {error}
+msg-chat_integration_rule_id_provider_failed_error = فشلت قاعدة تكامل الدردشة { $id } ({ $provider }): { $error }
 # Provider must be one of {n}.
 msg-provider_must_be_one_of_n = يجب أن يكون المزوّد أحد: { $n }.
 # The service refused it: {e}
@@ -4189,17 +4397,35 @@ msg-you_just_sent_that_message = لقد أرسلت هذه الرسالة للت�
 # This looks like spam, so it was not sent.
 msg-this_looks_like_spam_so_it_was_not_sent = يبدو هذا رسالة مزعجة، لذا لم يُرسل.
 # A message is 1 to {max} characters.
-msg-a_message_is_1_to_max_characters = الرسالة من 1 إلى { $max } حرفًا.
+msg-a_message_is_1_to_max_characters = الرسالة من 1 إلى { $max ->
+         [one] حرف واحد
+         [two] حرفين
+         [few] { $max } أحرف
+         [many] { $max } حرفًا
+       *[other] { $max } حرف
+    }.
 # Files in chat can be added from trust level {n}.
 msg-files_in_chat_can_be_added_from_trust_level_n = يمكن إضافة الملفات في الدردشة ابتداءً من مستوى الثقة { $n }.
 # A chat message can carry at most {n} files.
-msg-a_chat_message_can_carry_at_most_n_files = يمكن أن تحمل رسالة الدردشة { $n } ملفات كحد أقصى.
+msg-a_chat_message_can_carry_at_most_n_files = يمكن أن تحمل رسالة الدردشة { $n ->
+         [one] ملف واحد
+         [two] ملفين
+         [few] { $n } ملفات
+         [many] { $n } ملفًا
+       *[other] { $n } ملف
+    } كحد أقصى.
 # Chat accepts only these kinds of file: {types}.
 msg-chat_accepts_only_these_kinds_of_file_types = تقبل الدردشة هذه الأنواع من الملفات فقط: { $types }.
 # Your message contains a blocked word: {word}
 msg-your_message_contains_a_blocked_word_word = تحتوي رسالتك على كلمة محظورة: { $word }
 # New members can put at most {n} links in a message.
-msg-new_members_can_put_at_most_n_links_in_a_message = يمكن للأعضاء الجدد وضع { $n } روابط على الأكثر في الرسالة.
+msg-new_members_can_put_at_most_n_links_in_a_message = يمكن للأعضاء الجدد وضع { $n ->
+         [one] رابط واحد
+         [two] رابطين
+         [few] { $n } روابط
+         [many] { $n } رابطًا
+       *[other] { $n } رابط
+    } على الأكثر في الرسالة.
 # Choose a forum guests can read: what arrives there is public.
 msg-choose_a_forum_guests_can_read_what_arrives_there_is = اختر منتدى يمكن للزوار قراءته: ما يصل إليه يكون علنيًا.
 # That is a person, not a group or community.
@@ -4412,7 +4638,13 @@ msg-send_a_mail_to = أرسل بريدًا إلى
 # , with FORUM as the forum's number in its address. The subject becomes the title. Anyone with this address can post as you, so keep it private. Asking again replaces it.
 msg-with_forum_as_the_forum_s_number_in_its_address_the = ، مع وضع رقم المنتدى مكان FORUM في العنوان. يصبح موضوع الرسالة عنوانًا. يمكن لأي شخص يملك هذا العنوان النشر باسمك، فاحتفظ به سرًا. طلبه مجددًا يستبدله.
 # This topic is in slow mode. Try again in {s} seconds.
-msg-this_topic_is_in_slow_mode_try_again_in_s_seconds = هذا الموضوع في الوضع البطيء. حاول بعد { $s } ثانية.
+msg-this_topic_is_in_slow_mode_try_again_in_s_seconds = هذا الموضوع في الوضع البطيء. حاول بعد { $s ->
+         [one] ثانية واحدة
+         [two] ثانيتين
+         [few] { $s } ثوانٍ
+         [many] { $s } ثانية
+       *[other] { $s } ثانية
+    }.
 # Files can be added from trust level {n}.
 msg-files_can_be_added_from_trust_level_n = يمكن إضافة الملفات ابتداءً من مستوى الثقة { $n }.
 # Files can be at most {max_kb} KB.
@@ -4520,9 +4752,21 @@ msg-someone_edited_this_post_while_you_were_editing_compare = عدّل شخص م
 # Other forums
 msg-other_forums = منتديات أخرى
 # A topic can have at most {n} tags.
-msg-a_topic_can_have_at_most_n_tags = يمكن أن يحتوي الموضوع على { $n } وسوم على الأكثر.
+msg-a_topic_can_have_at_most_n_tags = يمكن أن يحتوي الموضوع على { $n ->
+         [one] وسم واحد
+         [two] وسمين
+         [few] { $n } وسوم
+         [many] { $n } وسمًا
+       *[other] { $n } وسم
+    } على الأكثر.
 # A topic needs at least {n} tags.
-msg-a_topic_needs_at_least_n_tags = يحتاج الموضوع إلى { $n } وسوم على الأقل.
+msg-a_topic_needs_at_least_n_tags = يحتاج الموضوع إلى { $n ->
+         [one] وسم واحد
+         [two] وسمين
+         [few] { $n } وسوم
+         [many] { $n } وسمًا
+       *[other] { $n } وسم
+    } على الأقل.
 # [{site}] {title}
 msg-site_title = [{ $site }] { $title }
 # Re: [{site}] {title}
@@ -4540,47 +4784,149 @@ msg-posting_in_this_forum_needs_trust_level_need_name_you = النشر في هذ
 # A watched word that silences its author was used.
 msg-a_watched_word_that_silences_its_author_was_used = استُخدمت كلمة مراقَبة تؤدي إلى إسكات كاتبها.
 # Posts must be at least {n} characters.
-msg-posts_must_be_at_least_n_characters = يجب ألا تقل المنشورات عن { $n } حرفًا.
+msg-posts_must_be_at_least_n_characters = يجب ألا تقل المنشورات عن { $n ->
+         [one] حرف واحد
+         [two] حرفين
+         [few] { $n } أحرف
+         [many] { $n } حرفًا
+       *[other] { $n } حرف
+    }.
 # Posts can be at most {n} characters.
-msg-posts_can_be_at_most_n_characters = يجب ألا تزيد المنشورات عن { $n } حرفًا.
+msg-posts_can_be_at_most_n_characters = يجب ألا تزيد المنشورات عن { $n ->
+         [one] حرف واحد
+         [two] حرفين
+         [few] { $n } أحرف
+         [many] { $n } حرفًا
+       *[other] { $n } حرف
+    }.
 # Titles cannot contain hidden or direction-changing characters.
 msg-titles_cannot_contain_hidden_or_direction_changing = لا يمكن أن تحتوي العناوين على أحرف مخفية أو أحرف تغيّر اتجاه النص.
 # Titles must be {min}–{max} characters.
 msg-titles_must_be_min_max_characters = يجب أن يكون طول العنوان { $min }–{ $max } حرفًا.
 # Titles can have at most {n} emoji.
-msg-titles_can_have_at_most_n_emoji = يمكن أن يحتوي العنوان على { $n } رموز تعبيرية كحد أقصى.
+msg-titles_can_have_at_most_n_emoji = يمكن أن يحتوي العنوان على { $n ->
+         [one] رمز تعبيري واحد
+         [two] رمزين تعبيريين
+         [few] { $n } رموز تعبيرية
+         [many] { $n } رمزًا تعبيريًا
+       *[other] { $n } رمز تعبيري
+    } كحد أقصى.
 # Words in a title can be at most {n} characters long.
-msg-words_in_a_title_can_be_at_most_n_characters_long = يمكن أن يصل طول الكلمة في العنوان إلى { $n } حرفًا كحد أقصى.
+msg-words_in_a_title_can_be_at_most_n_characters_long = يمكن أن يصل طول الكلمة في العنوان إلى { $n ->
+         [one] حرف واحد
+         [two] حرفين
+         [few] { $n } أحرف
+         [many] { $n } حرفًا
+       *[other] { $n } حرف
+    } كحد أقصى.
 # Titles cannot be written entirely in capital letters.
 msg-titles_cannot_be_written_entirely_in_capital_letters = لا يمكن كتابة العناوين بالكامل بأحرف كبيرة.
 # Your post contains a blocked word: {word}
 msg-your_post_contains_a_blocked_word_word = يحتوي منشورك على كلمة محظورة: { $word }
 # Your first post must be at least {n} characters.
-msg-your_first_post_must_be_at_least_n_characters = يجب ألا يقل أول منشور لك عن { $n } حرفًا.
+msg-your_first_post_must_be_at_least_n_characters = يجب ألا يقل أول منشور لك عن { $n ->
+         [one] حرف واحد
+         [two] حرفين
+         [few] { $n } أحرف
+         [many] { $n } حرفًا
+       *[other] { $n } حرف
+    }.
 # A post can have at most {n} quotes.
-msg-a_post_can_have_at_most_n_quotes = يمكن أن يحتوي المنشور على { $n } اقتباسات كحد أقصى.
+msg-a_post_can_have_at_most_n_quotes = يمكن أن يحتوي المنشور على { $n ->
+         [one] اقتباس واحد
+         [two] اقتباسين
+         [few] { $n } اقتباسات
+         [many] { $n } اقتباسًا
+       *[other] { $n } اقتباس
+    } كحد أقصى.
 # New members can include at most {n} images or embeds in a post.
-msg-new_members_can_include_at_most_n_images_or_embeds_in_a = يمكن للأعضاء الجدد تضمين { $n } صور أو تضمينات كحد أقصى في المنشور.
+msg-new_members_can_include_at_most_n_images_or_embeds_in_a = يمكن للأعضاء الجدد تضمين { $n ->
+         [one] صورة أو تضمين واحد
+         [two] صورتين أو تضمينين
+         [few] { $n } صور أو تضمينات
+         [many] { $n } صورة أو تضمينًا
+       *[other] { $n } صورة أو تضمين
+    } كحد أقصى في المنشور.
 # You can start {n} topics a day. Please come back tomorrow.
-msg-you_can_start_n_topics_a_day_please_come_back_tomorrow = يمكنك بدء { $n } مواضيع يوميًا. يُرجى العودة غدًا.
+msg-you_can_start_n_topics_a_day_please_come_back_tomorrow = يمكنك بدء { $n ->
+         [one] موضوع واحد
+         [two] موضوعين
+         [few] { $n } مواضيع
+         [many] { $n } موضوعًا
+       *[other] { $n } موضوع
+    } يوميًا. يُرجى العودة غدًا.
 # New members can start {n} topics in their first day.
-msg-new_members_can_start_n_topics_in_their_first_day = يمكن للأعضاء الجدد بدء { $n } مواضيع في يومهم الأول.
+msg-new_members_can_start_n_topics_in_their_first_day = يمكن للأعضاء الجدد بدء { $n ->
+         [one] موضوع واحد
+         [two] موضوعين
+         [few] { $n } مواضيع
+         [many] { $n } موضوعًا
+       *[other] { $n } موضوع
+    } في يومهم الأول.
 # New members can post {n} replies in their first day.
-msg-new_members_can_post_n_replies_in_their_first_day = يمكن للأعضاء الجدد نشر { $n } ردود في يومهم الأول.
+msg-new_members_can_post_n_replies_in_their_first_day = يمكن للأعضاء الجدد نشر { $n ->
+         [one] رد واحد
+         [two] ردين
+         [few] { $n } ردود
+         [many] { $n } ردًا
+       *[other] { $n } رد
+    } في يومهم الأول.
 # You have already replied {n} times in a row here. Wait for someone else to answer.
-msg-you_have_already_replied_n_times_in_a_row_here_wait_for = لقد رددت { $n } مرات متتالية هنا. انتظر حتى يرد شخص آخر.
+msg-you_have_already_replied_n_times_in_a_row_here_wait_for = لقد رددت { $n ->
+         [one] مرة واحدة
+         [two] مرتين
+         [few] { $n } مرات
+         [many] { $n } مرة
+       *[other] { $n } مرة
+    } متتالية هنا. انتظر حتى يرد شخص آخر.
 # You can edit posts {n} times a day. Please come back tomorrow.
-msg-you_can_edit_posts_n_times_a_day_please_come_back = يمكنك تعديل المنشورات { $n } مرات يوميًا. يُرجى العودة غدًا.
+msg-you_can_edit_posts_n_times_a_day_please_come_back = يمكنك تعديل المنشورات { $n ->
+         [one] مرة واحدة
+         [two] مرتين
+         [few] { $n } مرات
+         [many] { $n } مرة
+       *[other] { $n } مرة
+    } يوميًا. يُرجى العودة غدًا.
 # A post can have at most {n} links.
-msg-a_post_can_have_at_most_n_links = يمكن أن يحتوي المنشور على { $n } روابط كحد أقصى.
+msg-a_post_can_have_at_most_n_links = يمكن أن يحتوي المنشور على { $n ->
+         [one] رابط واحد
+         [two] رابطين
+         [few] { $n } روابط
+         [many] { $n } رابطًا
+       *[other] { $n } رابط
+    } كحد أقصى.
 # New members can include at most {n} links in a post.
-msg-new_members_can_include_at_most_n_links_in_a_post = يمكن للأعضاء الجدد تضمين { $n } روابط على الأكثر في المشاركة.
+msg-new_members_can_include_at_most_n_links_in_a_post = يمكن للأعضاء الجدد تضمين { $n ->
+         [one] رابط واحد
+         [two] رابطين
+         [few] { $n } روابط
+         [many] { $n } رابطًا
+       *[other] { $n } رابط
+    } على الأكثر في المشاركة.
 # A post can have at most {max} images.
-msg-a_post_can_have_at_most_max_images = يمكن أن تحتوي المشاركة على { $max } صور على الأكثر.
+msg-a_post_can_have_at_most_max_images = يمكن أن تحتوي المشاركة على { $max ->
+         [one] صورة واحدة
+         [two] صورتين
+         [few] { $max } صور
+         [many] { $max } صورة
+       *[other] { $max } صورة
+    } على الأكثر.
 # Please wait {n} more seconds before posting again.
-msg-please_wait_n_more_seconds_before_posting_again = انتظر { $n } ثانية أخرى قبل النشر مجددًا.
+msg-please_wait_n_more_seconds_before_posting_again = انتظر { $n ->
+         [one] ثانية واحدة
+         [two] ثانيتين
+         [few] { $n } ثوانٍ
+         [many] { $n } ثانية
+       *[other] { $n } ثانية
+    } أخرى قبل النشر مجددًا.
 # Your group can post {max} times a day. Please come back tomorrow.
-msg-your_group_can_post_max_times_a_day_please_come_back = يمكن لمجموعتك النشر { $max } مرات يوميًا. عُد غدًا.
+msg-your_group_can_post_max_times_a_day_please_come_back = يمكن لمجموعتك النشر { $max ->
+         [one] مرة واحدة
+         [two] مرتين
+         [few] { $max } مرات
+         [many] { $max } مرة
+       *[other] { $max } مرة
+    } يوميًا. عُد غدًا.
 # bad click
 msg-bad_click = نقرة غير صالحة
 # Idempotency-Key must be 1 to 255 visible ASCII characters.
@@ -5414,6 +5760,8 @@ msg-this_sign_in_option_is_not_working = خيار تسجيل الدخول هذا
 msg-this_sign_in_link_has_expired_please_try_again = انتهت صلاحية رابط تسجيل الدخول هذا. حاول مجددًا.
 # That sign-in did not succeed.
 msg-that_sign_in_did_not_succeed = لم ينجح تسجيل الدخول.
+# Plugin {id} kept failing and was disabled
+msg-plugin_id_kept_failing_and_was_disabled = استمرت الإضافة { $id } في الإخفاق وجرى تعطيلها
 # Log in to your account
 msg-log_in_to_your_account = سجّل الدخول إلى حسابك
 # Confirm the new address
@@ -5484,6 +5832,12 @@ msg-popular_topics = المواضيع الرائجة
 msg-read_more = اقرأ المزيد
 # Advertisement
 msg-advertisement = إعلان
+# Gold
+msg-gold = ذهبي
+# Silver
+msg-silver = فضي
+# Bronze
+msg-bronze = برونزي
 # Under maintenance
 msg-under_maintenance = قيد الصيانة
 # Signed-in members on this page in the last 15 minutes
@@ -5539,7 +5893,13 @@ msg-the_post_is_removed_from_the_topic_moderators_can_still = تُزال الم�
 # Similar in meaning
 msg-similar_in_meaning = مشابه في المعنى
 # {n} more matching posts in this topic
-msg-n_more_matching_posts_in_this_topic = { $n } منشورات مطابقة أخرى في هذا الموضوع
+msg-n_more_matching_posts_in_this_topic = { $n ->
+         [one] منشور مطابق آخر
+         [two] منشوران مطابقان آخران
+         [few] { $n } منشورات مطابقة أخرى
+         [many] { $n } منشورًا مطابقًا آخر
+       *[other] { $n } منشور مطابق آخر
+    } في هذا الموضوع
 # Create account
 msg-create_account = إنشاء الحساب
 # Delete this topic permanently?
@@ -6002,6 +6362,8 @@ js-theme_name = المظهر: { $name }
 js-copy = نسخ
 # Copied
 js-copied = تم النسخ
+# Spoiler
+js-spoiler = محتوى مخفي
 # Back to where you were (#{n})
 js-back_to_where_you_were_n = العودة إلى حيث كنت (#{ $n })
 # Dismiss
@@ -6659,7 +7021,13 @@ admin-nothing_matches_q = لا شيء يطابق «{ $q }».
 # {title}: {total}, at most {max} in a column
 admin-title_total_at_most_max_in_a_column = { $title }: { $total }، بحد أقصى { $max } في العمود
 # {title}: {total} in the last {length} days, at most {max} in a day
-admin-title_total_in_the_last_length_days_at_most_max_in_a_day = { $title }: { $total } في آخر { $length } يومًا، وبحد أقصى { $max } في اليوم
+admin-title_total_in_the_last_length_days_at_most_max_in_a_day = { $title }: { $total } في آخر { $length ->
+         [one] يوم واحد
+         [two] يومين
+         [few] { $length } أيام
+         [many] { $length } يومًا
+       *[other] { $length } يوم
+    }، وبحد أقصى { $max } في اليوم
 # View as table
 admin-view_as_table = عرض كجدول
 # Slot
@@ -6933,7 +7301,13 @@ admin-m_min_s_s = { $m } د { $s } ث
 # Site traffic
 admin-site_traffic = حركة الموقع
 # {views} pageviews in the last {days} days
-admin-views_pageviews_in_the_last_days_days = { $views } مشاهدة للصفحات خلال آخر { $days } يومًا
+admin-views_pageviews_in_the_last_days_days = { $views } مشاهدة للصفحات خلال آخر { $days ->
+         [one] يوم واحد
+         [two] يومين
+         [few] { $days } أيام
+         [many] { $days } يومًا
+       *[other] { $days } يوم
+    }
 # up {pct}%
 admin-up_pct = ارتفاع { $pct }%
 # down {pct}%
@@ -6947,7 +7321,13 @@ admin-bounce_rate = معدل الارتداد
 # Avg. visit length
 admin-avg_visit_length = متوسط مدة الزيارة
 # {title}: {total} in the last {length} days
-admin-title_total_in_the_last_length_days = { $title }: { $total } خلال آخر { $length } يومًا
+admin-title_total_in_the_last_length_days = { $title }: { $total } خلال آخر { $length ->
+         [one] يوم واحد
+         [two] يومين
+         [few] { $length } أيام
+         [many] { $length } يومًا
+       *[other] { $length } يوم
+    }
 # Page views
 admin-page_views = مشاهدات الصفحات
 # No page views recorded yet: they are counted as people browse the site.
@@ -7821,7 +8201,13 @@ admin-uploads = الملفات المرفوعة
 # Busiest forums
 admin-busiest_forums = أنشط المنتديات
 # Posts, {days} days
-admin-posts_days_days = المشاركات، { $days } يومًا
+admin-posts_days_days = المشاركات، { $days ->
+         [one] يوم واحد
+         [two] يومين
+         [few] { $days } أيام
+         [many] { $days } يومًا
+       *[other] { $days } يوم
+    }
 # No posts in this period.
 admin-no_posts_in_this_period = لا مشاركات في هذه الفترة.
 # Most active members
@@ -9395,7 +9781,13 @@ admin-settings_json = الإعدادات (JSON)
 # Save settings
 admin-save_settings = حفظ الإعدادات
 # Log ({count} lines)
-admin-log_count_lines = السجل ({ $count } سطراً)
+admin-log_count_lines = السجل ({ $count ->
+         [one] سطر واحد
+         [two] سطران
+         [few] { $count } أسطر
+         [many] { $count } سطرًا
+       *[other] { $count } سطر
+    })
 # None installed.
 admin-none_installed = لا شيء مثبّت.
 # Limits and signing
@@ -9623,7 +10015,13 @@ admin-new_level = مستوى جديد
 # What would change
 admin-what_would_change = ما الذي سيتغير
 # {n} members checked.
-admin-n_members_checked = تم فحص { $n } عضوًا.
+admin-n_members_checked = تم فحص { $n ->
+         [one] عضو واحد
+         [two] عضوين
+         [few] { $n } أعضاء
+         [many] { $n } عضوًا
+       *[other] { $n } عضو
+    }.
 # {n} would move up to level {level}.
 admin-n_would_move_up_to_level_level = سيرتقي { $n } إلى المستوى { $level }.
 # {n} would drop a level for lack of recent activity.

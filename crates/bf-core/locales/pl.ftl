@@ -373,7 +373,11 @@ forum-moved = Przeniesiono:
 forum-show = Pokaż
 forum-prefix = Prefiks
 forum-sort = Sortuj:
-forum-votes_left = Zostało { $left } z { $limit } głosów. Zamknięte pomysły oddają swoje głosy.
+forum-votes_left = Zostało { $left } z { $limit ->
+         [one] { $limit } głosu
+       *[few] { $limit } głosów
+         [many] { $limit } głosów
+    }. Zamknięte pomysły oddają swoje głosy.
 forum-selected = Zaznaczone tematy:
 forum-bulk_lock = Zamknij
 forum-bulk_unlock = Otwórz
@@ -412,7 +416,11 @@ forum-show_mine = Moje tematy
 topic-archived = Zarchiwizowany
 topic-featured = Wyróżniony
 topic-voted = Zagłosowano
-topic-votes_left = Zostało { $left } z { $limit } głosów
+topic-votes_left = Zostało { $left } z { $limit ->
+         [one] { $limit } głosu
+       *[few] { $limit } głosów
+         [many] { $limit } głosów
+    }
 count-votes = { $n ->
     [one] { $n } głos
     [few] { $n } głosy
@@ -1354,7 +1362,11 @@ msg-unknown_browser = Nieznana przeglądarka
 # unknown system
 msg-unknown_system = nieznany system
 # At most {max} images.
-msg-at_most_max_images = Najwyżej { $max } obrazów.
+msg-at_most_max_images = Najwyżej { $max ->
+         [one] { $max } obraz
+       *[few] { $max } obrazy
+         [many] { $max } obrazów
+    }.
 # Not found
 msg-not_found = Nie znaleziono
 # Bad request
@@ -1955,12 +1967,20 @@ msg-members = Użytkownicy
 msg-moderators = Moderatorzy
 # Administrators
 msg-administrators = Administratorzy
+# Rookie
+msg-rookie = Nowicjusz
+# Contributor
+msg-contributor = Współtwórca
+# Legend
+msg-legend = Legenda
 # Off topic
 msg-off_topic = Nie na temat
 # Inappropriate
 msg-inappropriate = Niestosowne
 # Illegal
 msg-illegal = Nielegalne
+# The text is empty.
+msg-the_text_is_empty = Tekst jest pusty.
 # AI: turn on the features below (needs a provider)
 msg-ai_turn_on_the_features_below_needs_a_provider = AI: włącz poniższe funkcje (wymaga dostawcy)
 # AI provider: openai (OpenAI, Ollama, vLLM, OpenRouter, Gemini and others that speak its API), anthropic or mock (canned answers, no network; for development and tests)
@@ -2109,8 +2129,8 @@ msg-refuse_addresses_from_known_temporary_email_services = Odrzucaj adresy ze zn
 msg-comma_separated_email_domains_refused_at_sign_up_and_on = Domeny e-mail oddzielone przecinkami, odrzucane przy rejestracji i zmianie adresu e-mail
 # Sign members out after this long without activity; 0 is off
 msg-sign_members_out_after_this_long_without_activity_0_is = Wyloguj użytkowników po tak długim braku aktywności; 0 wyłącza
-# Language for visitors who have not picked one: browser (from their browser, English if we have none of theirs) or one language for all (en, pl, ar)
-msg-language_for_visitors_who_have_not_picked_one_browser = Język dla odwiedzających, którzy żadnego nie wybrali: browser (z ich przeglądarki, angielski, jeśli nie mamy żadnego z ich języków) lub jeden język dla wszystkich (en, pl, ar)
+# Language for visitors who have not picked one: browser (from their browser, English if we have none of theirs) or one language for all (en, pl, ar, de, es, fr, uk, ru)
+msg-language_for_visitors_who_have_not_picked_one_browser = Język dla odwiedzających, którzy żadnego nie wybrali: browser (z ich przeglądarki, angielski, jeśli nie mamy żadnego z ich języków) lub jeden język dla wszystkich (en, pl, ar, de, es, fr, uk, ru)
 # How posts look: classic (author column) or discourse (avatar beside the text)
 msg-how_posts_look_classic_author_column_or_discourse = Wygląd postów: klasyczny (kolumna autora) lub discourse (awatar obok tekstu)
 # How the forum index lists forums: list (rows with the latest post), boxes (cards), compact (one line each) or latest (forums beside the latest topics)
@@ -2677,7 +2697,11 @@ msg-these_uploads_are_not_in_this_archive_size_limit_or_the = Tych plików nie m
 msg-hi_name_your_account_on_site_will_be_deleted_in_days =
     Cześć { $name },
 
-    Twoje konto w { $site } zostanie usunięte za { $days } dni.
+    Twoje konto w { $site } zostanie usunięte za { $days ->
+         [one] { $days } dzień
+       *[few] { $days } dni
+         [many] { $days } dni
+    }.
 
     Jeśli to nie Ty o to prosiłeś(-aś), zaloguj się i anuluj usunięcie w ustawieniach konta: { $link }
 
@@ -2748,7 +2772,11 @@ msg-usernames_cannot_be_changed_on_this_site = W tej witrynie nie można zmienia
 # Changing your username needs trust level {need}. You are at level {have}. Follow your progress at /trust.
 msg-changing_your_username_needs_trust_level_need_you_are = Zmiana nazwy użytkownika wymaga poziomu zaufania { $need }. Masz poziom { $have }. Postępy sprawdzisz na /trust.
 # You can change your username once every {days} days.
-msg-you_can_change_your_username_once_every_days_days = Nazwę możesz zmieniać raz na { $days } dni.
+msg-you_can_change_your_username_once_every_days_days = Nazwę możesz zmieniać raz na { $days ->
+         [one] { $days } dzień
+       *[few] { $days } dni
+         [many] { $days } dni
+    }.
 # That username looks too much like another member's.
 msg-that_username_looks_too_much_like_another_member_s = Ta nazwa jest zbyt podobna do nazwy innego użytkownika.
 # That is already your username.
@@ -3243,11 +3271,23 @@ msg-remember_this_device_for_30_days = Zapamiętaj to urządzenie na 30 dni
 # Start over
 msg-start_over = Zacznij od nowa
 # Password must be at least {n} characters
-msg-password_must_be_at_least_n_characters = Hasło musi mieć co najmniej { $n } znaków
+msg-password_must_be_at_least_n_characters = Hasło musi mieć co najmniej { $n ->
+         [one] { $n } znak
+       *[few] { $n } znaki
+         [many] { $n } znaków
+    }
 # Password must contain at least {n} different characters
-msg-password_must_contain_at_least_n_different_characters = Hasło musi zawierać co najmniej { $n } różnych znaków
+msg-password_must_contain_at_least_n_different_characters = Hasło musi zawierać co najmniej { $n ->
+         [one] { $n } różny znak
+       *[few] { $n } różne znaki
+         [many] { $n } różnych znaków
+    }
 # Username must be {min}–{max} characters
-msg-username_must_be_min_max_characters = Nazwa użytkownika musi mieć { $min }–{ $max } znaków
+msg-username_must_be_min_max_characters = Nazwa użytkownika musi mieć { $min }–{ $max ->
+         [one] { $max } znaku
+       *[few] { $max } znaki
+         [many] { $max } znaków
+    }
 # That username is reserved
 msg-that_username_is_reserved = Ta nazwa użytkownika jest zarezerwowana
 # No id_token from Apple
@@ -3335,7 +3375,11 @@ msg-that_username_looks_too_much_like_an_existing_member_s = Ta nazwa jest zbyt 
 # That invite code is no longer valid.
 msg-that_invite_code_is_no_longer_valid = Ten kod zaproszenia jest już nieważny.
 # New members can include at most {n} links here.
-msg-new_members_can_include_at_most_n_links_here = Nowi użytkownicy mogą tu umieścić najwyżej { $n } linków.
+msg-new_members_can_include_at_most_n_links_here = Nowi użytkownicy mogą tu umieścić najwyżej { $n ->
+         [one] { $n } link
+       *[few] { $n } linki
+         [many] { $n } linków
+    }.
 # Hi {name},\n\nSomeone just tried to register on {site} with this email address, but it already belongs to your account.\n\nIf it was you, log in, or reset your password if you have forgotten it: {link}\n\nIf not, you can ignore this email.\n\n— {site}\n
 msg-hi_name_someone_just_tried_to_register_on_site_with =
     Cześć { $name },
@@ -3364,7 +3408,11 @@ msg-sign_ups_are_not_available_right_now_please_try_again = Rejestracja jest ter
 # That was quick! Please wait a moment and submit again.
 msg-that_was_quick_please_wait_a_moment_and_submit_again = Szybko! Poczekaj chwilę i wyślij ponownie.
 # You must be at least {min_age} years old to register.
-msg-you_must_be_at_least_min_age_years_old_to_register = Aby się zarejestrować, musisz mieć co najmniej { $min_age } lat.
+msg-you_must_be_at_least_min_age_years_old_to_register = Aby się zarejestrować, musisz mieć co najmniej { $min_age ->
+         [one] { $min_age } rok
+       *[few] { $min_age } lata
+         [many] { $min_age } lat
+    }.
 # Please accept the terms and privacy policy.
 msg-please_accept_the_terms_and_privacy_policy = Zaakceptuj regulamin i politykę prywatności.
 # Password
@@ -3604,9 +3652,17 @@ msg-event = Wydarzenie
 # {going} going · {maybe} maybe
 msg-going_going_maybe_maybe = Idzie: { $going } · może: { $maybe }
 # {n} places, full
-msg-n_places_full = { $n } miejsc, brak wolnych
+msg-n_places_full = { $n ->
+         [one] { $n } miejsce
+       *[few] { $n } miejsca
+         [many] { $n } miejsc
+    }, brak wolnych
 # {n} places
-msg-n_places = { $n } miejsc
+msg-n_places = { $n ->
+         [one] { $n } miejsce
+       *[few] { $n } miejsca
+         [many] { $n } miejsc
+    }
 # Going:
 msg-going_2 = Idą:
 # Going
@@ -3877,17 +3933,29 @@ msg-close_poll = Zamknij ankietę
 # Remove poll
 msg-remove_poll = Usuń ankietę
 # A rating poll runs from a number to a larger one, with {n} values at most.
-msg-a_rating_poll_runs_from_a_number_to_a_larger_one_with_n = Ankieta z oceną biegnie od liczby do większej, z najwyżej { $n } wartościami.
+msg-a_rating_poll_runs_from_a_number_to_a_larger_one_with_n = Ankieta z oceną biegnie od liczby do większej, z najwyżej { $n ->
+         [one] { $n } wartością
+       *[few] { $n } wartościami
+         [many] { $n } wartościami
+    }.
 # A poll needs 2 to {n} options of up to 100 characters, one per line.
 msg-a_poll_needs_2_to_n_options_of_up_to_100_characters_one = Ankieta potrzebuje od 2 do { $n } opcji po najwyżej 100 znaków, po jednej w wierszu.
 # There is no group called {name}.
 msg-there_is_no_group_called_name = Nie ma grupy o nazwie { $name }.
 # A topic can have at most {n} polls.
-msg-a_topic_can_have_at_most_n_polls = Temat może mieć najwyżej { $n } ankiet.
+msg-a_topic_can_have_at_most_n_polls = Temat może mieć najwyżej { $n ->
+         [one] { $n } ankietę
+       *[few] { $n } ankiety
+         [many] { $n } ankiet
+    }.
 # Removing those options deletes {n} votes. Tick the box to confirm.
 msg-removing_those_options_deletes_n_votes_tick_the_box_to = Usunięcie tych opcji skasuje głosy: { $n }. Zaznacz pole, aby potwierdzić.
 # Choose at most {n} options.
-msg-choose_at_most_n_options = Wybierz co najwyżej { $n } opcji.
+msg-choose_at_most_n_options = Wybierz co najwyżej { $n ->
+         [one] { $n } opcję
+       *[few] { $n } opcje
+         [many] { $n } opcji
+    }.
 # A topic with this title already exists.
 msg-a_topic_with_this_title_already_exists = Temat o takim tytule już istnieje.
 # post #{n}
@@ -3901,7 +3969,11 @@ msg-a_group_rule_needs_a_name_at_least_one_condition_and_a = Reguła grupy wymag
 # Referrals
 msg-referrals = Polecenia
 # Bring {n} members who stay and post, and you join {groups}. So far: {qualified} of {n}.
-msg-bring_n_members_who_stay_and_post_and_you_join_groups = Przyprowadź { $n } osób, które zostaną i będą pisać, a dołączysz do { $groups }. Na razie: { $qualified } z { $n }.
+msg-bring_n_members_who_stay_and_post_and_you_join_groups = Przyprowadź { $n ->
+         [one] { $n } osobę, która zostanie i będzie pisać
+       *[few] { $n } osoby, które zostaną i będą pisać
+         [many] { $n } osób, które zostaną i będą pisać
+    }, a dołączysz do { $groups }. Na razie: { $qualified } z { $n }.
 # Your link
 msg-your_link = Twój link
 # Share this. Anyone who signs up within 30 days of opening it counts as yours.
@@ -3943,7 +4015,11 @@ msg-likes_given = Dane polubienia
 # Days visited
 msg-days_visited = Dni odwiedzin
 # Posts in the last {days} days
-msg-posts_in_the_last_days_days = Posty w ostatnich { $days } dniach
+msg-posts_in_the_last_days_days = Posty { $days ->
+         [one] w ostatnim dniu
+       *[few] w ostatnich { $days } dniach
+         [many] w ostatnich { $days } dniach
+    }
 # Your trust level
 msg-your_trust_level = Twój poziom zaufania
 # A moderator set your level, so it does not change by itself.
@@ -3959,15 +4035,39 @@ msg-you_meet_every_requirement_your_level_goes_up_at_the = Spełniasz wszystkie 
 # Given by a moderator
 msg-given_by_a_moderator = Nadawany przez moderatora
 # Your first {posts} posts can have at most {links} links.
-msg-your_first_posts_posts_can_have_at_most_links_links = Twoje pierwsze { $posts } posty mogą zawierać najwyżej { $links } linków.
+msg-your_first_posts_posts_can_have_at_most_links_links = { $posts ->
+         [one] Twój pierwszy post może
+       *[few] Twoje pierwsze { $posts } posty mogą
+         [many] Twoje pierwsze { $posts } postów może
+    } zawierać najwyżej { $links ->
+         [one] { $links } link
+       *[few] { $links } linki
+         [many] { $links } linków
+    }.
 # A moderator checks your first {n} posts before they appear.
-msg-a_moderator_checks_your_first_n_posts_before_they_appear = Moderator sprawdza Twoje pierwsze { $n } posty, zanim się pojawią.
+msg-a_moderator_checks_your_first_n_posts_before_they_appear = Moderator sprawdza { $n ->
+         [one] Twój pierwszy post, zanim się pojawi
+       *[few] Twoje pierwsze { $n } posty, zanim się pojawią
+         [many] Twoich pierwszych { $n } postów, zanim się pojawią
+    }.
 # In your first day you can start {n} topics.
-msg-in_your_first_day_you_can_start_n_topics = W pierwszym dniu możesz założyć { $n } tematów.
+msg-in_your_first_day_you_can_start_n_topics = W pierwszym dniu możesz założyć { $n ->
+         [one] { $n } temat
+       *[few] { $n } tematy
+         [many] { $n } tematów
+    }.
 # In your first day you can post {n} replies.
-msg-in_your_first_day_you_can_post_n_replies = W pierwszym dniu możesz napisać { $n } odpowiedzi.
+msg-in_your_first_day_you_can_post_n_replies = W pierwszym dniu możesz napisać { $n ->
+         [one] { $n } odpowiedź
+       *[few] { $n } odpowiedzi
+         [many] { $n } odpowiedzi
+    }.
 # You can post once every {n} seconds.
-msg-you_can_post_once_every_n_seconds = Możesz pisać raz na { $n } sekund.
+msg-you_can_post_once_every_n_seconds = Możesz pisać raz na { $n ->
+         [one] { $n } sekundę
+       *[few] { $n } sekundy
+         [many] { $n } sekund
+    }.
 # Write in chat channels
 msg-write_in_chat_channels = Pisanie na kanałach czatu
 # Start a direct message in chat
@@ -3993,7 +4093,11 @@ msg-only_a_channel_open_to_all_members_can_add_everyone = Tylko kanał otwarty d
 # You cannot message that member.
 msg-you_cannot_message_that_member = Nie możesz napisać do tego użytkownika.
 # Choose 1 to {max} people.
-msg-choose_1_to_max_people = Wybierz od 1 do { $max } osób.
+msg-choose_1_to_max_people = Wybierz od 1 do { $max ->
+         [one] { $max } osoby
+       *[few] { $max } osób
+         [many] { $max } osób
+    }.
 # Only invite-only channels have a member list to manage.
 msg-only_invite_only_channels_have_a_member_list_to_manage = Tylko kanały na zaproszenie mają listę członków do zarządzania.
 # You cannot add that member.
@@ -4010,6 +4114,8 @@ msg-filter_must_be_follow_watch_or_mute = Filtr to follow, watch lub mute.
 msg-this_provider_needs_its_address_and_token = Ten dostawca potrzebuje adresu i tokenu.
 # This provider needs a channel.
 msg-this_provider_needs_a_channel = Ten dostawca potrzebuje kanału.
+# Chat integration rule {id} ({provider}) failed: {error}
+msg-chat_integration_rule_id_provider_failed_error = Reguła integracji czatu { $id } ({ $provider }) nie powiodła się: { $error }
 # Provider must be one of {n}.
 msg-provider_must_be_one_of_n = Dostawca musi być jednym z: { $n }.
 # The service refused it: {e}
@@ -4027,13 +4133,21 @@ msg-a_message_is_1_to_max_characters = Wiadomość ma od 1 do { $max } znaków.
 # Files in chat can be added from trust level {n}.
 msg-files_in_chat_can_be_added_from_trust_level_n = Pliki na czacie można dodawać od poziomu zaufania { $n }.
 # A chat message can carry at most {n} files.
-msg-a_chat_message_can_carry_at_most_n_files = Wiadomość czatu może zawierać najwyżej { $n } plików.
+msg-a_chat_message_can_carry_at_most_n_files = Wiadomość czatu może zawierać najwyżej { $n ->
+         [one] { $n } plik
+       *[few] { $n } pliki
+         [many] { $n } plików
+    }.
 # Chat accepts only these kinds of file: {types}.
 msg-chat_accepts_only_these_kinds_of_file_types = Czat przyjmuje tylko te rodzaje plików: { $types }.
 # Your message contains a blocked word: {word}
 msg-your_message_contains_a_blocked_word_word = Twoja wiadomość zawiera zablokowane słowo: { $word }
 # New members can put at most {n} links in a message.
-msg-new_members_can_put_at_most_n_links_in_a_message = Nowi użytkownicy mogą umieścić w wiadomości najwyżej { $n } linków.
+msg-new_members_can_put_at_most_n_links_in_a_message = Nowi użytkownicy mogą umieścić w wiadomości najwyżej { $n ->
+         [one] { $n } link
+       *[few] { $n } linki
+         [many] { $n } linków
+    }.
 # Choose a forum guests can read: what arrives there is public.
 msg-choose_a_forum_guests_can_read_what_arrives_there_is = Wybierz forum, które mogą czytać goście: to, co tam trafi, jest publiczne.
 # That is a person, not a group or community.
@@ -4330,7 +4444,11 @@ msg-this_question_is_closed = To pytanie jest zamknięte.
 # This topic is closed, so it takes no more votes.
 msg-this_topic_is_closed_so_it_takes_no_more_votes = Ten temat jest zamknięty, więc nie przyjmuje już głosów.
 # You have used all {limit} of your votes. Take one back from another idea, or wait until one closes.
-msg-you_have_used_all_limit_of_your_votes_take_one_back = Wykorzystałeś(-aś) wszystkie { $limit } głosów. Cofnij głos z innego pomysłu albo poczekaj, aż któryś zostanie zamknięty.
+msg-you_have_used_all_limit_of_your_votes_take_one_back = Wykorzystałeś(-aś) { $limit ->
+         [one] swój jedyny głos
+       *[few] wszystkie { $limit } głosy
+         [many] wszystkie { $limit } głosów
+    }. Cofnij głos z innego pomysłu albo poczekaj, aż któryś zostanie zamknięty.
 # Post is too long
 msg-post_is_too_long = Post jest za długi
 # No member by that name can read this topic.
@@ -4354,9 +4472,17 @@ msg-someone_edited_this_post_while_you_were_editing_compare = Ktoś zmienił ten
 # Other forums
 msg-other_forums = Inne fora
 # A topic can have at most {n} tags.
-msg-a_topic_can_have_at_most_n_tags = Temat może mieć najwyżej { $n } tagów.
+msg-a_topic_can_have_at_most_n_tags = Temat może mieć najwyżej { $n ->
+         [one] { $n } tag
+       *[few] { $n } tagi
+         [many] { $n } tagów
+    }.
 # A topic needs at least {n} tags.
-msg-a_topic_needs_at_least_n_tags = Temat musi mieć co najmniej { $n } tagów.
+msg-a_topic_needs_at_least_n_tags = Temat musi mieć co najmniej { $n ->
+         [one] { $n } tag
+       *[few] { $n } tagi
+         [many] { $n } tagów
+    }.
 # [{site}] {title}
 msg-site_title = [{ $site }] { $title }
 # Re: [{site}] {title}
@@ -4374,47 +4500,111 @@ msg-posting_in_this_forum_needs_trust_level_need_name_you = Pisanie na tym forum
 # A watched word that silences its author was used.
 msg-a_watched_word_that_silences_its_author_was_used = Użyto obserwowanego słowa, które wycisza autora.
 # Posts must be at least {n} characters.
-msg-posts_must_be_at_least_n_characters = Posty muszą mieć co najmniej { $n } znaków.
+msg-posts_must_be_at_least_n_characters = Posty muszą mieć co najmniej { $n ->
+         [one] { $n } znak
+       *[few] { $n } znaki
+         [many] { $n } znaków
+    }.
 # Posts can be at most {n} characters.
-msg-posts_can_be_at_most_n_characters = Posty mogą mieć najwyżej { $n } znaków.
+msg-posts_can_be_at_most_n_characters = Posty mogą mieć najwyżej { $n ->
+         [one] { $n } znak
+       *[few] { $n } znaki
+         [many] { $n } znaków
+    }.
 # Titles cannot contain hidden or direction-changing characters.
 msg-titles_cannot_contain_hidden_or_direction_changing = Tytuły nie mogą zawierać ukrytych znaków ani znaków zmieniających kierunek tekstu.
 # Titles must be {min}–{max} characters.
-msg-titles_must_be_min_max_characters = Tytuły muszą mieć { $min }–{ $max } znaków.
+msg-titles_must_be_min_max_characters = Tytuły muszą mieć { $min }–{ $max ->
+         [one] { $max } znaku
+       *[few] { $max } znaki
+         [many] { $max } znaków
+    }.
 # Titles can have at most {n} emoji.
 msg-titles_can_have_at_most_n_emoji = Tytuł może zawierać najwyżej { $n } emoji.
 # Words in a title can be at most {n} characters long.
-msg-words_in_a_title_can_be_at_most_n_characters_long = Słowa w tytule mogą mieć najwyżej { $n } znaków.
+msg-words_in_a_title_can_be_at_most_n_characters_long = Słowa w tytule mogą mieć najwyżej { $n ->
+         [one] { $n } znak
+       *[few] { $n } znaki
+         [many] { $n } znaków
+    }.
 # Titles cannot be written entirely in capital letters.
 msg-titles_cannot_be_written_entirely_in_capital_letters = Tytuły nie mogą być pisane samymi wielkimi literami.
 # Your post contains a blocked word: {word}
 msg-your_post_contains_a_blocked_word_word = Twój post zawiera zablokowane słowo: { $word }
 # Your first post must be at least {n} characters.
-msg-your_first_post_must_be_at_least_n_characters = Twój pierwszy post musi mieć co najmniej { $n } znaków.
+msg-your_first_post_must_be_at_least_n_characters = Twój pierwszy post musi mieć co najmniej { $n ->
+         [one] { $n } znak
+       *[few] { $n } znaki
+         [many] { $n } znaków
+    }.
 # A post can have at most {n} quotes.
-msg-a_post_can_have_at_most_n_quotes = Post może zawierać najwyżej { $n } cytatów.
+msg-a_post_can_have_at_most_n_quotes = Post może zawierać najwyżej { $n ->
+         [one] { $n } cytat
+       *[few] { $n } cytaty
+         [many] { $n } cytatów
+    }.
 # New members can include at most {n} images or embeds in a post.
-msg-new_members_can_include_at_most_n_images_or_embeds_in_a = Nowi członkowie mogą umieścić w poście najwyżej { $n } obrazów lub osadzeń.
+msg-new_members_can_include_at_most_n_images_or_embeds_in_a = Nowi członkowie mogą umieścić w poście najwyżej { $n ->
+         [one] { $n } obraz lub osadzenie
+       *[few] { $n } obrazy lub osadzenia
+         [many] { $n } obrazów lub osadzeń
+    }.
 # You can start {n} topics a day. Please come back tomorrow.
-msg-you_can_start_n_topics_a_day_please_come_back_tomorrow = Możesz zakładać { $n } tematów dziennie. Wróć jutro.
+msg-you_can_start_n_topics_a_day_please_come_back_tomorrow = Możesz zakładać { $n ->
+         [one] { $n } temat
+       *[few] { $n } tematy
+         [many] { $n } tematów
+    } dziennie. Wróć jutro.
 # New members can start {n} topics in their first day.
-msg-new_members_can_start_n_topics_in_their_first_day = Nowi członkowie mogą założyć { $n } tematów w pierwszym dniu.
+msg-new_members_can_start_n_topics_in_their_first_day = Nowi członkowie mogą założyć { $n ->
+         [one] { $n } temat
+       *[few] { $n } tematy
+         [many] { $n } tematów
+    } w pierwszym dniu.
 # New members can post {n} replies in their first day.
-msg-new_members_can_post_n_replies_in_their_first_day = Nowi członkowie mogą napisać { $n } odpowiedzi w pierwszym dniu.
+msg-new_members_can_post_n_replies_in_their_first_day = Nowi członkowie mogą napisać { $n ->
+         [one] { $n } odpowiedź
+       *[few] { $n } odpowiedzi
+         [many] { $n } odpowiedzi
+    } w pierwszym dniu.
 # You have already replied {n} times in a row here. Wait for someone else to answer.
-msg-you_have_already_replied_n_times_in_a_row_here_wait_for = Odpowiedziano już { $n } razy z rzędu w tym temacie. Poczekaj, aż ktoś inny odpowie.
+msg-you_have_already_replied_n_times_in_a_row_here_wait_for = Odpowiedziano już { $n ->
+         [one] { $n } raz
+       *[few] { $n } razy
+         [many] { $n } razy
+    } z rzędu w tym temacie. Poczekaj, aż ktoś inny odpowie.
 # You can edit posts {n} times a day. Please come back tomorrow.
-msg-you_can_edit_posts_n_times_a_day_please_come_back = Możesz edytować posty { $n } razy dziennie. Wróć jutro.
+msg-you_can_edit_posts_n_times_a_day_please_come_back = Możesz edytować posty { $n ->
+         [one] { $n } raz
+       *[few] { $n } razy
+         [many] { $n } razy
+    } dziennie. Wróć jutro.
 # A post can have at most {n} links.
-msg-a_post_can_have_at_most_n_links = Post może zawierać najwyżej { $n } linków.
+msg-a_post_can_have_at_most_n_links = Post może zawierać najwyżej { $n ->
+         [one] { $n } link
+       *[few] { $n } linki
+         [many] { $n } linków
+    }.
 # New members can include at most {n} links in a post.
-msg-new_members_can_include_at_most_n_links_in_a_post = Nowi użytkownicy mogą umieścić w poście najwyżej { $n } linków.
+msg-new_members_can_include_at_most_n_links_in_a_post = Nowi użytkownicy mogą umieścić w poście najwyżej { $n ->
+         [one] { $n } link
+       *[few] { $n } linki
+         [many] { $n } linków
+    }.
 # A post can have at most {max} images.
-msg-a_post_can_have_at_most_max_images = Post może mieć najwyżej { $max } obrazów.
+msg-a_post_can_have_at_most_max_images = Post może mieć najwyżej { $max ->
+         [one] { $max } obraz
+       *[few] { $max } obrazy
+         [many] { $max } obrazów
+    }.
 # Please wait {n} more seconds before posting again.
 msg-please_wait_n_more_seconds_before_posting_again = Poczekaj jeszcze { $n } s, zanim znów napiszesz.
 # Your group can post {max} times a day. Please come back tomorrow.
-msg-your_group_can_post_max_times_a_day_please_come_back = Twoja grupa może pisać { $max } razy dziennie. Wróć jutro.
+msg-your_group_can_post_max_times_a_day_please_come_back = Twoja grupa może pisać { $max ->
+         [one] { $max } raz
+       *[few] { $max } razy
+         [many] { $max } razy
+    } dziennie. Wróć jutro.
 # bad click
 msg-bad_click = nieprawidłowe kliknięcie
 # Idempotency-Key must be 1 to 255 visible ASCII characters.
@@ -5248,6 +5438,8 @@ msg-this_sign_in_option_is_not_working = Ta metoda logowania nie działa.
 msg-this_sign_in_link_has_expired_please_try_again = Ten link do logowania wygasł. Spróbuj ponownie.
 # That sign-in did not succeed.
 msg-that_sign_in_did_not_succeed = Logowanie się nie powiodło.
+# Plugin {id} kept failing and was disabled
+msg-plugin_id_kept_failing_and_was_disabled = Wtyczka { $id } wciąż zgłaszała błędy i została wyłączona
 # Log in to your account
 msg-log_in_to_your_account = Zaloguj się na konto
 # Confirm the new address
@@ -5318,6 +5510,12 @@ msg-popular_topics = Popularne tematy
 msg-read_more = Czytaj dalej
 # Advertisement
 msg-advertisement = Reklama
+# Gold
+msg-gold = Złoto
+# Silver
+msg-silver = Srebro
+# Bronze
+msg-bronze = Brąz
 # Under maintenance
 msg-under_maintenance = Przerwa techniczna
 # Signed-in members on this page in the last 15 minutes
@@ -5373,7 +5571,11 @@ msg-the_post_is_removed_from_the_topic_moderators_can_still = Post zostanie usun
 # Similar in meaning
 msg-similar_in_meaning = Podobne znaczeniowo
 # {n} more matching posts in this topic
-msg-n_more_matching_posts_in_this_topic = Jeszcze { $n } pasujących postów w tym temacie
+msg-n_more_matching_posts_in_this_topic = Jeszcze { $n ->
+         [one] { $n } pasujący post
+       *[few] { $n } pasujące posty
+         [many] { $n } pasujących postów
+    } w tym temacie
 # Create account
 msg-create_account = Utwórz konto
 # Delete this topic permanently?
@@ -5836,6 +6038,8 @@ js-theme_name = Motyw: { $name }
 js-copy = Kopiuj
 # Copied
 js-copied = Skopiowano
+# Spoiler
+js-spoiler = Spoiler
 # Back to where you were (#{n})
 js-back_to_where_you_were_n = Wróć tam, gdzie byłeś (#{ $n })
 # Dismiss
@@ -6493,7 +6697,11 @@ admin-nothing_matches_q = Nic nie pasuje do „{ $q }”.
 # {title}: {total}, at most {max} in a column
 admin-title_total_at_most_max_in_a_column = { $title }: { $total }, najwyżej { $max } w jednej kolumnie
 # {title}: {total} in the last {length} days, at most {max} in a day
-admin-title_total_in_the_last_length_days_at_most_max_in_a_day = { $title }: { $total } w ostatnich { $length } dniach, najwyżej { $max } dziennie
+admin-title_total_in_the_last_length_days_at_most_max_in_a_day = { $title }: { $total } { $length ->
+         [one] w ostatnim dniu
+       *[few] w ostatnich { $length } dniach
+         [many] w ostatnich { $length } dniach
+    }, najwyżej { $max } dziennie
 # View as table
 admin-view_as_table = Pokaż jako tabelę
 # Slot
@@ -6767,7 +6975,15 @@ admin-m_min_s_s = { $m } min { $s } s
 # Site traffic
 admin-site_traffic = Ruch na stronie
 # {views} pageviews in the last {days} days
-admin-views_pageviews_in_the_last_days_days = { $views } odsłon w ciągu ostatnich { $days } dni
+admin-views_pageviews_in_the_last_days_days = { $views ->
+         [one] { $views } odsłona
+       *[few] { $views } odsłony
+         [many] { $views } odsłon
+    } w ciągu { $days ->
+         [one] ostatniego dnia
+       *[few] ostatnich { $days } dni
+         [many] ostatnich { $days } dni
+    }
 # up {pct}%
 admin-up_pct = wzrost o { $pct }%
 # down {pct}%
@@ -6781,7 +6997,11 @@ admin-bounce_rate = Współczynnik odrzuceń
 # Avg. visit length
 admin-avg_visit_length = Śr. długość wizyty
 # {title}: {total} in the last {length} days
-admin-title_total_in_the_last_length_days = { $title }: { $total } w ciągu ostatnich { $length } dni
+admin-title_total_in_the_last_length_days = { $title }: { $total } { $length ->
+         [one] w ciągu ostatniego dnia
+       *[few] w ciągu ostatnich { $length } dni
+         [many] w ciągu ostatnich { $length } dni
+    }
 # Page views
 admin-page_views = Odsłony
 # No page views recorded yet: they are counted as people browse the site.
@@ -7585,7 +7805,11 @@ admin-period = Okres
 # Log in
 admin-log_in = Zaloguj się
 # {signups_7d} joined this week
-admin-signups_7d_joined_this_week = { $signups_7d } dołączyło w tym tygodniu
+admin-signups_7d_joined_this_week = { $signups_7d ->
+         [one] { $signups_7d } dołączył
+       *[few] { $signups_7d } dołączyło
+         [many] { $signups_7d } dołączyło
+    } w tym tygodniu
 # Posts
 admin-posts = Posty
 # Likes
@@ -7621,9 +7845,21 @@ admin-over_days_days_n = W ciągu { $days } dni: { $n }
 # Restricted members
 admin-restricted_members = Członkowie z ograniczeniami
 # {n} suspended, {m} silenced
-admin-n_suspended_m_silenced = { $n } zawieszonych, { $m } wyciszonych
+admin-n_suspended_m_silenced = { $n ->
+         [one] { $n } zawieszony
+       *[few] { $n } zawieszonych
+         [many] { $n } zawieszonych
+    }, { $m ->
+         [one] { $m } wyciszony
+       *[few] { $m } wyciszonych
+         [many] { $m } wyciszonych
+    }
 # {n} awaiting approval
-admin-n_awaiting_approval = { $n } czeka na zatwierdzenie
+admin-n_awaiting_approval = { $n ->
+         [one] { $n } czeka
+       *[few] { $n } czekają
+         [many] { $n } czeka
+    } na zatwierdzenie
 # New topics
 admin-new_topics = Nowe tematy
 # New members
@@ -7655,7 +7891,11 @@ admin-uploads = Przesłane pliki
 # Busiest forums
 admin-busiest_forums = Najruchliwsze fora
 # Posts, {days} days
-admin-posts_days_days = Wpisy, { $days } dni
+admin-posts_days_days = Wpisy, { $days ->
+         [one] { $days } dzień
+       *[few] { $days } dni
+         [many] { $days } dni
+    }
 # No posts in this period.
 admin-no_posts_in_this_period = Brak wpisów w tym okresie.
 # Most active members
@@ -9211,7 +9451,15 @@ admin-needs_plugins = Wymaga: { $plugins }
 # Missing: {plugins}
 admin-missing_plugins = Brakuje: { $plugins }
 # {calls} calls, {errors} errors, about {fuel} fuel per call
-admin-calls_calls_errors_errors_about_fuel_fuel_per_call = { $calls } wywołań, { $errors } błędów, średnio ok. { $fuel } paliwa na wywołanie
+admin-calls_calls_errors_errors_about_fuel_fuel_per_call = { $calls ->
+         [one] { $calls } wywołanie
+       *[few] { $calls } wywołania
+         [many] { $calls } wywołań
+    }, { $errors ->
+         [one] { $errors } błąd
+       *[few] { $errors } błędy
+         [many] { $errors } błędów
+    }, średnio ok. { $fuel } paliwa na wywołanie
 # Last error
 admin-last_error = Ostatni błąd
 # Asks for nothing.
@@ -9229,7 +9477,11 @@ admin-settings_json = Ustawienia (JSON)
 # Save settings
 admin-save_settings = Zapisz ustawienia
 # Log ({count} lines)
-admin-log_count_lines = Dziennik ({ $count } wierszy)
+admin-log_count_lines = Dziennik ({ $count ->
+         [one] { $count } wiersz
+       *[few] { $count } wiersze
+         [many] { $count } wierszy
+    })
 # None installed.
 admin-none_installed = Nic nie zainstalowano.
 # Limits and signing
@@ -9457,13 +9709,29 @@ admin-new_level = Nowy poziom
 # What would change
 admin-what_would_change = Co by się zmieniło
 # {n} members checked.
-admin-n_members_checked = Sprawdzono { $n } członków.
+admin-n_members_checked = Sprawdzono { $n ->
+         [one] { $n } członka
+       *[few] { $n } członków
+         [many] { $n } członków
+    }.
 # {n} would move up to level {level}.
-admin-n_would_move_up_to_level_level = { $n } awansowałoby na poziom { $level }.
+admin-n_would_move_up_to_level_level = { $n ->
+         [one] { $n } awansowałby
+       *[few] { $n } awansowałoby
+         [many] { $n } awansowałoby
+    } na poziom { $level }.
 # {n} would drop a level for lack of recent activity.
-admin-n_would_drop_a_level_for_lack_of_recent_activity = { $n } spadłoby o poziom z powodu braku ostatniej aktywności.
+admin-n_would_drop_a_level_for_lack_of_recent_activity = { $n ->
+         [one] { $n } spadłby
+       *[few] { $n } spadłoby
+         [many] { $n } spadłoby
+    } o poziom z powodu braku ostatniej aktywności.
 # {n} would move down because their level is removed.
-admin-n_would_move_down_because_their_level_is_removed = { $n } zostałoby obniżonych, bo ich poziom zostanie usunięty.
+admin-n_would_move_down_because_their_level_is_removed = { $n ->
+         [one] { $n } zostałby obniżony, bo jego
+       *[few] { $n } zostałoby obniżonych, bo ich
+         [many] { $n } zostałoby obniżonych, bo ich
+    } poziom zostanie usunięty.
 # Levels
 admin-levels = Poziomy
 # Nearly at the next level

@@ -1,6 +1,7 @@
 //! The page shell: legal-document flags, branding and the `Layout` every page carries.
 
 use crate::assets::{self, BRANDS, CSS, EDITOR, ICONS, ISLANDS, MEMBERS};
+use bf_core::i18n::en;
 use bf_core::settings::Settings;
 use std::sync::atomic::{AtomicU8, Ordering};
 
@@ -264,11 +265,12 @@ impl Layout {
         color: impl std::fmt::Display,
         level: impl std::fmt::Display,
     ) -> String {
-        let shape = match tier {
-            "gold" => "gold",
-            "silver" => "silver",
-            _ => "bronze",
+        let (shape, label) = match tier {
+            "gold" => ("gold", en("Gold")),
+            "silver" => ("silver", en("Silver")),
+            _ => ("bronze", en("Bronze")),
         };
+        let label = bf_core::html::esc(&self.t.msg(label));
         // Templates hand these over behind any number of references; only digits get through.
         let level: i32 = level.to_string().parse().unwrap_or(0);
         let chip = match level {
@@ -279,7 +281,7 @@ impl Layout {
         // Colour numbers come from the database, so only a known one becomes a class.
         let color = color.to_string().parse::<i32>().unwrap_or(0).rem_euclid(10);
         format!(
-            r#"<span class="bf-medal bf-medal-{shape}" title="{shape}"><span class="bf-medal-shape bf-medal-c{color}">{}</span>{chip}</span>"#,
+            r#"<span class="bf-medal bf-medal-{shape}" title="{label}"><span class="bf-medal-shape bf-medal-c{color}">{}</span>{chip}</span>"#,
             self.icon(icon)
         )
     }

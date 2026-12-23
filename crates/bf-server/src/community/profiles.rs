@@ -226,7 +226,7 @@ async fn profile(
         likes_received: p.likes_received,
         reputation: p.reputation,
         solved_count: p.solved_count,
-        rank: rank_name(state.settings().str("rank_names"), p.reputation),
+        rank: v.t().rank_name(&rank_name(state.settings().str("rank_names"), p.reputation)),
         trust: (state.settings().bool("show_trust_levels") || own || staff_view)
             .then(|| (p.trust_level, crate::community::trust::level_label(&state, &v.t(), p.trust_level))),
         rank_step: rank_step(state.settings().str("rank_names"), p.reputation),
@@ -498,7 +498,7 @@ async fn user_card(State(state): State<AppState>, v: Viewer, Path(name): Path<St
     let colour = p.group_colour.and_then(safe_colour);
     let step = rank_step(state.settings().str("rank_names"), p.reputation);
     let bio = p.about_html.as_deref().map(|h| bf_seo::excerpt(h, 180)).filter(|b| !b.is_empty());
-    let rank = rank_name(state.settings().str("rank_names"), p.reputation);
+    let rank = v.t().rank_name(&rank_name(state.settings().str("rank_names"), p.reputation));
     let mut card = json!({
         "id": p.id,
         "username": p.username,

@@ -20,7 +20,8 @@ describe("default language", () => {
   it("is browser-based unless set: the visitor's browser decides, English if it asks for none of ours", async () => {
     expect(await lang({ "accept-language": "pl-PL,pl;q=0.9" })).toBe("pl");
     expect(await lang({ "accept-language": "ar" })).toBe("ar");
-    expect(await lang({ "accept-language": "de, fr;q=0.8" })).toBe("en");
+    expect(await lang({ "accept-language": "it, pt;q=0.8" })).toBe("en");
+    expect(await lang({ "accept-language": "uk-UA,uk;q=0.9,ru;q=0.8" })).toBe("uk");
     expect(await lang({})).toBe("en");
   });
 
@@ -38,7 +39,7 @@ describe("default language", () => {
     // Anything that is not one of our languages reads as browser-based, so no stored value breaks.
     expect((await setting(alice, "default_locale", "xx")).status).toBe(204);
     expect(await lang({ "accept-language": "pl" })).toBe("pl");
-    expect(await lang({ "accept-language": "de" })).toBe("en");
+    expect(await lang({ "accept-language": "it" })).toBe("en");
     expect((await setting(alice, "default_locale", "browser")).status).toBe(204);
   });
 });

@@ -618,7 +618,7 @@ pub(super) async fn post_views(
                 author_rank: p.author_reputation.and_then(|rep| {
                     let name = crate::forum::topics::rank_name(&rank_spec, rep);
                     let (_, _, tier, colour) = crate::forum::topics::rank_step(&rank_spec, rep);
-                    (!name.is_empty()).then_some((name, tier, colour))
+                    (!name.is_empty()).then(|| (t_lang.rank_name(&name), tier, colour))
                 }),
                 author_trust: p
                     .author_trust_level
