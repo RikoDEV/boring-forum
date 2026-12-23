@@ -1,0 +1,7 @@
+{
+  "name": "bf-build-pnpm",
+  "private": true,
+  "dependencies": {
+    "pnpm": "^11.0.0"
+  }
+}

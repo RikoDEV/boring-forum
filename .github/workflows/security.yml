@@ -56,6 +56,9 @@ jobs:
             --lockfile=web/pnpm-lock.yaml
             --lockfile=tools/devdb/pnpm-lock.yaml
             --lockfile=tests/e2e/package-lock.json
+            --lockfile=tests/lighthouse/package-lock.json
+            --lockfile=deploy/docker/pnpm/package-lock.json
+            --lockfile=deploy/importer/package-lock.json
 
   # --- This project's own patterns ----------------------------------------------------------
   semgrep:

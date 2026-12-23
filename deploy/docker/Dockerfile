@@ -7,8 +7,11 @@
 
 # node:26-alpine
 FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS web
+# pnpm from a committed lockfile, so the build installs the exact files it was reviewed with.
+COPY deploy/docker/pnpm/package.json deploy/docker/pnpm/package-lock.json /opt/pnpm/
+RUN npm ci --prefix /opt/pnpm --no-audit --no-fund
+ENV PATH=/opt/pnpm/node_modules/.bin:$PATH
 WORKDIR /src/web
-RUN npm install -g pnpm@11
 # Dependencies first, so the pnpm store layer is reused until a lockfile changes.
 COPY web/ ./
 COPY themes/ ../themes/
@@ -55,7 +58,9 @@ RUN mkdir -p /data/uploads /data/backups && chown -R 65534:65534 /data
 # servers to restore a forum's backup into, Node for the exporters, and the forum binary.
 FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS importer
 RUN apk add --no-cache bash tar gzip su-exec postgresql mariadb mariadb-client ca-certificates \
-    && mkdir -p /opt/importers && cd /opt/importers && npm install --no-audit --no-fund pg mysql2
+    && mkdir -p /opt/importers
+COPY deploy/importer/package.json deploy/importer/package-lock.json /opt/importers/
+RUN npm ci --prefix /opt/importers --no-audit --no-fund
 COPY tools/importers/*.mjs /opt/importers/
 COPY deploy/importer/import.sh /usr/local/bin/import-forum
 COPY --from=server /boring-forum /boring-forum
