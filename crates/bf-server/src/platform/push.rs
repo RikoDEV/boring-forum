@@ -157,8 +157,14 @@ async fn subscribe(
     headers: HeaderMap,
     Json(s): Json<Subscription>,
 ) -> Result<Response, AppError> {
-    v.check_csrf_headers(&headers)?;
+    // A signed-in browser only: the subscription ends with its session, so an API key has none to
+    // give, and an administrator viewing as a member must not receive what the member gets.
+    v.check_session_csrf_headers(&headers)?;
     let user = v.require_user()?;
+    if v.impersonating {
+        return Err(AppError::Forbidden);
+    }
+    let session = v.session_digest.as_deref().ok_or(AppError::Forbidden)?;
     state.push_key().ok_or(AppError::NotFound)?;
     // The server later posts to this address, so it gets the same checks as a webhook's.
     if !crate::platform::outbound::acceptable_target(&s.endpoint) || s.endpoint.len() > 1000 {
@@ -169,10 +175,10 @@ async fn subscribe(
     if !good {
         return Err(AppError::Validation("Those are not valid push keys.".into()));
     }
-    if push::count_for(state.db()?, user.id.get()).await.db()? >= MAX_SUBSCRIPTIONS {
+    if push::count_for(state.db()?, user.id.get(), &s.endpoint).await.db()? >= MAX_SUBSCRIPTIONS {
         return Err(AppError::Validation("Too many devices have notifications on. Turn some off first.".into()));
     }
-    push::add(state.db()?, user.id.get(), &s.endpoint, &s.keys.p256dh, &s.keys.auth).await.db()?;
+    push::add(state.db()?, user.id.get(), session, &s.endpoint, &s.keys.p256dh, &s.keys.auth).await.db()?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 

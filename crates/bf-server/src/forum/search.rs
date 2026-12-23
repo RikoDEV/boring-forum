@@ -474,7 +474,7 @@ async fn name_matches(state: &AppState, v: &Viewer, q: &str) -> Result<Vec<(&'st
     for (name, slug) in tags::tags_starting(pool, q, 3, &tree.readable(&v.actor)).await.db()? {
         out.push(("tag", format!("/tag/{slug}"), name));
     }
-    for name in users::visible_usernames_starting(pool, q, 3, v.user.is_some(), is_staff(v)).await.db()? {
+    for name in users::visible_usernames_starting(pool, q, 3, v.is_member(), is_staff(v)).await.db()? {
         out.push(("member", format!("/u/{name}"), name));
     }
     Ok(out)

@@ -105,6 +105,7 @@ pub const REGISTRY: &[Personal] = &[
     p("notification_prefs", "user_id", Delete, Rows(&[])),
     p("ignored_users", "ignored_user_id", Delete, No("another member's list")),
     p("ignored_users", "user_id", Delete, Rows(&[])),
+    p("upload_holders", "user_id", Delete, No("which stored files the member sent; a permission only")),
     p("uploads", "user_id", Keep("files embedded in posts stay; unreferenced ones are swept"), Curated),
     p("reports", "reporter_id", Keep("moderation record"), Rows(&[])),
     p("reviewables", "claimed_by", Keep("moderation record"), No("staff action")),
@@ -145,7 +146,7 @@ pub const REGISTRY: &[Personal] = &[
     p("group_requests", "user_id", Delete, Rows(&[])),
     p("profile_visits", "profile_id", Delete, No("other members' visits")),
     p("profile_visits", "visitor_id", Delete, Rows(&[])),
-    p("push_subscriptions", "user_id", Delete, Rows(&["p256dh", "auth"])),
+    p("push_subscriptions", "user_id", Delete, Rows(&["p256dh", "auth", "session_digest"])),
     p("referral_rewards", "user_id", Delete, Rows(&[])),
     p("ai_usage", "user_id", Null, No("a counter for the provider bill and quotas")),
     p("upload_quota", "user_id", Delete, No("an operational counter of the last day")),
@@ -510,6 +511,8 @@ pub async fn merge(pool: &PgPool, from: i64, into: i64, actor: Option<i64>) -> R
         "UPDATE posts SET author_id = $2 WHERE author_id = $1",
         "UPDATE posts SET last_editor_id = $2 WHERE last_editor_id = $1",
         "UPDATE uploads SET user_id = $2 WHERE user_id = $1",
+        "INSERT INTO upload_holders (upload_id, user_id) SELECT upload_id, $2 FROM upload_holders WHERE user_id = $1
+           ON CONFLICT DO NOTHING",
         "UPDATE conversations SET starter_id = $2 WHERE starter_id = $1",
         "UPDATE conversation_messages SET author_id = $2 WHERE author_id = $1",
         "INSERT INTO conversation_participants (conversation_id, user_id, last_read_id, archived, left_at)

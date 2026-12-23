@@ -30,7 +30,7 @@ pub(super) async fn chat_channel_page(
 
 pub(super) fn show(state: &AppState, v: &Viewer, channel: i64) -> Result<Response, AppError> {
     enabled(state)?;
-    let user = v.require_user()?;
+    let user = v.require_member()?;
     let (mut l, set) = layout(state, v, Some(&v.t().msg("Chat")));
     l.noindex = true;
     let t = v.t();
@@ -50,7 +50,7 @@ pub(super) fn show(state: &AppState, v: &Viewer, channel: i64) -> Result<Respons
 
 pub(super) async fn list_channels(State(state): State<AppState>, v: Viewer) -> Result<Response, AppError> {
     enabled(&state)?;
-    let user = v.require_user()?;
+    let user = v.require_member()?;
     let pool = state.db()?;
     Ok(Json(chat::channels_for(pool, user.id.get(), &bf_core::ids::raw(&v.actor.groups), v.actor.is_admin).await.db()?)
         .into_response())
@@ -69,7 +69,7 @@ pub(super) async fn open_dm(
 ) -> Result<Response, AppError> {
     enabled(&state)?;
     v.check_csrf_headers(&headers)?;
-    let user = v.require_user()?;
+    let user = v.require_member()?;
     if v.actor.silenced {
         return Err(AppError::Forbidden);
     }
@@ -145,7 +145,7 @@ pub(super) async fn messages(
 /// What the viewer's chat page needs to know about them.
 pub(super) async fn me(State(state): State<AppState>, v: Viewer) -> Result<Response, AppError> {
     enabled(&state)?;
-    let user = v.require_user()?;
+    let user = v.require_member()?;
     let ignored = chat::ignored_names(state.db()?, user.id.get()).await.db()?;
     let s = state.settings();
     let staff = crate::http::viewer::is_staff(&v);

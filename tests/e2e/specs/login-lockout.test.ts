@@ -21,7 +21,7 @@ async function attempt(f: { client(): Client }, ip: string, login: string, passw
 async function signUp(f: { client(): Client }, ip: string, name: string) {
   const c = f.client();
   await c.get("/register", { headers: from(ip) });
-  const r = await c.form("/register", { username: name, email: `${name}@example.com`, password: PASSWORD }, { headers: from(ip) });
+  const r = await c.signUp({ username: name, email: `${name}@example.com`, password: PASSWORD }, { headers: from(ip) });
   expect(r.status).toBe(303);
 }
 

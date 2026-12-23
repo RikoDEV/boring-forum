@@ -4,7 +4,7 @@ use crate::account::settings::Form1;
 use crate::account::settings::field;
 use crate::account::settings::form_page;
 use crate::http::render::DbResult;
-use crate::http::viewer::{CsrfForm, Viewer};
+use crate::http::viewer::Viewer;
 use crate::state::AppState;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
@@ -188,7 +188,15 @@ async fn verify_confirm(
     } else {
         None
     };
-    let Some(owner) = owner else { return Ok(verify_expired(&state, &v)) };
+    let Some(owner) = owner else {
+        // A sign-up that has no account yet uses the same kind of link.
+        let waiting = if valid_token_shape(&token) {
+            crate::auth::register::finish_form(&state, &v, &token).await?
+        } else {
+            None
+        };
+        return Ok(waiting.unwrap_or_else(|| verify_expired(&state, &v)));
+    };
     if !v.user.as_ref().is_some_and(|u| u.id == owner) {
         return Ok(sign_in_to_confirm(&state, &v));
     }
@@ -234,11 +242,19 @@ fn verify_expired(state: &AppState, v: &Viewer) -> Response {
     form_page(state, v, f, StatusCode::GONE)
 }
 
+#[derive(Deserialize)]
+struct VerifyForm {
+    csrf: String,
+    /// Only asked of a sign-up that has no account yet.
+    #[serde(default)]
+    password: String,
+}
+
 async fn verify(
     State(state): State<AppState>,
     v: Viewer,
     Path(token): Path<String>,
-    Form(form): Form<CsrfForm>,
+    Form(form): Form<VerifyForm>,
 ) -> Result<Response, AppError> {
     v.check_csrf(&form.csrf)?;
     let pool = state.db()?;
@@ -248,7 +264,8 @@ async fn verify(
     let digest = auth::token_digest(&token);
     // Looked at before it is used, so a click from anyone else does not burn the link.
     let Some(owner) = security::email_token_owner(pool, &digest, "verify").await.db()? else {
-        return Ok(verify_expired(&state, &v));
+        let made = crate::auth::register::finish(&state, &v, &token, form.password).await?;
+        return Ok(made.unwrap_or_else(|| verify_expired(&state, &v)));
     };
     if !v.user.as_ref().is_some_and(|u| u.id == owner) {
         return Ok(sign_in_to_confirm(&state, &v));

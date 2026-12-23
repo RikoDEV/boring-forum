@@ -434,6 +434,7 @@ async fn deliver_new_capped(
     to: &[i64],
     per_hour: Option<i64>,
 ) -> Result<i64, AppError> {
+    crate::forum::upload_access::check_links(state, from.0, body, &[]).await?;
     let cooked = bf_cook::cook(body);
     let cap = per_hour.map(|n| (n, added_last_hour(from.0, 0)));
     let Some(id) = messages::create_capped(state.db()?, from.0, subject, body, &cooked.html, to, cap).await.db()?
@@ -539,6 +540,7 @@ async fn reply(
 /// held reply is approved.
 pub(crate) async fn deliver_reply(state: &AppState, id: i64, from: (i64, &str), body: &str) -> Result<(), AppError> {
     let head = member_head(state, id, from.0).await?;
+    crate::forum::upload_access::check_links(state, from.0, body, &[]).await?;
     let pool = state.db()?;
     let cooked = bf_cook::cook(body);
     messages::reply(pool, id, from.0, body, &cooked.html).await.db()?;

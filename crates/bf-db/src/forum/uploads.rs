@@ -38,7 +38,7 @@ macro_rules! cols {
 /// Records an upload. Storage keys are content-addressed (`{sha256}.{ext}`), so the
 /// same bytes uploaded again return the existing row instead of a second copy.
 pub async fn insert(pool: &PgPool, u: &NewUpload<'_>) -> Result<Upload, Error> {
-    sqlx::query_as(concat!(
+    let row: Upload = sqlx::query_as(concat!(
         "INSERT INTO uploads (sha256, user_id, storage_key, filename, mime, size, width, height)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          ON CONFLICT (storage_key) DO UPDATE SET storage_key = EXCLUDED.storage_key
@@ -54,7 +54,13 @@ pub async fn insert(pool: &PgPool, u: &NewUpload<'_>) -> Result<Upload, Error> {
     .bind(u.width)
     .bind(u.height)
     .fetch_one(pool)
-    .await
+    .await?;
+    sqlx::query("INSERT INTO upload_holders (upload_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING")
+        .bind(row.id)
+        .bind(u.user_id)
+        .execute(pool)
+        .await?;
+    Ok(row)
 }
 
 /// Bytes uploaded by a user in the last day, for the per-group daily quota. Counted from every
@@ -97,6 +103,23 @@ pub async fn reserve_quota(pool: &PgPool, user_id: i64, size: i64, limit: i64) -
         .await?;
     tx.commit().await?;
     Ok(true)
+}
+
+/// Whether this member uploaded these bytes themselves, first or later.
+pub async fn holds(pool: &PgPool, upload: i64, user: i64) -> Result<bool, Error> {
+    sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM upload_holders WHERE upload_id = $1 AND user_id = $2)")
+        .bind(upload)
+        .bind(user)
+        .fetch_one(pool)
+        .await
+}
+
+/// The file stored under this content hash, whatever its extension.
+pub async fn by_sha(pool: &PgPool, sha: &str) -> Result<Vec<Upload>, Error> {
+    sqlx::query_as(concat!("SELECT ", cols!(), " FROM uploads WHERE sha256 = $1"))
+        .bind(sha.to_ascii_lowercase())
+        .fetch_all(pool)
+        .await
 }
 
 pub async fn by_key(pool: &PgPool, key: &str) -> Result<Option<Upload>, Error> {

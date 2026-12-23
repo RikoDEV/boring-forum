@@ -36,17 +36,18 @@ pub(super) async fn edit(
     v.check_csrf_headers(&headers)?;
     let (m, c) = visible_message(&state, &v, id).await?;
     writable(&v, &c)?;
-    if m.deleted || m.user_id != Some((v.require_user()?.id).get()) {
+    if m.deleted || m.user_id != Some((v.require_member()?.id).get()) {
         return Err(AppError::Forbidden);
     }
     check_length(&state, &b.raw)?;
     let (raw, cooked, held) = screen(&state, &v, &c, b.raw.trim(), false).await?;
     if held {
-        let user = v.require_user()?;
+        let user = v.require_member()?;
         crate::moderation::held::hold(&state, user.id.get(), "chat_edit", None, json!({ "message": id, "raw": raw }))
             .await?;
         return Ok(crate::moderation::held::held_json());
     }
+    crate::forum::upload_access::check_links(&state, v.require_member()?.id.get(), &raw, &[&m.raw]).await?;
     chat::edit(state.db()?, id, &raw, &cooked.html).await.db()?;
     changed(&state, id).await
 }
@@ -59,7 +60,7 @@ pub(super) async fn remove(
 ) -> Result<Response, AppError> {
     v.check_csrf_headers(&headers)?;
     let (m, _) = visible_message(&state, &v, id).await?;
-    let user = v.require_user()?;
+    let user = v.require_member()?;
     if m.user_id != Some(user.id.get()) && !is_staff(&v) {
         return Err(AppError::Forbidden);
     }
@@ -95,15 +96,15 @@ pub(super) async fn react(
     v.check_csrf_headers(&headers)?;
     let (m, c) = visible_message(&state, &v, id).await?;
     writable(&v, &c)?;
-    crate::moderation::gate::account_ready(&state, v.require_user()?).map_err(AppError::Validation)?;
+    crate::moderation::gate::account_ready(&state, v.require_member()?).map_err(AppError::Validation)?;
     // A cap of its own, apart from the reactions on posts.
-    crate::http::ratelimit::REACTIONS_BY_USER.enforce(&format!("chat-react:{}", v.require_user()?.id))?;
+    crate::http::ratelimit::REACTIONS_BY_USER.enforce(&format!("chat-react:{}", v.require_member()?.id))?;
     let emoji = b.emoji.trim();
     // One emoji: short, and no text a member could use to write messages in reactions.
     if m.deleted || !is_reaction(emoji) {
         return Err(AppError::Validation("Choose an emoji.".into()));
     }
-    chat::toggle_reaction(state.db()?, id, (v.require_user()?.id).get(), emoji).await.db()?;
+    chat::toggle_reaction(state.db()?, id, (v.require_member()?.id).get(), emoji).await.db()?;
     changed(&state, id).await
 }
 
@@ -137,7 +138,7 @@ pub(super) async fn flag(
 ) -> Result<Response, AppError> {
     v.check_csrf_headers(&headers)?;
     let (m, _) = visible_message(&state, &v, id).await?;
-    let user = v.require_user()?;
+    let user = v.require_member()?;
     if m.deleted || m.user_id == Some(user.id.get()) {
         return Err(AppError::Validation("You cannot flag that message.".into()));
     }
@@ -193,7 +194,7 @@ pub(super) async fn staff_decide(
     if !is_staff(&v) {
         return Err(AppError::Forbidden);
     }
-    if !chat::decide_flags(state.db()?, id, f.decision == "keep", Some(v.require_user()?.id.get())).await.db()? {
+    if !chat::decide_flags(state.db()?, id, f.decision == "keep", Some(v.require_member()?.id.get())).await.db()? {
         return Err(AppError::NotFound);
     }
     changed(&state, id).await?;

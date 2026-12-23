@@ -8,4 +8,5 @@ pub mod limits;
 pub mod preferences;
 pub mod security;
 pub mod sessions;
+pub mod signups;
 pub mod users;

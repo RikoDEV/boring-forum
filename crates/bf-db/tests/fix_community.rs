@@ -208,7 +208,10 @@ async fn push_works_without_in_app_and_likes_ask_for_mail_once() {
     let from = member(&db.pool, "boss").await;
     let to = member(&db.pool, "ola").await;
     sqlx::query(
-        "INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth) VALUES ('https://p.test/1', $1, 'k', 'a')",
+        "WITH s AS (INSERT INTO sessions (token_digest, user_id, expires_at) VALUES ('push', $1, now() + interval '1 day')
+         RETURNING token_digest)
+         INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth, session_digest)
+         SELECT 'https://p.test/1', $1, 'k', 'a', token_digest FROM s",
     )
     .bind(to)
     .execute(&db.pool)

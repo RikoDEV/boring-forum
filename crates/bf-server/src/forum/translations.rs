@@ -96,8 +96,14 @@ pub(crate) async fn apply_posts(
     }
 }
 
-/// What is being translated: (title, source text, where it lives, may this viewer translate).
-async fn source(state: &AppState, v: &Viewer, kind: &str, id: i64) -> Result<(String, String, String, bool), AppError> {
+/// What is being translated: (title, source text, where it lives, may this viewer translate, may
+/// they see its `[hide]` blocks).
+async fn source(
+    state: &AppState,
+    v: &Viewer,
+    kind: &str,
+    id: i64,
+) -> Result<(String, String, String, bool, bool), AppError> {
     if !enabled(state) {
         return Err(AppError::NotFound);
     }
@@ -134,7 +140,7 @@ async fn source(state: &AppState, v: &Viewer, kind: &str, id: i64) -> Result<(St
                 moderator || own || bf_db::community::onboarding::has_posted(pool, item, user.id.get()).await.db()?;
             let raw = if sees_hidden { raw } else { bf_cook::strip_hidden(&raw) };
             let heading = if number == 1 { title } else { String::new() };
-            Ok((heading, raw, format!("{}#post-{number}", topic_path(item, &slug)), may))
+            Ok((heading, raw, format!("{}#post-{number}", topic_path(item, &slug)), may, sees_hidden))
         }
         _ => Err(AppError::NotFound),
     }
@@ -152,7 +158,7 @@ async fn page(
     Path((kind, id)): Path<(String, i64)>,
     Query(q): Query<PageQuery>,
 ) -> Result<Response, AppError> {
-    let (title, raw, back, may) = source(&state, &v, &kind, id).await?;
+    let (title, raw, back, may, sees_hidden) = source(&state, &v, &kind, id).await?;
     if !may {
         return Err(AppError::Forbidden);
     }
@@ -170,6 +176,8 @@ async fn page(
             .map_or_else(|| locales.first().map(|(c, _)| (*c).to_owned()).unwrap_or_default(), |t| t.locale.clone())
     };
     let current = existing.iter().find(|t| t.locale == chosen);
+    // An earlier translator may have carried the hidden blocks over; they stay hidden here too.
+    let current_raw = current.map(|t| if sees_hidden { t.raw.clone() } else { bf_cook::strip_hidden(&t.raw) });
 
     // Versions: one row per language, with edit and delete.
     let mut rows = String::new();
@@ -213,7 +221,7 @@ async fn page(
         } else {
             text_field("title", "Title", current.map_or(title.as_str(), |t| t.title.as_str()), 200, true)
         },
-        body = md_field("raw", "Text (Markdown)", current.map_or(raw.as_str(), |t| t.raw.as_str()), 12, kind == "post"),
+        body = md_field("raw", "Text (Markdown)", current_raw.as_deref().unwrap_or(&raw), 12, kind == "post"),
         back_e = esc(&back),
         cancel = trh("Cancel"),
         save = trh("Save translation"),
@@ -259,7 +267,7 @@ async fn save(
     Form(f): Form<SaveForm>,
 ) -> Result<Response, AppError> {
     v.check_csrf(&f.csrf)?;
-    let (title, _, back, may) = source(&state, &v, &kind, id).await?;
+    let (title, _, back, may, _) = source(&state, &v, &kind, id).await?;
     if !may {
         return Err(AppError::Forbidden);
     }
@@ -335,7 +343,7 @@ async fn delete(
     Form(f): Form<CsrfForm>,
 ) -> Result<Response, AppError> {
     v.check_csrf(&f.csrf)?;
-    let (_, _, _, may) = source(&state, &v, &kind, id).await?;
+    let (_, _, _, may, _) = source(&state, &v, &kind, id).await?;
     if !may {
         return Err(AppError::Forbidden);
     }

@@ -10,7 +10,7 @@ describe("account security", () => {
   beforeAll(async () => {
     c = forum.client();
     await c.get("/register");
-    await c.form("/register", { username: "sudoer", email: "sudoer@example.com", password: PASSWORD });
+    await c.signUp({ username: "sudoer", email: "sudoer@example.com", password: PASSWORD });
     await c.get("/login");
     await c.form("/login", { login: "sudoer", password: PASSWORD });
   });

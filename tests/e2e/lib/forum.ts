@@ -38,7 +38,11 @@ async function sendOnce(url: string, init: RequestInit): Promise<Response> {
 /** One browser: a cookie jar plus helpers. Forms and API calls send the CSRF token by default. */
 export class Client {
   readonly jar = new Map<string, string>();
-  constructor(readonly base: string) {}
+  constructor(
+    readonly base: string,
+    /** The path of the confirmation link last mailed to an address, if one was. */
+    private readonly mailedLink?: (to: string) => Promise<string | undefined>,
+  ) {}
 
   get csrf() { return this.jar.get("__Host-bf_csrf") ?? ""; }
 
@@ -97,9 +101,17 @@ export class Client {
     return this.send(path, { method: "POST", body: fd, headers: { ...(o.noCsrf ? {} : { "x-csrf-token": this.csrf }), ...o.headers } });
   }
 
+  /** Sends the sign-up form. Past the first account it is finished, as a person would, through the
+   *  mailed link; the answer is then the one that signs the new member in. */
+  async signUp(fields: Fields, o: Opts = {}) {
+    const r = await this.form("/register", fields, o);
+    const link = r.status === 200 ? await this.mailedLink?.(String(fields.email)) : undefined;
+    return link ? this.form(link, { password: fields.password }, o) : r;
+  }
+
   async register(username: string, email = `${username}@example.com`, password = PASSWORD) {
     await this.get("/register");
-    return this.form("/register", { username, email, password });
+    return this.signUp({ username, email, password });
   }
 
   async login(login: string, password = PASSWORD) {
@@ -118,7 +130,15 @@ export class Forum {
   mock?: ChildProcess;
   dbName = "";
 
-  client() { return new Client(this.base); }
+  client() {
+    return new Client(this.base, async (to) => {
+      const { rows } = await this.db.query(
+        "SELECT body FROM mail_outbox WHERE lower(to_addr) = lower($1) ORDER BY id DESC LIMIT 1",
+        [to],
+      );
+      return /\/verify\/[0-9a-f]{64}/.exec(rows[0]?.body ?? "")?.[0];
+    });
+  }
 
   /** A new signed-in member. */
   async member(name: string) {

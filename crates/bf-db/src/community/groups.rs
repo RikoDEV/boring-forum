@@ -141,7 +141,7 @@ pub async fn group_page(
     let members = sqlx::query_scalar(
         "SELECT DISTINCT u.username FROM users u JOIN groups g
            ON g.id = u.primary_group_id OR g.id IN (SELECT group_id FROM user_secondary_groups WHERE user_id = u.id)
-         WHERE lower(g.slug) = lower($1) AND u.profile_visibility = 'everyone' ORDER BY u.username LIMIT 200",
+         WHERE lower(g.slug) = lower($1) AND u.profile_visibility = 'everyone' AND u.approved ORDER BY u.username LIMIT 200",
     )
     .bind(slug)
     .fetch_all(pool)

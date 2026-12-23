@@ -231,7 +231,7 @@ async fn hide(
 
 /// The `edit_history_visible_to` setting; staff always see history.
 fn check_history_visible(state: &AppState, v: &Viewer, staff: bool, author: Option<i64>) -> Result<(), AppError> {
-    let uid = v.user.as_ref().map(|u| u.id);
+    let uid = v.user.as_ref().filter(|u| u.approved).map(|u| u.id);
     let allowed = staff
         || match state.settings().str("edit_history_visible_to") {
             "members" => uid.is_some(),

@@ -48,7 +48,7 @@ pub(crate) async fn profile_access(
     let staff_view = is_staff(v);
     let visible = match visibility {
         "nobody" => own || staff_view,
-        "members" => v.user.is_some(),
+        "members" => v.is_member(),
         _ => true,
     };
     if !visible {

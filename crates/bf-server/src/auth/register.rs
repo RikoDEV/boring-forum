@@ -12,7 +12,7 @@ use axum::routing::get;
 use axum::{Form, Router};
 use bf_core::time::Utc;
 use bf_core::{AppError, auth};
-use bf_db::accounts::{invites, users};
+use bf_db::accounts::{invites, signups, users};
 use serde::Deserialize;
 use serde_json::json;
 use sqlx::PgPool;
@@ -159,6 +159,12 @@ async fn register(
     }
     crate::http::ratelimit::REGISTER_BY_IP.enforce(&format!("register:{}", crate::http::ratelimit::ip_key(v.ip)))?;
     let pool = state.db()?;
+    // Past the first account, one is made only through a link mailed to its address.
+    let first_account = users::user_count(pool).await.db()? == 0;
+    if !first_account && !crate::platform::mail::configured() {
+        let msg = v.t().msg("Sign-up needs outgoing email, which this forum has not set up. Ask its administrator.");
+        return Ok(auth_page(&state, &v, true, Some(msg), f.username, f.email, f.invite).await);
+    }
     // NFKC first, so the name that is checked is the name that is stored.
     let username = auth::normalize_username(&f.username);
     // The canonical form is what is checked and stored; an invalid one is refused in `register_problem`.
@@ -190,21 +196,146 @@ async fn register(
     if let Some(owner_email) = users::email_alias_owner(pool, &local, &domain).await.db()? {
         return already_registered(&state, &v, pool, &owner_email).await;
     }
-    let id = match users::create_user(pool, &username, &email, &hash).await {
+    let new = NewAccount {
+        username,
+        email,
+        password_hash: hash,
+        answers: Answers {
+            invite: f.invite.clone(),
+            referrer: crate::community::referrals::referrer(&headers),
+            newsletter: f.extra.get("newsletter").is_some_and(|v| v == "1"),
+            profile,
+        },
+    };
+    // Nothing is made until the link is followed: a new address and a taken one then look the
+    // same from outside. The first account is not held, so a fresh install needs no working mail.
+    if !first_account {
+        return wait_for_link(&state, &v, pool, new).await;
+    }
+    create_account(&state, &v, new, false).await
+}
+
+/// What a checked sign-up form asks for.
+struct NewAccount {
+    username: String,
+    email: String,
+    password_hash: String,
+    answers: Answers,
+}
+
+/// The parts of the form used once the account exists.
+#[derive(serde::Serialize, Deserialize)]
+struct Answers {
+    invite: String,
+    /// Who sent them here, from the cookie of the browser that filled in the form.
+    referrer: Option<i64>,
+    newsletter: bool,
+    profile: SignupAnswers,
+}
+
+/// Keeps the sign-up until the link mailed to the address is followed.
+async fn wait_for_link(state: &AppState, v: &Viewer, pool: &PgPool, new: NewAccount) -> Result<Response, AppError> {
+    let token = auth::random_token();
+    let pending = signups::Pending {
+        answers: serde_json::to_value(&new.answers).map_err(AppError::internal)?,
+        username: new.username,
+        email: new.email,
+        password_hash: new.password_hash,
+    };
+    // Limited per mailbox, as the mail to an address that has an account is.
+    if crate::http::ratelimit::MAIL_BY_ACCOUNT.allow(&format!("signup:{}", pending.email.to_lowercase())) {
+        signups::add(pool, &auth::token_digest(&token), &pending).await.db()?;
+        let s = state.settings();
+        let link = format!("{}/verify/{token}", state.config.base_url);
+        let vars = [("site", s.str("site_name")), ("username", pending.username.as_str()), ("link", link.as_str())];
+        let (subject, body) = crate::admin::mail_templates::render(&v.t(), "verify", &vars);
+        bf_db::platform::mail::queue_mail(pool, &pending.email, &subject, &body).await.db()?;
+    }
+    Ok(check_your_email(state, v))
+}
+
+/// `GET /verify/{token}` for a sign-up with no account yet: its password, so that only whoever
+/// signed up, and reads that mailbox, can finish it.
+pub(crate) async fn finish_form(state: &AppState, v: &Viewer, token: &str) -> Result<Option<Response>, AppError> {
+    let Some(p) = signups::get(state.db()?, &auth::token_digest(token)).await.db()? else { return Ok(None) };
+    Ok(Some(finish_page(state, v, token, &p.username, None)))
+}
+
+fn finish_page(state: &AppState, v: &Viewer, token: &str, username: &str, error: Option<String>) -> Response {
+    let f = crate::account::settings::Form1 {
+        heading: bf_core::i18n::en("Confirm your email"),
+        action: format!("/verify/{token}"),
+        fields: vec![crate::account::settings::field(
+            "password",
+            bf_core::i18n::en("Password"),
+            "password",
+            "current-password",
+        )],
+        button: bf_core::i18n::en("Confirm email address"),
+        message: Some(v.t().msgf("Enter the password you chose for {name}.", &[("name", username)])),
+        error,
+        links: vec![(bf_core::i18n::en("Back to log in"), "/login")],
+    };
+    crate::account::settings::form_page(state, v, f, axum::http::StatusCode::OK)
+}
+
+/// `POST /verify/{token}` for such a sign-up: the account is made now, its address verified.
+pub(crate) async fn finish(
+    state: &AppState,
+    v: &Viewer,
+    token: &str,
+    password: String,
+) -> Result<Option<Response>, AppError> {
+    let pool = state.db()?;
+    let digest = auth::token_digest(token);
+    let Some(p) = signups::get(pool, &digest).await.db()? else { return Ok(None) };
+    crate::http::ratelimit::REGISTER_BY_IP.enforce(&format!("finish:{}", crate::http::ratelimit::ip_key(v.ip)))?;
+    let hash = p.password_hash.clone();
+    let right = tokio::task::spawn_blocking(move || auth::verify_password(&password, &hash))
+        .await
+        .map_err(AppError::internal)?;
+    if !right {
+        let wrong = v.t().msg("That password is not right.");
+        return Ok(Some(finish_page(state, v, token, &p.username, Some(wrong))));
+    }
+    // Registration may have been closed since, or the address banned.
+    if !state.settings().bool("allow_registration")
+        || bf_db::moderation::bans::email_banned(pool, &p.email).await.db()?
+    {
+        return Err(AppError::Forbidden);
+    }
+    if !signups::take(pool, &digest, &p.email).await.db()? {
+        return Ok(None);
+    }
+    let new = NewAccount {
+        username: p.username,
+        email: p.email,
+        password_hash: p.password_hash,
+        answers: serde_json::from_value(p.answers).map_err(AppError::internal)?,
+    };
+    create_account(state, v, new, true).await.map(Some)
+}
+
+/// Makes the account and signs it in. `verified` when its address has already been proved.
+async fn create_account(state: &AppState, v: &Viewer, new: NewAccount, verified: bool) -> Result<Response, AppError> {
+    let pool = state.db()?;
+    let NewAccount { username, email, password_hash, answers } = new;
+    let Answers { invite, referrer, newsletter, profile } = answers;
+    let id = match users::create_user(pool, &username, &email, &password_hash).await {
         Ok(id) => id,
         Err(e) if users::is_skeleton_taken(&e) => {
             let msg = v.t().msg("That username looks too much like an existing member's.");
-            return Ok(auth_page(&state, &v, true, Some(msg), username, email, f.invite.clone()).await);
+            return Ok(auth_page(state, v, true, Some(msg), username, email, invite).await);
         }
         // An address that is taken is not said on the form, or the form would tell anyone which
         // addresses have accounts; its owner is told by email. Usernames are public, so a taken
         // name is reported as such.
         Err(sqlx::Error::Database(e)) if e.is_unique_violation() && e.constraint() == Some("users_email_lower_key") => {
-            return already_registered(&state, &v, pool, &email).await;
+            return already_registered(state, v, pool, &email).await;
         }
         Err(sqlx::Error::Database(e)) if e.is_unique_violation() => {
             let msg = v.t().msg("That username is taken.");
-            return Ok(auth_page(&state, &v, true, Some(msg), username, email, f.invite.clone()).await);
+            return Ok(auth_page(state, v, true, Some(msg), username, email, invite).await);
         }
         Err(e) => return Err(db_err(e)),
     };
@@ -212,13 +343,13 @@ async fn register(
     let first_account = users::user_count(pool).await.db()? <= 1;
     if state.settings().bool("invite_only")
         && !first_account
-        && !invites::use_invite(pool, &auth::token_digest(f.invite.trim()), id.get()).await.db()?
+        && !invites::use_invite(pool, &auth::token_digest(invite.trim()), id.get()).await.db()?
     {
         // Another registration took the code between the check and now.
         sqlx::query("DELETE FROM users WHERE id = $1").bind(id).execute(pool).await.db()?;
         return Ok(auth_page(
-            &state,
-            &v,
+            state,
+            v,
             true,
             Some(v.t().msg("That invite code is no longer valid.")),
             username,
@@ -227,27 +358,31 @@ async fn register(
         )
         .await);
     }
-    crate::platform::webhooks::emit(&state, "user.registered", json!({ "user_id": id, "username": username })).await;
-    crate::community::referrals::credit(&state, &headers, id.get(), &username).await;
-    if crate::platform::newsletter::enabled(&state) && f.extra.get("newsletter").is_some_and(|v| v == "1") {
+    crate::platform::webhooks::emit(state, "user.registered", json!({ "user_id": id, "username": username })).await;
+    crate::community::referrals::credit(state, referrer, id.get(), &username).await;
+    if crate::platform::newsletter::enabled(state) && newsletter {
         bf_db::platform::newsletter::set(pool, id.get(), true).await.db()?;
     }
     if let Ok(Some(owner)) = bf_db::accounts::invites::invite_owner(pool, id).await {
         let data = json!({ "by": username, "url": bf_core::slug::profile_path(id.get(), &username) });
-        crate::community::notifications::send(&state, id.get(), &[owner.get()], "invite_accepted", &data).await;
+        crate::community::notifications::send(state, id.get(), &[owner.get()], "invite_accepted", &data).await;
     }
     // The first account (the admin) is never held for approval.
     if state.settings().bool("require_account_approval") && !first_account {
         users::set_approved(pool, id, false).await.db()?;
-        crate::community::notifications::tell_staff(&state, id.get()).await;
+        crate::community::notifications::tell_staff(state, id.get()).await;
     }
     bf_db::accounts::fields::save_values(pool, id, &profile.save).await.db()?;
     if !profile.held.is_empty() {
-        crate::moderation::held::hold(&state, id.get(), "profile", None, json!({ "fields": profile.held })).await?;
+        crate::moderation::held::hold(state, id.get(), "profile", None, json!({ "fields": profile.held })).await?;
     }
     let docs: Vec<i64> = bf_db::community::legal::current_required(pool).await.db()?.iter().map(|d| d.id).collect();
     bf_db::community::legal::accept(pool, id.get(), &docs).await.db()?;
-    crate::auth::recovery::send_token_mail(&state, pool, bf_core::mail::Kind::Verify, id, &username, &email).await?;
+    if verified {
+        bf_db::accounts::security::mark_email_verified(pool, id).await.db()?;
+    } else {
+        crate::auth::recovery::send_token_mail(state, pool, bf_core::mail::Kind::Verify, id, &username, &email).await?;
+    }
     let mut res = start_session(pool, id, v.ip).await?;
     // New members land on the getting-started page, and find it again in their notifications.
     let welcome = json!({ "name": state.settings().str("site_name"), "url": "/welcome" });
@@ -255,13 +390,13 @@ async fn register(
         tracing::warn!(error = %e, "welcome notification failed");
     }
     res.headers_mut().insert(axum::http::header::LOCATION, axum::http::HeaderValue::from_static("/welcome"));
-    crate::platform::webhooks::fire(&state, "user.login", json!({ "user_id": id, "method": "register" }));
+    crate::platform::webhooks::fire(state, "user.login", json!({ "user_id": id, "method": "register" }));
     Ok(res)
 }
 
 /// The sign-up form's custom profile answers, screened: what to store with the new account, and
 /// what waits for a moderator.
-#[derive(Default)]
+#[derive(Default, serde::Serialize, Deserialize)]
 struct SignupAnswers {
     save: Vec<(i64, Option<String>)>,
     held: Vec<serde_json::Value>,
@@ -328,6 +463,11 @@ async fn already_registered(state: &AppState, v: &Viewer, pool: &PgPool, email: 
         .await
         .db()?;
     }
+    Ok(check_your_email(state, v))
+}
+
+/// The one answer to a sign-up that goes on by mail, whether or not the address was free.
+fn check_your_email(state: &AppState, v: &Viewer) -> Response {
     let f = crate::account::settings::Form1 {
         heading: bf_core::i18n::en("Check your email"),
         action: String::new(),
@@ -337,7 +477,7 @@ async fn already_registered(state: &AppState, v: &Viewer, pool: &PgPool, email: 
         error: None,
         links: vec![(bf_core::i18n::en("Back to log in"), "/login")],
     };
-    Ok(crate::account::settings::form_page(state, v, f, axum::http::StatusCode::OK))
+    crate::account::settings::form_page(state, v, f, axum::http::StatusCode::OK)
 }
 
 /// Whether site settings refuse this address: a listed domain or a temporary email service.

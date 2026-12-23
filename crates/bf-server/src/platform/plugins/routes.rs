@@ -251,7 +251,7 @@ pub(super) async fn slot_render(
     }
     let page = q.get("page").filter(|p| super::local_path(p) && p.len() <= 200).cloned().unwrap_or_default();
     let post = q.get("post").and_then(|p| p.parse::<i64>().ok());
-    let subject = super::subject::of_page(&state, &page, v.user.is_some()).await;
+    let subject = super::subject::of_page(&state, &page, v.is_member()).await;
     let html = draw(&state, &v, &slot, &page, post, subject).await;
     Ok(([(header::CONTENT_TYPE, "text/html; charset=utf-8"), (header::CACHE_CONTROL, "private, max-age=15")], html)
         .into_response())
@@ -301,7 +301,7 @@ pub(crate) async fn user_card_html(state: &AppState, v: &Viewer, user_id: i64) -
     if !bf_web::theme::plugin_output().extras.dynamic_slots.contains(bf_web::theme::CARD_SLOT) {
         return String::new();
     }
-    let subject = super::subject::user(state, user_id, v.user.is_some()).await;
+    let subject = super::subject::user(state, user_id, v.is_member()).await;
     draw(state, v, bf_web::theme::CARD_SLOT, "", None, subject).await
 }
 

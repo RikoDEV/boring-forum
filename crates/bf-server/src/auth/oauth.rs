@@ -671,7 +671,13 @@ pub(crate) async fn sign_in_external(
                 serde_json::json!({ "user_id": id, "username": final_name, "method": provider }),
             )
             .await;
-            crate::community::referrals::credit(state, &v.theme_headers, id.get(), &final_name).await;
+            crate::community::referrals::credit(
+                state,
+                crate::community::referrals::referrer(&v.theme_headers),
+                id.get(),
+                &final_name,
+            )
+            .await;
             registered = true;
             if s.bool("require_account_approval") && id.get() > 1 {
                 bf_db::accounts::users::set_approved(pool, id, false).await.db()?;

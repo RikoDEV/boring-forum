@@ -32,6 +32,49 @@ pub(crate) struct Access {
 }
 
 pub(crate) async fn access(state: &AppState, v: &Viewer, up: &Upload) -> Result<Access, AppError> {
+    let user = v.user.as_ref().map(|u| u.id.get());
+    let mut access = access_for(state, &v.actor, user, up).await?;
+    // Where the site is for members only, an account awaiting approval is not one yet.
+    let s = state.settings();
+    if v.user.is_some()
+        && !v.is_member()
+        && (s.bool("login_required") || s.bool("uploads_members_only"))
+        && access.in_content
+        && up.user_id != user
+    {
+        access.allowed = false;
+    }
+    Ok(access)
+}
+
+/// Refuses a text that names a file its writer may not open. A file is open to whoever can see a
+/// place that names it, so without this, writing its address anywhere of one's own would be enough
+/// to get it. Files `had` names already may stay.
+pub(crate) async fn check_links(state: &AppState, writer: i64, raw: &str, had: &[&str]) -> Result<(), AppError> {
+    let new: std::collections::BTreeSet<&str> = super::uploads::linked_files(raw)
+        .filter(|file| !had.iter().any(|old| super::uploads::linked_files(old).any(|f| f == *file)))
+        .collect();
+    if new.is_empty() {
+        return Ok(());
+    }
+    let pool = state.db()?;
+    let user = bf_db::accounts::users::user_by_id(pool, writer.into()).await.db()?.ok_or(AppError::Forbidden)?;
+    let mut actor = crate::http::viewer::actor_for(&user);
+    actor.denied = crate::platform::plugins::denials(state, writer, &user.groups).await;
+    for sha in new {
+        for up in uploads::by_sha(pool, sha).await.db()? {
+            if !uploads::holds(pool, up.id, writer).await.db()?
+                && !access_for(state, &actor, Some(writer), &up).await?.allowed
+            {
+                return Err(AppError::Validation("You cannot link to a file you are not allowed to open.".into()));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The rules themselves, for a viewer or for a writer who is not making the request.
+async fn access_for(state: &AppState, actor: &Actor, user: Option<i64>, up: &Upload) -> Result<Access, AppError> {
     let pool = state.db()?;
     let uses = uploads::uses(pool, up.id).await.db()?;
     if uses.is_empty() {
@@ -61,11 +104,11 @@ pub(crate) async fn access(state: &AppState, v: &Viewer, up: &Upload) -> Result<
         if old.is_empty() && !orphaned {
             return Ok(Access { allowed: true, public: true, in_content: false });
         }
-        let Some(user) = &v.user else { return Ok(Access { allowed: false, public: false, in_content: true }) };
+        let Some(me) = user else { return Ok(Access { allowed: false, public: false, in_content: true }) };
         let tree = state.forum.get(pool).await?;
-        let allowed = up.user_id == Some(user.id.get())
-            || v.actor.is_admin
-            || old.iter().any(|node| tree.perms(&v.actor, *node).has(Perms::MODERATE));
+        let allowed = up.user_id == Some(me)
+            || actor.is_admin
+            || old.iter().any(|node| tree.perms(actor, *node).has(Perms::MODERATE));
         return Ok(Access { allowed, public: false, in_content: true });
     }
     let ids = |kind: &str| uses.iter().filter(|(k, _)| k == kind).map(|(_, id)| *id).collect::<Vec<_>>();
@@ -83,14 +126,13 @@ pub(crate) async fn access(state: &AppState, v: &Viewer, up: &Upload) -> Result<
     if public {
         return Ok(Access { allowed: true, public: true, in_content: true });
     }
-    let Some(user) = &v.user else { return Ok(Access { allowed: false, public: false, in_content: true }) };
-    let me = user.id.get();
-    if up.user_id == Some(me) || v.actor.is_admin {
+    let Some(me) = user else { return Ok(Access { allowed: false, public: false, in_content: true }) };
+    if up.user_id == Some(me) || actor.is_admin {
         return Ok(Access { allowed: true, public: false, in_content: true });
     }
     // A post: readable, and visible (or the viewer moderates the forum).
     let post = homes.iter().any(|(_, node, st)| {
-        may_open(&v.actor, *node) && (st == "visible" || tree.perms(&v.actor, *node).has(Perms::MODERATE))
+        may_open(actor, *node) && (st == "visible" || tree.perms(actor, *node).has(Perms::MODERATE))
     });
     if post {
         return Ok(Access { allowed: true, public: false, in_content: true });
@@ -101,7 +143,7 @@ pub(crate) async fn access(state: &AppState, v: &Viewer, up: &Upload) -> Result<
         }
     }
     for channel in uploads::chat_homes(pool, &ids("chat")).await.db()? {
-        if crate::community::chat::viewable(state, v, channel).await.is_ok() {
+        if crate::community::chat::allowed(state, actor, me, channel).await?.is_some() {
             return Ok(Access { allowed: true, public: false, in_content: true });
         }
     }

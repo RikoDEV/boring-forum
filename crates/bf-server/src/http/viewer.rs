@@ -266,6 +266,17 @@ impl Viewer {
         self.user.as_ref().ok_or(AppError::Forbidden)
     }
 
+    /// Signed in and part of the community: an account awaiting approval is not yet, and reads no
+    /// more than a guest.
+    pub(crate) fn is_member(&self) -> bool {
+        self.user.as_ref().is_some_and(|u| u.approved)
+    }
+
+    /// `require_user` for what only members may read.
+    pub(crate) fn require_member(&self) -> Result<&users::User, AppError> {
+        self.require_user().and_then(|u| if u.approved { Ok(u) } else { Err(AppError::Forbidden) })
+    }
+
     /// Recently proved who they are. An administrator viewing the site as a member proves it with
     /// their own password (auth/sudo.rs), which gives that impersonation session its sudo window.
     pub(crate) fn has_sudo(&self) -> bool {

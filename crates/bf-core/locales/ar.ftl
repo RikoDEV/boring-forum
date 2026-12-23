@@ -3494,6 +3494,12 @@ msg-log_in_to_confirm = سجّل الدخول للتأكيد
 msg-email_verified = تم التحقق من البريد
 # Go to the forums
 msg-go_to_the_forums = اذهب إلى المنتديات
+# Sign-up needs outgoing email, which this forum has not set up. Ask its administrator.
+msg-sign_up_needs_outgoing_email_which_this_forum_has_not = يتطلب التسجيل إرسال البريد الإلكتروني، وهذا المنتدى لم يُعِدّه بعد. راجع مدير المنتدى.
+# Enter the password you chose for {name}.
+msg-enter_the_password_you_chose_for_name = أدخل كلمة المرور التي اخترتها للحساب { $name }.
+# That password is not right.
+msg-that_password_is_not_right = كلمة المرور هذه غير صحيحة.
 # That username looks too much like an existing member's.
 msg-that_username_looks_too_much_like_an_existing_member_s = يشبه اسم المستخدم هذا اسم عضو موجود أكثر مما ينبغي.
 # That invite code is no longer valid.
@@ -3531,10 +3537,10 @@ msg-that_was_quick_please_wait_a_moment_and_submit_again = كان ذلك سري�
 msg-you_must_be_at_least_min_age_years_old_to_register = يجب ألا يقل عمرك عن { $min_age } سنة للتسجيل.
 # Please accept the terms and privacy policy.
 msg-please_accept_the_terms_and_privacy_policy = يُرجى قبول الشروط وسياسة الخصوصية.
-# Check your email
-msg-check_your_email = تحقق من بريدك الإلكتروني
 # Password
 msg-password = كلمة المرور
+# Check your email
+msg-check_your_email = تحقق من بريدك الإلكتروني
 # Authenticator code
 msg-authenticator_code = رمز تطبيق المصادقة
 # Confirm it's you
@@ -3749,6 +3755,8 @@ msg-a_capacity_is_a_whole_number_of_people = السعة عدد صحيح من ا�
 msg-the_capacity_cannot_be_lower_than_the_number_of_people = لا يمكن أن تكون السعة أقل من عدد الأشخاص الذين سيحضرون بالفعل.
 # unknown RSVP
 msg-unknown_rsvp = رد غير معروف على الدعوة
+# This topic is closed.
+msg-this_topic_is_closed = هذا الموضوع مغلق.
 # This event is full.
 msg-this_event_is_full = هذا الحدث ممتلئ.
 # repeats daily
@@ -4244,8 +4252,6 @@ msg-move = انتقال
 msg-l_is_not_an_account_address_https = { $l } ليس عنوان حساب (https://…).
 # Could not find that account: {e}
 msg-could_not_find_that_account_e = تعذّر العثور على هذا الحساب: { $e }
-# This topic is closed.
-msg-this_topic_is_closed = هذا الموضوع مغلق.
 # The first post cannot be its own answer.
 msg-the_first_post_cannot_be_its_own_answer = لا يمكن أن تكون المشاركة الأولى إجابة لنفسها.
 # The request body is not valid.
@@ -4457,6 +4463,8 @@ msg-links_to_domain_are_not_allowed_here = الروابط إلى { $domain } غ�
 msg-title = العنوان
 # Text (Markdown)
 msg-text_markdown = النص (Markdown)
+# You cannot link to a file you are not allowed to open.
+msg-you_cannot_link_to_a_file_you_are_not_allowed_to_open = لا يمكنك الربط بملف لا يُسمح لك بفتحه.
 # The file is empty.
 msg-the_file_is_empty = الملف فارغ.
 # That file type is not allowed.
@@ -6006,22 +6014,6 @@ js-dismiss = تجاهل
 js-name_is_typing = { $name } يكتب…
 # New message
 js-new_message = رسالة جديدة
-# Get notified about replies and mentions, even when this tab is closed?
-js-get_notified_about_replies_and_mentions_even_when_this = هل تريد تلقي إشعارات بالردود والإشارات حتى عند إغلاق هذا التبويب؟
-# Turn on
-js-turn_on = تشغيل
-# Not now
-js-not_now = ليس الآن
-# Turn off browser notifications
-js-turn_off_browser_notifications = إيقاف إشعارات المتصفح
-# Turn on browser notifications
-js-turn_on_browser_notifications = تفعيل إشعارات المتصفح
-# Browser notifications are on for this device.
-js-browser_notifications_are_on_for_this_device = إشعارات المتصفح مفعّلة على هذا الجهاز.
-# Could not turn them on
-js-could_not_turn_them_on = تعذّر تفعيلها
-# Could not turn them on. Check this site's notification permission.
-js-could_not_turn_them_on_check_this_site_s_notification = تعذّر تفعيلها. تحقق من إذن الإشعارات لهذا الموقع.
 # Loading…
 js-loading = جارٍ التحميل…
 # Could not load this list.
@@ -6098,6 +6090,22 @@ js-save_position = حفظ الموضع
 js-the_position_could_not_be_saved = تعذّر حفظ الموضع.
 # The picture could not be removed.
 js-the_picture_could_not_be_removed = تعذّرت إزالة الصورة.
+# Get notified about replies and mentions, even when this tab is closed?
+js-get_notified_about_replies_and_mentions_even_when_this = هل تريد تلقي إشعارات بالردود والإشارات حتى عند إغلاق هذا التبويب؟
+# Turn on
+js-turn_on = تشغيل
+# Not now
+js-not_now = ليس الآن
+# Turn off browser notifications
+js-turn_off_browser_notifications = إيقاف إشعارات المتصفح
+# Turn on browser notifications
+js-turn_on_browser_notifications = تفعيل إشعارات المتصفح
+# Browser notifications are on for this device.
+js-browser_notifications_are_on_for_this_device = إشعارات المتصفح مفعّلة على هذا الجهاز.
+# Could not turn them on
+js-could_not_turn_them_on = تعذّر تفعيلها
+# Could not turn them on. Check this site's notification permission.
+js-could_not_turn_them_on_check_this_site_s_notification = تعذّر تفعيلها. تحقق من إذن الإشعارات لهذا الموقع.
 # Discussion
 js-discussion = نقاش
 # Questions and answers

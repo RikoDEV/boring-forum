@@ -3328,6 +3328,12 @@ msg-log_in_to_confirm = Zaloguj się, aby potwierdzić
 msg-email_verified = E-mail zweryfikowany
 # Go to the forums
 msg-go_to_the_forums = Przejdź do forów
+# Sign-up needs outgoing email, which this forum has not set up. Ask its administrator.
+msg-sign_up_needs_outgoing_email_which_this_forum_has_not = Rejestracja wymaga wysyłki e-maili, a na tym forum nie jest ona skonfigurowana. Zwróć się do administratora.
+# Enter the password you chose for {name}.
+msg-enter_the_password_you_chose_for_name = Wpisz hasło wybrane dla konta { $name }.
+# That password is not right.
+msg-that_password_is_not_right = To hasło jest nieprawidłowe.
 # That username looks too much like an existing member's.
 msg-that_username_looks_too_much_like_an_existing_member_s = Ta nazwa jest zbyt podobna do nazwy istniejącego użytkownika.
 # That invite code is no longer valid.
@@ -3365,10 +3371,10 @@ msg-that_was_quick_please_wait_a_moment_and_submit_again = Szybko! Poczekaj chwi
 msg-you_must_be_at_least_min_age_years_old_to_register = Aby się zarejestrować, musisz mieć co najmniej { $min_age } lat.
 # Please accept the terms and privacy policy.
 msg-please_accept_the_terms_and_privacy_policy = Zaakceptuj regulamin i politykę prywatności.
-# Check your email
-msg-check_your_email = Sprawdź swoją skrzynkę
 # Password
 msg-password = Hasło
+# Check your email
+msg-check_your_email = Sprawdź swoją skrzynkę
 # Authenticator code
 msg-authenticator_code = Kod z aplikacji uwierzytelniającej
 # Confirm it's you
@@ -3583,6 +3589,8 @@ msg-a_capacity_is_a_whole_number_of_people = Liczba miejsc to liczba całkowita 
 msg-the_capacity_cannot_be_lower_than_the_number_of_people = Limit miejsc nie może być mniejszy niż liczba osób, które już się zapisały.
 # unknown RSVP
 msg-unknown_rsvp = nieznana odpowiedź na zaproszenie
+# This topic is closed.
+msg-this_topic_is_closed = Ten temat jest zamknięty.
 # This event is full.
 msg-this_event_is_full = To wydarzenie jest pełne.
 # repeats daily
@@ -4078,8 +4086,6 @@ msg-move = Przenieś
 msg-l_is_not_an_account_address_https = { $l } nie jest adresem konta (https://…).
 # Could not find that account: {e}
 msg-could_not_find_that_account_e = Nie znaleziono tego konta: { $e }
-# This topic is closed.
-msg-this_topic_is_closed = Ten temat jest zamknięty.
 # The first post cannot be its own answer.
 msg-the_first_post_cannot_be_its_own_answer = Pierwszy post nie może być odpowiedzią na samego siebie.
 # The request body is not valid.
@@ -4291,6 +4297,8 @@ msg-links_to_domain_are_not_allowed_here = Linki do { $domain } nie są tu dozwo
 msg-title = Tytuł
 # Text (Markdown)
 msg-text_markdown = Tekst (Markdown)
+# You cannot link to a file you are not allowed to open.
+msg-you_cannot_link_to_a_file_you_are_not_allowed_to_open = Nie możesz linkować do pliku, którego nie wolno ci otworzyć.
 # The file is empty.
 msg-the_file_is_empty = Plik jest pusty.
 # That file type is not allowed.
@@ -5840,22 +5848,6 @@ js-dismiss = Zamknij
 js-name_is_typing = { $name } pisze…
 # New message
 js-new_message = Nowa wiadomość
-# Get notified about replies and mentions, even when this tab is closed?
-js-get_notified_about_replies_and_mentions_even_when_this = Chcesz dostawać powiadomienia o odpowiedziach i wzmiankach, także gdy ta karta jest zamknięta?
-# Turn on
-js-turn_on = Włącz
-# Not now
-js-not_now = Nie teraz
-# Turn off browser notifications
-js-turn_off_browser_notifications = Wyłącz powiadomienia przeglądarki
-# Turn on browser notifications
-js-turn_on_browser_notifications = Włącz powiadomienia w przeglądarce
-# Browser notifications are on for this device.
-js-browser_notifications_are_on_for_this_device = Powiadomienia przeglądarki są włączone na tym urządzeniu.
-# Could not turn them on
-js-could_not_turn_them_on = Nie udało się ich włączyć
-# Could not turn them on. Check this site's notification permission.
-js-could_not_turn_them_on_check_this_site_s_notification = Nie udało się ich włączyć. Sprawdź uprawnienia tej strony do powiadomień.
 # Loading…
 js-loading = Wczytywanie…
 # Could not load this list.
@@ -5932,6 +5924,22 @@ js-save_position = Zapisz położenie
 js-the_position_could_not_be_saved = Nie udało się zapisać położenia.
 # The picture could not be removed.
 js-the_picture_could_not_be_removed = Nie udało się usunąć obrazu.
+# Get notified about replies and mentions, even when this tab is closed?
+js-get_notified_about_replies_and_mentions_even_when_this = Chcesz dostawać powiadomienia o odpowiedziach i wzmiankach, także gdy ta karta jest zamknięta?
+# Turn on
+js-turn_on = Włącz
+# Not now
+js-not_now = Nie teraz
+# Turn off browser notifications
+js-turn_off_browser_notifications = Wyłącz powiadomienia przeglądarki
+# Turn on browser notifications
+js-turn_on_browser_notifications = Włącz powiadomienia w przeglądarce
+# Browser notifications are on for this device.
+js-browser_notifications_are_on_for_this_device = Powiadomienia przeglądarki są włączone na tym urządzeniu.
+# Could not turn them on
+js-could_not_turn_them_on = Nie udało się ich włączyć
+# Could not turn them on. Check this site's notification permission.
+js-could_not_turn_them_on_check_this_site_s_notification = Nie udało się ich włączyć. Sprawdź uprawnienia tej strony do powiadomień.
 # Discussion
 js-discussion = Dyskusja
 # Questions and answers

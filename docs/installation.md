@@ -12,8 +12,8 @@ is shorter; for every setting see [Configuration](configuration.md).
 - **A machine that can run the container image** (any Linux host with Docker), or a Rust toolchain
   to build the binary yourself.
 - **A domain name and TLS** for a public site, from a reverse proxy or from the server itself.
-- **An SMTP account** if you want the forum to send email: sign-up confirmation, password
-  resets and notifications.
+- **An SMTP account**, to let people sign up (each new account is confirmed by email) and for
+  password resets and notifications.
 
 Node.js is only needed to build the front end from source; the container image already holds it.
 
@@ -130,8 +130,9 @@ BF_MAIL_FROM="Example Forum <noreply@example.com>"
 ```
 
 Outgoing mail is queued and retried. **Admin, Mail** shows what was sent and what failed, so that
-is the first place to look if sign-up mails do not arrive. With no SMTP set the forum still works,
-but nobody gets confirmation, reset or notification mail.
+is the first place to look if sign-up mails do not arrive. With no SMTP set, nobody can sign up
+past the first (administrator) account, because a new account is made through a link mailed to its
+address, and nobody gets reset or notification mail.
 
 ## Check the configuration
 

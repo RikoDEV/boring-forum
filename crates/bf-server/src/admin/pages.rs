@@ -202,7 +202,7 @@ pub(crate) async fn render_page(
         return Err(AppError::NotFound);
     }
     let allowed = match p.visibility.as_str() {
-        "members" => v.user.is_some(),
+        "members" => v.is_member(),
         "staff" => staff,
         _ => true,
     };

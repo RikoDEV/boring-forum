@@ -47,12 +47,17 @@ async fn link(
     Ok(res)
 }
 
+/// The member whose link brought this browser here.
+pub(crate) fn referrer(headers: &HeaderMap) -> Option<i64> {
+    cookie(headers, COOKIE).and_then(|c| c.parse().ok())
+}
+
 /// After a sign-up: credits the referrer from the cookie, if any, and tells them.
-pub(crate) async fn credit(state: &AppState, headers: &HeaderMap, user: i64, username: &str) {
+pub(crate) async fn credit(state: &AppState, referrer: Option<i64>, user: i64, username: &str) {
     if !state.settings().bool("referrals_enabled") {
         return;
     }
-    let Some(referrer) = cookie(headers, COOKIE).and_then(|c| c.parse::<i64>().ok()) else { return };
+    let Some(referrer) = referrer else { return };
     let Some(pool) = &state.pool else { return };
     match db::set_referrer(pool, user, referrer).await {
         Ok(true) => {

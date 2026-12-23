@@ -189,7 +189,7 @@ describe("likes, listing, edit grace", () => {
     const tryEmail = async (username: string, email: string) => {
       const c = forum.client();
       await c.get("/register");
-      return c.form("/register", { ...reg, username, email });
+      return c.signUp({ ...reg, username, email });
     };
     expect((await setting(alice, "block_disposable_emails", true)).status).toBe(204);
     const refused = await tryEmail("tempa", "x@mailinator.com");
@@ -223,7 +223,7 @@ describe("likes, listing, edit grace", () => {
     const register = async (username: string, altcha?: string) => {
       const c = forum.client();
       expect((await c.get("/register")).text).toContain('data-island="altcha"');
-      return c.form("/register", { username, email: `${username}@example.com`, password: "a long enough passphrase", accept: 1, ...(altcha ? { altcha } : {}) });
+      return c.signUp({ username, email: `${username}@example.com`, password: "a long enough passphrase", accept: 1, ...(altcha ? { altcha } : {}) });
     };
     expect((await register("altchaa")).status).toBe(422);
     expect((await register("altchab", "bm90IGEgc29sdXRpb24=")).status).toBe(422);
@@ -256,7 +256,7 @@ describe("likes, listing, edit grace", () => {
     const reg = { username: "carol", email: "carol@example.com", password: "carol long passphrase" };
     expect((await c.form("/register", { ...reg, birth_date: "1990-01-01" })).status).toBe(422);
     expect((await c.form("/register", { ...reg, birth_date: `${new Date().getFullYear()}-01-01`, accept: 1 })).status).toBe(422);
-    expect((await c.form("/register", { ...reg, birth_date: "1990-01-01", accept: 1 })).status).toBe(303);
+    expect((await c.signUp({ ...reg, birth_date: "1990-01-01", accept: 1 })).status).toBe(303);
     const post = { title: "Carol first topic here", body: "Hello everyone from Carol" };
     // An account awaiting approval is read-only (viewer.rs: silenced || !approved): refused, not validated.
     expect((await c.form(`/c/${s.FORUM}/new`, post)).status).toBe(403);

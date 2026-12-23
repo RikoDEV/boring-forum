@@ -196,9 +196,9 @@ pub(crate) fn visit(state: &AppState, v: &Viewer, headers: &HeaderMap, page: &st
     seen.bots.retain(|_, at| now.duration_since(*at) < WINDOW);
     let agent = headers.get(header::USER_AGENT).and_then(|h| h.to_str().ok()).unwrap_or("");
     match v.user.as_ref() {
-        // Members hiding their last-seen time stay out of the names, as in the online list, but
-        // still count as someone being here.
-        Some(u) if u.hide_last_seen => {
+        // Members who hide their last-seen time or their profile stay out of the names, as in the
+        // online list, but still count as someone being here.
+        Some(u) if u.hide_presence => {
             seen.guests.insert(hash_of(&["u", &u.id.get().to_string()]), now);
         }
         Some(u) => {

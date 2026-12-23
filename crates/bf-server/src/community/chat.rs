@@ -67,19 +67,32 @@ fn enabled(state: &AppState) -> Result<(), AppError> {
 /// The channel, if this viewer may see it. Unknown and forbidden look the same.
 pub(crate) async fn viewable(state: &AppState, v: &Viewer, id: i64) -> Result<chat::Channel, AppError> {
     enabled(state)?;
-    let user = v.require_user()?;
+    let user = v.require_member()?;
+    allowed(state, &v.actor, user.id.get(), id).await?.ok_or(AppError::NotFound)
+}
+
+/// The channel, if this member, with these rights, may see it.
+pub(crate) async fn allowed(
+    state: &AppState,
+    actor: &bf_core::perms::Actor,
+    user: i64,
+    id: i64,
+) -> Result<Option<chat::Channel>, AppError> {
+    if enabled(state).is_err() {
+        return Ok(None);
+    }
     let pool = state.db()?;
-    let c = chat::channel(pool, id).await.db()?.ok_or(AppError::NotFound)?;
+    let Some(c) = chat::channel(pool, id).await.db()? else { return Ok(None) };
     // Invite-only channels stay private from staff too, like direct messages.
     let allowed = match (c.kind.as_str(), c.access.as_str()) {
-        ("dm", _) | (_, "invite") => chat::is_member(pool, id, user.id.get()).await.db()?,
+        ("dm", _) | (_, "invite") => chat::is_member(pool, id, user).await.db()?,
         (_, "groups") => {
             // Current groups decide: having joined once is no pass after the rules change.
-            v.actor.is_admin || chat::group_allowed(pool, id, &bf_core::ids::raw(&v.actor.groups)).await.db()?
+            actor.is_admin || chat::group_allowed(pool, id, &bf_core::ids::raw(&actor.groups)).await.db()?
         }
         _ => true,
     };
-    if allowed { Ok(c) } else { Err(AppError::NotFound) }
+    Ok(allowed.then_some(c))
 }
 
 /// The message and channel, if the viewer can see them.

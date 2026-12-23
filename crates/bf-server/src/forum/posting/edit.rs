@@ -118,6 +118,7 @@ pub(crate) async fn edit(
     // An edit is held to the same rules as a new post: blocked words, plugin filters and limits.
     let tree = state.forum.get(state.db()?).await?;
     crate::forum::uploads::check_attach(tree.perms(&v.actor, t.node_id), &f.body, &[&p.raw])?;
+    crate::forum::upload_access::check_links(&state, user.id.get(), &f.body, &[&p.raw]).await?;
     let screened = screen(
         &state,
         &tree,

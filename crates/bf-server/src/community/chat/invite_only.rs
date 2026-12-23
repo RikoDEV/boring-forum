@@ -30,7 +30,7 @@ pub(super) async fn member_channel(
 ) -> Result<Response, AppError> {
     enabled(&state)?;
     v.check_csrf_headers(&headers)?;
-    let user = v.require_user()?;
+    let user = v.require_member()?;
     if v.actor.silenced
         || (!is_staff(&v) && i64::from(user.trust_level) < state.settings().int("chat_create_min_trust_level"))
     {
@@ -60,7 +60,7 @@ pub(super) async fn managed(state: &AppState, v: &Viewer, id: i64) -> Result<cha
     if c.kind != "public" || c.access != "invite" {
         return Err(AppError::Validation("Only invite-only channels have a member list to manage.".into()));
     }
-    if c.created_by != Some((v.require_user()?.id).get()) && !is_staff(v) {
+    if c.created_by != Some((v.require_member()?.id).get()) && !is_staff(v) {
         return Err(AppError::Forbidden);
     }
     Ok(c)
@@ -92,7 +92,7 @@ pub(super) async fn add_member(
     v.check_csrf_headers(&headers)?;
     let c = managed(&state, &v, id).await?;
     writable(&v, &c)?;
-    let user = v.require_user()?;
+    let user = v.require_member()?;
     let pool = state.db()?;
     let person = crate::community::clubs::member_named(pool, &b.username).await?;
     // The "who can message me" setting keeps a member out of channels others start, too.

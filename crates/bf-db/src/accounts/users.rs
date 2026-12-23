@@ -16,7 +16,8 @@ pub struct User {
     pub primary_group_id: GroupId,
     pub is_admin: bool,
     pub silenced: bool,
-    pub hide_last_seen: bool,
+    /// Not to be named as being here: the last-seen time is hidden or the profile is not public.
+    pub hide_presence: bool,
     pub post_count: i32,
     pub email_verified: bool,
     pub approved: bool,
@@ -60,7 +61,7 @@ macro_rules! user_cols {
         "u.id, u.username, u.email, u.password_hash, u.primary_group_id,
     EXISTS (SELECT 1 FROM groups g WHERE g.is_admin AND (g.id = u.primary_group_id
         OR g.id IN (SELECT group_id FROM user_secondary_groups WHERE user_id = u.id))) AS is_admin,
-    coalesce(u.silenced_until > now(), false) AS silenced, u.hide_last_seen, u.post_count, u.email_verified_at IS NOT NULL AS email_verified, u.approved,
+    coalesce(u.silenced_until > now(), false) AS silenced, (u.hide_last_seen OR u.profile_visibility <> 'everyone') AS hide_presence, u.post_count, u.email_verified_at IS NOT NULL AS email_verified, u.approved,
     EXISTS (SELECT 1 FROM (SELECT DISTINCT ON (kind) id FROM legal_documents WHERE kind IN ('terms', 'privacy')
                            ORDER BY kind, version DESC) d
             WHERE NOT EXISTS (SELECT 1 FROM user_legal_acceptances a WHERE a.user_id = u.id AND a.document_id = d.id)) AS legal_pending,

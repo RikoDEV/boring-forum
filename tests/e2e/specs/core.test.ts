@@ -1,7 +1,6 @@
 // Registration, topics, moderation, profiles, uploads, drafts.
 import { describe, expect, it } from "vitest";
 import { Client, idFrom, useForum } from "../lib/forum.ts";
-import { mailLink } from "../lib/seed.ts";
 
 const forum = useForum();
 let alice: Client, bob: Client, guest: Client;
@@ -199,9 +198,9 @@ describe("topic moderation", () => {
       expect((await bob.form("/u/2/ignore", { on: 1 })).status).toBe(422);
     });
     it("watching a forum notifies in app and by mail", async () => {
-      // Mail goes only to an address the member has confirmed.
-      const verify = await mailLink(forum, "bob@example.com", "/verify/");
-      expect((await bob.form(verify)).text).toContain("Email verified");
+      // Mail goes only to a confirmed address, which signing up through the mailed link already did.
+      const confirmed = await forum.sql("SELECT email_verified_at IS NOT NULL AS ok FROM users WHERE username_lower = 'bob'");
+      expect(confirmed.rows[0].ok).toBe(true);
       expect((await bob.form(`/c/${FORUM}/follow`, { level: "watch" })).status).toBe(303);
       expect((await bob.get(`/c/introductions/${FORUM}`)).text).toContain('value="watch" aria-current="true"');
       expect((await bob.form("/settings/notifications", { reply_app: "on", reply_email: "on", mention_app: "on" })).status).toBe(303);

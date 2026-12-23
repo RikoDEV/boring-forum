@@ -147,7 +147,13 @@ async fn push_is_queued_per_device_limited_by_notification_and_retried() {
     let u = user(&pool, &format!("ps{tag}")).await;
     let endpoints: Vec<String> = (0..3).map(|i| format!("https://push.example/{tag}/{i}")).collect();
     for e in &endpoints {
-        push::add(&pool, u, e, "k", "a").await.expect("subscribe");
+        sqlx::query("INSERT INTO sessions (token_digest, user_id, expires_at) VALUES ($1, $2, now() + interval '1 day') ON CONFLICT DO NOTHING")
+            .bind(format!("push{tag}"))
+            .bind(u)
+            .execute(&pool)
+            .await
+            .expect("session");
+        push::add(&pool, u, &format!("push{tag}"), e, "k", "a").await.expect("subscribe");
     }
     let mut ns = Vec::new();
     for i in 0..3 {

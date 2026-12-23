@@ -424,19 +424,33 @@ pub async fn impersonation_trail(State(state): State<AppState>, v: Viewer, req: 
 
 pub async fn login_gate(State(state): State<AppState>, v: Viewer, req: Request, next: Next) -> Response {
     let read = req.method() == Method::GET || req.method() == Method::HEAD;
-    if !read || v.user.is_some() || v.actor.is_admin || !state.settings().bool("login_required") {
+    if !read || v.is_member() || v.actor.is_admin || !state.settings().bool("login_required") {
         return next.run(req).await;
     }
-    if open_to_guests(req.uri().path()) {
+    let path = req.uri().path();
+    if open_to_guests(path) {
         return next.run(req).await;
     }
-    if req.uri().path().starts_with("/api/") {
+    // Registering is not being let in: until approval, only the account's own pages.
+    if v.user.is_some() {
+        if open_to_pending(path) {
+            return next.run(req).await;
+        }
+        return crate::moderation::review::awaiting_approval(&state, &v);
+    }
+    if path.starts_with("/api/") {
         return AppError::Forbidden.into_response();
     }
     axum::response::Redirect::to("/login").into_response()
 }
 
 /// What a guest may still read while `login_required` is on.
+/// What an account awaiting approval may also open on a site that requires login: its settings,
+/// and what those pages load. `upload_access` holds its files to its own.
+fn open_to_pending(path: &str) -> bool {
+    ["/settings", "/avatar/", "/theme/", "/uploads/", "/api/v1/csrf"].iter().any(|p| path.starts_with(p))
+}
+
 fn open_to_guests(path: &str) -> bool {
     [
         "/assets/",

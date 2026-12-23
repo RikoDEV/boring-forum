@@ -27,6 +27,30 @@ console.log(String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, "0"));' "
 
 check "healthz" "$(curl -s -o /dev/null -w '%{http_code}' $B/healthz)" 200
 
+# Past the first account, one is made through the mailed link (needs BF_MAIL_DIR):
+# signup <cookie jar> <form data> prints the last status.
+signup() {
+  local code email password token link=
+  code=$(curl -s -o /dev/null -w '%{http_code}' -c "$1" -b "$1" --data "$2" $B/register)
+  [ "$code" = 200 ] || { echo "$code"; return; }
+  email=$(tr '&' '\n' <<<"$2" | sed -n 's/^email=//p'); password=$(tr '&' '\n' <<<"$2" | sed -n 's/^password=//p')
+  token=$(tr '&' '\n' <<<"$2" | sed -n 's/^csrf=//p')
+  for _ in $(seq 100); do
+    link=$(python3 - "$MAIL" "$email" <<'PY'
+import email, glob, re, sys
+for f in sorted(glob.glob(sys.argv[1] + "/*.eml"), reverse=True):
+    m = email.message_from_bytes(open(f, "rb").read())
+    found = sys.argv[2] in str(m["To"]) and re.search(r"/verify/[0-9a-f]{64}", m.get_payload(decode=True).decode())
+    if found:
+        print(found.group(0))
+        break
+PY
+)
+    [ -n "$link" ] && break
+    sleep 0.2
+  done
+  curl -s -o /dev/null -w '%{http_code}' -c "$1" -b "$1" --data "csrf=$token&password=$password" "$B$link"
+}
 curl -s -c $J -b $J $B/register >/dev/null
 T=$(csrf $J)
 check "register admin" "$(curl -s -o /dev/null -w '%{http_code}' -c $J -b $J --data "csrf=$T&username=alice&email=alice@example.com&password=correct horse battery" $B/register)" 303
@@ -38,7 +62,7 @@ check "create forum" "$FORUM" 2
 
 curl -s -c $K -b $K $B/register >/dev/null
 T2=$(csrf $K)
-check "register bob" "$(curl -s -o /dev/null -w '%{http_code}' -c $K -b $K --data "csrf=$T2&username=bob&email=bob@example.com&password=another long passphrase" $B/register)" 303
+check "register bob" "$(signup $K "csrf=$T2&username=bob&email=bob@example.com&password=another long passphrase")" 303
 
 LOC=$(curl -s -o /dev/null -w '%{redirect_url}' -b $J --data-urlencode "csrf=$T" --data-urlencode "title=Hello from Alice" --data-urlencode "body=First post, hi @bob! **bold** <script>alert(1)</script>" $B/forum/$FORUM/new)
 has "new topic redirects to topic" "$LOC" "/topic/1-hello-from-alice/"
@@ -322,7 +346,7 @@ REG="csrf=$TC&username=carol&email=carol@example.com&password=carol long passphr
 has "register shows terms" "$(curl -s -b $C $B/register)" 'href="/legal/terms"'
 check "must accept terms" "$(curl -s -o /dev/null -w '%{http_code}' -c $C -b $C --data "$REG&birth_date=1990-01-01" $B/register)" 422
 check "too young" "$(curl -s -o /dev/null -w '%{http_code}' -c $C -b $C --data "$REG&birth_date=$(date +%Y)-01-01&accept=1" $B/register)" 422
-check "carol registers" "$(curl -s -o /dev/null -w '%{http_code}' -c $C -b $C --data "$REG&birth_date=1990-01-01&accept=1" $B/register)" 303
+check "carol registers" "$(signup $C "$REG&birth_date=1990-01-01&accept=1")" 303
 check "unapproved carol cannot post" "$(curl -s -o /dev/null -w '%{http_code}' -b $C --data-urlencode "csrf=$TC" --data-urlencode "title=Carol first topic here" --data-urlencode "body=Hello everyone from Carol" $B/forum/$FORUM/new)" 422
 has "admin sees carol awaiting approval" "$(A "$B/api/v1/admin/users?q=carol")" '"approved":false'
 CID=$(A "$B/api/v1/admin/users?q=carol" | grep -oE '"id":[0-9]+' | head -1 | grep -oE '[0-9]+')
@@ -403,7 +427,7 @@ has "register asks the question" "$(curl -s -b $E $B/register)" "Favourite langu
 REGE="csrf=$TE&username=erin&email=erin@example.com&password=erin long passphrase&accept=1"
 check "required question enforced" "$(curl -s -o /dev/null -w '%{http_code}' -c $E -b $E --data "$REGE" $B/register)" 422
 check "bad option rejected" "$(curl -s -o /dev/null -w '%{http_code}' -c $E -b $E --data "$REGE&field_$FLD=Cobol" $B/register)" 422
-check "erin registers" "$(curl -s -o /dev/null -w '%{http_code}' -c $E -b $E --data "$REGE&field_$FLD=Rust" $B/register)" 303
+check "erin registers" "$(signup $E "$REGE&field_$FLD=Rust")" 303
 EID=$(A "$B/api/v1/admin/users?q=erin" | grep -oE '"id":[0-9]+' | head -1 | grep -oE '[0-9]+')
 has "answer on profile" "$(curl -s $B/profile/$EID-erin/)" "<dt>Favourite language</dt><dd>Rust</dd>"
 has "answer editable in settings" "$(curl -s -b $E $B/settings)" "<option selected>Rust</option>"
@@ -476,7 +500,7 @@ check "honeypot rejects bots" "$(curl -s -o /dev/null -w '%{http_code}' -c $H -b
 A -o /dev/null -X PUT -d '{"value":30}' $B/api/v1/admin/settings/min_register_seconds
 TSNOW=$(grep -oE 'name="ts" value="[0-9]+"' <<<"$(curl -s -b $H $B/register)" | grep -oE '[0-9]+')
 check "too-fast sign-up rejected" "$(curl -s -o /dev/null -w '%{http_code}' -c $H -b $H --data "$REGH&ts=$TSNOW" $B/register)" 422
-check "patient sign-up accepted" "$(curl -s -o /dev/null -w '%{http_code}' -c $H -b $H --data "$REGH&ts=$((TSNOW - 60))" $B/register)" 303
+check "patient sign-up accepted" "$(signup $H "$REGH&ts=$((TSNOW - 60))")" 303
 A -o /dev/null -X PUT -d '{"value":0}' $B/api/v1/admin/settings/min_register_seconds
 rm -f $H
 

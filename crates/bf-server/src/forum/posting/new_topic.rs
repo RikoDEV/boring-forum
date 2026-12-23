@@ -221,6 +221,13 @@ pub(super) async fn new_topic(
     }
     // The forum's own template may link files; the member adds more only with the right to.
     crate::forum::uploads::check_attach(perms, &f.body, &[node.template_md.as_deref().unwrap_or_default()])?;
+    crate::forum::upload_access::check_links(
+        &state,
+        user.id.get(),
+        &f.body,
+        &[node.template_md.as_deref().unwrap_or_default()],
+    )
+    .await?;
     // An event is checked before the topic exists: a bad date must not leave a topic behind.
     let event = if f.event_date.trim().is_empty() {
         None

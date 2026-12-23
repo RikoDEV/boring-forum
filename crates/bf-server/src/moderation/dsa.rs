@@ -819,7 +819,8 @@ async fn transparency(
             appeals_upheld: r.appeals_upheld,
         },
     };
-    Ok(page(render(&body), set, true))
+    // A signed-in member's page carries their name and token: only a guest's may be shared.
+    Ok(page(render(&body), set, v.user.is_none()))
 }
 
 #[cfg(test)]

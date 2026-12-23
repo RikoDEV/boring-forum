@@ -283,7 +283,7 @@ pub(crate) fn upload_refs(raw: &str) -> Vec<String> {
 }
 
 /// The content hashes of the uploaded files a text links, thumbnails included.
-fn linked_files(raw: &str) -> impl Iterator<Item = &str> {
+pub(crate) fn linked_files(raw: &str) -> impl Iterator<Item = &str> {
     raw.match_indices("/uploads/").filter_map(|(i, found)| {
         let rest = &raw[i + found.len()..];
         let sha = rest.get(..64).filter(|s| s.bytes().all(|b| b.is_ascii_hexdigit()))?;

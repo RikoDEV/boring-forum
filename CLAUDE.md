@@ -22,8 +22,9 @@ node scripts/shot.mjs <url> <out.png> [--cookie "…"] [--click <selector>]… [
 ### Signing in for screenshots
 
 The dev accounts `siteadmin` and `user` hold the owner's real data: never change them. Use a
-throwaway account. Register over HTTP, promote it with SQL when an admin is needed, and demote it
-afterwards:
+throwaway account. Register over HTTP and finish it through the mailed link (`POST /verify/<token>`
+with `csrf` and `password`; the mail is in `data/mail` or `mail_outbox.body`), promote it with SQL
+when an admin is needed, and demote it afterwards:
 
 ```sh
 MSYS_NO_PATHCONV=1 wsl.exe -d Debian --cd /mnt/c/Users/jacek/Desktop/boring-forum -- \

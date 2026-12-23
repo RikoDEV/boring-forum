@@ -38,7 +38,7 @@ pub(super) async fn screen(
     raw: &str,
     new: bool,
 ) -> Result<(String, bf_cook::Cooked, bool), AppError> {
-    let user = v.require_user()?;
+    let user = v.require_member()?;
     let pool = state.db()?;
     let s = state.settings();
     let staff = is_staff(v);
@@ -133,7 +133,7 @@ pub(super) async fn send(
     let c = viewable(&state, &v, id).await?;
     writable(&v, &c)?;
     check_length(&state, &b.raw)?;
-    let user = v.require_user()?;
+    let user = v.require_member()?;
     let pool = state.db()?;
     let (raw, _, held) = screen(&state, &v, &c, b.raw.trim(), true).await?;
     if held {
@@ -178,6 +178,7 @@ pub(crate) async fn deliver_message(
 ) -> Result<chat::Message, AppError> {
     let pool = state.db()?;
     let c = chat::channel(pool, id).await.db()?.ok_or(AppError::NotFound)?;
+    crate::forum::upload_access::check_links(state, from.0, raw, &[]).await?;
     let from_raw = raw.to_owned();
     let cooked = tokio::task::spawn_blocking(move || bf_cook::cook(&from_raw)).await.map_err(AppError::internal)?;
     let msg_id = chat::send(pool, id, from.0, raw, &cooked.html, reply_to).await.db()?;
@@ -198,6 +199,10 @@ pub(crate) async fn deliver_message(
 
 /// Edits a message. Also used when a held edit is approved.
 pub(crate) async fn deliver_edit(state: &AppState, id: i64, raw: &str) -> Result<(), AppError> {
+    let m = chat::message(state.db()?, id).await.db()?.ok_or(AppError::NotFound)?;
+    if let Some(author) = m.user_id {
+        crate::forum::upload_access::check_links(state, author, raw, &[&m.raw]).await?;
+    }
     let html = bf_cook::cook(raw).html;
     chat::edit(state.db()?, id, raw, &html).await.db()?;
     changed(state, id).await.map(|_| ())

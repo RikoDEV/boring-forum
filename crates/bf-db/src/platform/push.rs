@@ -4,22 +4,36 @@ use sqlx::PgPool;
 
 type Error = sqlx::Error;
 
-pub async fn add(pool: &PgPool, user: i64, endpoint: &str, p256dh: &str, auth: &str) -> Result<(), Error> {
+/// Subscribes a device for as long as the sign-in `session` lasts.
+pub async fn add(
+    pool: &PgPool,
+    user: i64,
+    session: &str,
+    endpoint: &str,
+    p256dh: &str,
+    auth: &str,
+) -> Result<(), Error> {
     sqlx::query(
-        "INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth) VALUES ($1, $2, $3, $4)
-         ON CONFLICT (endpoint) DO UPDATE SET user_id = EXCLUDED.user_id, p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth",
+        "INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth, session_digest) VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (endpoint) DO UPDATE SET user_id = EXCLUDED.user_id, p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth,
+             session_digest = EXCLUDED.session_digest",
     )
     .bind(endpoint)
     .bind(user)
     .bind(p256dh)
     .bind(auth)
+    .bind(session)
     .execute(pool)
     .await
     .map(|_| ())
 }
 
-pub async fn count_for(pool: &PgPool, user: i64) -> Result<i64, Error> {
-    sqlx::query_scalar("SELECT count(*) FROM push_subscriptions WHERE user_id = $1").bind(user).fetch_one(pool).await
+pub async fn count_for(pool: &PgPool, user: i64, except: &str) -> Result<i64, Error> {
+    sqlx::query_scalar("SELECT count(*) FROM push_subscriptions WHERE user_id = $1 AND endpoint <> $2")
+        .bind(user)
+        .bind(except)
+        .fetch_one(pool)
+        .await
 }
 
 pub async fn remove(pool: &PgPool, user: i64, endpoint: &str) -> Result<(), Error> {
@@ -195,7 +209,8 @@ pub async fn due(pool: &PgPool, limit: i64) -> Result<Vec<Due>, Error> {
                           WHERE q2.next_at <= now() ORDER BY q2.id LIMIT $1 FOR UPDATE OF q2 SKIP LOCKED)
            RETURNING q.id, q.notification_id, q.attempts, q.endpoint)
          SELECT c.id, c.notification_id, c.attempts, s.endpoint, s.p256dh, s.auth, u.locale FROM claimed c
-         JOIN push_subscriptions s ON s.endpoint = c.endpoint JOIN users u ON u.id = s.user_id ORDER BY c.id",
+         JOIN push_subscriptions s ON s.endpoint = c.endpoint JOIN users u ON u.id = s.user_id
+         JOIN sessions ss ON ss.token_digest = s.session_digest AND ss.expires_at > now() ORDER BY c.id",
     )
     .bind(limit)
     .fetch_all(pool)

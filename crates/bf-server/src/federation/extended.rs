@@ -464,6 +464,10 @@ pub(crate) async fn inbound_dm(
     if inbox::restricted_here(pool, user).await? {
         return Err("account restricted here".into());
     }
+    // A remote writer may not name a file of ours that it could not open.
+    if crate::forum::upload_access::check_links(state, user, &raw, &[]).await.is_err() {
+        return Err("links a file it may not".into());
+    }
     // The standing a member needs to write privately.
     let level = bf_db::accounts::users::user_by_id(pool, user.into())
         .await

@@ -40,6 +40,11 @@ fn set_status(kind: &'static str, detail: String) {
     *STATUS.write().unwrap_or_else(std::sync::PoisonError::into_inner) = SenderStatus { kind, detail };
 }
 
+/// Whether mail can leave the server.
+pub(crate) fn configured() -> bool {
+    ["BF_SMTP_URL", "BF_MAIL_DIR"].iter().any(|k| std::env::var(k).is_ok_and(|v| !v.trim().is_empty()))
+}
+
 fn transport() -> Result<Transport, String> {
     let var = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
     if let Some(url) = var("BF_SMTP_URL") {

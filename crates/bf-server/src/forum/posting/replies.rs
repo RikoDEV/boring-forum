@@ -50,6 +50,7 @@ pub(super) async fn reply(
     }
     validate_body(&state, &f.body).map_err(AppError::Validation)?;
     crate::forum::uploads::check_attach(perms, &f.body, &[])?;
+    crate::forum::upload_access::check_links(&state, user.id.get(), &f.body, &[]).await?;
     crate::forum::topic_tools::check_slow_mode(&state, id, user.id.get(), perms.has(Perms::MODERATE)).await?;
     let pool = state.db()?;
     let tree = state.forum.get(pool).await?;

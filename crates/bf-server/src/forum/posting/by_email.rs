@@ -43,6 +43,7 @@ pub(crate) async fn topic_by_email(
     }
     // Attached files and written links alike.
     crate::forum::uploads::check_attach(tree.perms(&actor, node), body, &[])?;
+    crate::forum::upload_access::check_links(state, user.id.get(), body, &[]).await?;
     let title = subject.trim();
     validate_title(state, title).map_err(AppError::Validation)?;
     validate_body(state, body).map_err(AppError::Validation)?;
@@ -148,6 +149,7 @@ pub(crate) async fn reply_by_email(state: &AppState, user_id: i64, id: i64, body
         return Err(AppError::Forbidden);
     }
     crate::forum::uploads::check_attach(perms, body, &[])?;
+    crate::forum::upload_access::check_links(state, user.id.get(), body, &[]).await?;
     validate_body(state, body).map_err(AppError::Validation)?;
     crate::forum::topic_tools::check_slow_mode(state, id, user.id.get(), moderator).await?;
     daily_limit(state, &user).await?;

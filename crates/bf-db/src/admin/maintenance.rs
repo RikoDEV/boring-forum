@@ -118,6 +118,7 @@ pub async fn purge_operational(pool: &PgPool, operational_days: i64, notificatio
         "DELETE FROM ap_seen WHERE seen_at < now() - interval '14 days'",
         // Expired by date: `session_user` refuses them, but the row keeps an IP and user agent.
         "DELETE FROM sessions WHERE expires_at < now()",
+        "DELETE FROM pending_signups WHERE created_at < now() - interval '1 day'",
         "DELETE FROM oauth_codes WHERE expires_at < now() - interval '1 day'",
         "DELETE FROM api_keys WHERE expires_at < now() - interval '30 days'",
         "DELETE FROM unsubscribe_tokens WHERE created_at < now() - interval '1 year'",

@@ -16,7 +16,7 @@ use super::viewable;
 pub(super) async fn membership(state: &AppState, v: &Viewer, headers: &HeaderMap, id: i64) -> Result<i64, AppError> {
     v.check_csrf_headers(headers)?;
     viewable(state, v, id).await?;
-    Ok((v.require_user()?.id).get())
+    Ok((v.require_member()?.id).get())
 }
 
 pub(super) async fn join(
