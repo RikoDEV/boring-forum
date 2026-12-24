@@ -20,7 +20,7 @@
   --bf-text-lg: 1.0625rem;
   --bf-text-xl: 1.375rem;
   --bf-text-2xl: 1.75rem;
-  --bf-measure: 72ch;
+  --bf-measure: 100%;
 
   --bf-space-0: 0.125rem;
   --bf-space-1: 0.25rem;
