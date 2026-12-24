@@ -83,6 +83,10 @@ pub async fn save_interface(pool: &PgPool, user_id: UserId, interface: &Interfac
     .map(|_| ())
 }
 
+pub async fn set_locale(pool: &PgPool, user_id: UserId, locale: &str) -> Result<(), Error> {
+    sqlx::query("UPDATE users SET locale = $2 WHERE id = $1").bind(user_id).bind(locale).execute(pool).await.map(|_| ())
+}
+
 pub async fn set_quiet_hours(pool: &PgPool, user: i64, start: Option<i16>, end: Option<i16>) -> Result<(), Error> {
     sqlx::query("UPDATE users SET quiet_start = $2, quiet_end = $3 WHERE id = $1")
         .bind(user)

@@ -57,13 +57,25 @@ pub(super) async fn save_interface(
     Ok(Redirect::to("/settings?saved=1").into_response())
 }
 
-/// `/language/{code}` for visitors: remembers the choice in a cookie.
+/// `/language/{code}`, the footer's switcher: remembers the choice in a cookie, and for a member in
+/// their settings too, which the cookie does not override.
 pub(super) async fn set_language(
+    State(state): State<AppState>,
+    v: Viewer,
     headers: axum::http::HeaderMap,
     Path(code): Path<String>,
 ) -> Result<Response, AppError> {
     if !bf_core::i18n::supported(&code) || crate::http::viewer::is_subresource(&headers) {
         return Err(AppError::NotFound);
+    }
+    // Another site's link may set the visitor's cookie, but never writes to an account; neither
+    // does an admin looking at the site as someone else.
+    let from_elsewhere =
+        headers.get("sec-fetch-site").is_some_and(|site| !matches!(site.to_str(), Ok("same-origin" | "none")));
+    if let Some(user) = v.user.as_ref().filter(|_| !from_elsewhere && !v.impersonating) {
+        bf_db::accounts::preferences::set_locale(state.db()?, user.id, &code).await.db()?;
+        // A form post empties the cached sessions by itself; this is a link.
+        state.sessions.invalidate_all();
     }
     let mut res = Redirect::to("/").into_response();
     let c = format!("bf_lang={code}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000");
