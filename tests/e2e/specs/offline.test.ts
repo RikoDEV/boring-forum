@@ -16,6 +16,11 @@ describe("offline reading", () => {
     expect(sw).toContain("You are offline");
     expect(() => new Function(sw)).not.toThrow();
   });
+  it("leaves links that need a real visit to the browser", () => {
+    const visitOnly = new RegExp(/const VISIT_ONLY = \/(.*)\/;/.exec(sw)![1]!);
+    for (const path of ["/language/ru", "/r/alice", "/ads/3/go", "/c/7/go"]) expect(path).toMatch(visitOnly);
+    for (const path of ["/", "/latest", "/t/a/1", "/c/a/7"]) expect(path).not.toMatch(visitOnly);
+  });
   it("saves pages without cookies", () => {
     expect(sw).toContain('credentials: "omit"');
   });

@@ -21,6 +21,10 @@ const readable = (url) => {
   return /^\/(latest|tags)?$|^\/c\/[^/]+(\/\d+)?$|^\/t\/[^/]+\/\d+$|^\/tag\/[^/]+$/.test(url.pathname);
 };
 
+// Links the server honours only for a real visit (language choice, referral, link forum, ad). A
+// request re-sent from here no longer says it is one, so the browser must make these itself.
+const VISIT_ONLY = /^\/(language\/[^/]+|r\/[^/]+|ads\/[^/]+\/go|c\/[^/]+\/go)$/;
+
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 async function trim(name, max) {
@@ -170,6 +174,7 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.mode === "navigate") {
+    if (url.origin === location.origin && VISIT_ONLY.test(url.pathname)) return;
     e.respondWith(navigate(e));
     return;
   }
