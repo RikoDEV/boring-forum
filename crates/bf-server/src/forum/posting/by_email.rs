@@ -1,6 +1,7 @@
 //! Topics and replies that arrive by email, under the same rules as the site's forms.
 
 use crate::http::render::DbResult;
+use crate::moderation::spam;
 use crate::state::AppState;
 use bf_core::AppError;
 use bf_core::perms::{Actor, Perms};
@@ -68,7 +69,8 @@ pub(crate) async fn topic_by_email(
         },
     )
     .map_err(AppError::Validation)?;
-    let filtered = crate::platform::plugins::before_post(state, user.id.get(), &checked.texts[1]).await?;
+    let filtered =
+        crate::platform::plugins::before_topic(state, user.id.get(), &checked.texts[0], &checked.texts[1]).await?;
     let title = crate::platform::plugins::filter_text(state, "item.before_create", "title", &checked.texts[0]).await?;
     let slug = slugify(&title);
     validate_title(state, &title).map_err(AppError::Validation)?;
@@ -81,7 +83,7 @@ pub(crate) async fn topic_by_email(
     super::rules::check_duplicate_title(state, pool, &title).await?;
     super::rules::check_duplicate_post(state, &user, &filtered).await?;
     let cooked = crate::platform::plugins::cook(state, &filtered).await;
-    check_new_member_links(state, &user, cooked.link_count())?;
+    check_new_member_links(state, &user, spam::link_count(&cooked, &title, &filtered))?;
     check_image_limit(state, &user, &cooked.html).await?;
     check_content_rules(state, &user, &filtered, &cooked.html)?;
     let post = posts::NewPost {
@@ -177,7 +179,7 @@ pub(crate) async fn reply_by_email(state: &AppState, user_id: i64, id: i64, body
     validate_body(state, &filtered).map_err(AppError::Validation)?;
     super::rules::check_duplicate_post(state, &user, &filtered).await?;
     let cooked = crate::platform::plugins::cook(state, &filtered).await;
-    check_new_member_links(state, &user, cooked.link_count())?;
+    check_new_member_links(state, &user, spam::link_count(&cooked, "", &filtered))?;
     check_image_limit(state, &user, &cooked.html).await?;
     check_content_rules(state, &user, &filtered, &cooked.html)?;
     let post = posts::NewPost {

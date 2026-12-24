@@ -58,8 +58,8 @@ pub use self::dev::{pack, sign, watch};
 pub(crate) use self::gate::{action_gate, denials, denials_cached};
 pub use self::hooks::spawn_jobs;
 pub(crate) use self::hooks::{
-    add_plugin_fields, after_cook, before_post, before_post_system, cook, dispatch, dispatch_wait, extra_fields,
-    filter_text, has_serializers, registration_refused, render_widget, sitemap_paths,
+    add_plugin_fields, after_cook, before_post, before_post_system, before_topic, cook, dispatch, dispatch_wait,
+    extra_fields, filter_text, has_serializers, registration_refused, render_widget, sitemap_paths,
 };
 pub(crate) use self::host::local_path;
 pub use self::load::reload;

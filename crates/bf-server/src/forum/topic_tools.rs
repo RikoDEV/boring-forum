@@ -625,7 +625,8 @@ async fn message_by_email(state: &AppState, user: i64, conversation: i64, body: 
         let from = text.clone();
         let cooked = tokio::task::spawn_blocking(move || bf_cook::cook(&from)).await.map_err(AppError::internal)?;
         let s = state.settings();
-        if i64::from(u.post_count) < s.int("new_user_posts") && cooked.link_count() as i64 > s.int("new_user_max_links")
+        if i64::from(u.post_count) < s.int("new_user_posts")
+            && crate::moderation::spam::link_count(&cooked, "", &text) as i64 > s.int("new_user_max_links")
         {
             return Err(AppError::invalid(
                 "New members can include at most {n} links here.",

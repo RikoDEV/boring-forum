@@ -4,6 +4,7 @@ use crate::forum::topics::readable_topic;
 use crate::http::render::DbResult;
 use crate::http::viewer::Viewer;
 use crate::moderation::review::awaiting_approval;
+use crate::moderation::spam;
 use crate::state::AppState;
 use axum::Form;
 use axum::extract::{Path, State};
@@ -80,7 +81,7 @@ pub(super) async fn reply(
     // Replace rules and plugin filters can lengthen the text: the limit applies to what is stored.
     validate_body(&state, &filtered).map_err(AppError::Validation)?;
     let cooked = crate::platform::plugins::cook(&state, &filtered).await;
-    check_new_member_links(&state, user, cooked.link_count())?;
+    check_new_member_links(&state, user, spam::link_count(&cooked, "", &filtered))?;
     check_image_limit(&state, user, &cooked.html).await?;
     check_content_rules(&state, user, &filtered, &cooked.html)?;
     let post = posts::NewPost {

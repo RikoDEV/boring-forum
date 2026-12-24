@@ -12,7 +12,82 @@ use bf_db::admin::members::{self, UserChange};
 use bf_db::forum::posts;
 use serde_json::json;
 
+/// Invite and contact sites that are written without a scheme, and so are not turned into links.
+const CHAT_HOSTS: [&str; 7] =
+    ["t.me", "telegram.me", "telegram.dog", "wa.me", "chat.whatsapp.com", "discord.gg", "discord.com"];
+
+/// A way to reach someone, or a site, written as plain text.
+#[derive(Debug, PartialEq, Eq)]
+enum Address {
+    /// `name@example.com`.
+    Email(String),
+    /// `t.me/name`, `discord.gg/code`: a chat account or invite without `https://`.
+    Chat(String),
+    /// `www.example.com`: the cooker links it, but it has no scheme to be found by.
+    Www(String),
+}
+
+/// The lowercase plain-text addresses of a text. Ones with a scheme are not listed here.
+fn addresses(text: &str) -> impl Iterator<Item = Address> {
+    text.split(|c: char| c.is_whitespace() || "()[]<>{}\"'`,;|=".contains(c))
+        .filter(|w| !w.contains("://"))
+        .flat_map(|w| w.split(':'))
+        .filter_map(|w| {
+            let w =
+                w.trim_start_matches(['*', '~', '_', '.']).trim_end_matches(['*', '~', '.', '!', '?']).to_lowercase();
+            if is_email(&w) {
+                return Some(Address::Email(w));
+            }
+            let bare = w.strip_prefix("www.").unwrap_or(&w);
+            if let Some((host, path)) = bare.split_once('/')
+                && CHAT_HOSTS.contains(&host)
+                // `discord.com` is also an ordinary website: only its invites count.
+                && !path.is_empty()
+                && (host != "discord.com" || path.starts_with("invite/"))
+            {
+                return Some(Address::Chat(bare.to_owned()));
+            }
+            (bare.len() < w.len() && bare.split('/').next().is_some_and(|h| h.contains('.')))
+                .then(|| Address::Www(bare.to_owned()))
+        })
+}
+
+fn is_email(word: &str) -> bool {
+    let Some((local, domain)) = word.split_once('@') else { return false };
+    !local.is_empty()
+        && local.chars().all(|c| c.is_alphanumeric() || "._%+-".contains(c))
+        && domain.split('.').all(|l| !l.is_empty() && l.chars().all(|c| c.is_alphanumeric() || c == '-'))
+        && domain
+            .rsplit_once('.')
+            .is_some_and(|(_, end)| end.chars().count() > 1 && end.chars().all(char::is_alphabetic))
+}
+
+/// How many links the link limits count for a post: its web links, those of its title (when it
+/// has one), and the email and chat addresses written as text.
+pub(crate) fn link_count(cooked: &bf_cook::Cooked, title: &str, raw: &str) -> usize {
+    let title_cooked = (!title.is_empty()).then(|| bf_cook::cook(title));
+    let linked: Vec<String> = [Some(cooked), title_cooked.as_ref()]
+        .into_iter()
+        .flatten()
+        .flat_map(|c| c.links.iter().chain(&c.hidden_links))
+        .map(|l| l.to_lowercase())
+        .collect();
+    let mut contacts: Vec<String> = addresses(title)
+        .chain(addresses(raw))
+        .filter_map(|a| match a {
+            Address::Email(a) | Address::Chat(a) => Some(a),
+            Address::Www(_) => None,
+        })
+        // `[t.me/name](https://t.me/name)` is one link, already counted.
+        .filter(|a| !linked.iter().any(|l| l.contains(a.as_str())))
+        .collect();
+    contacts.sort_unstable();
+    contacts.dedup();
+    cooked.link_count() + title_cooked.map_or(0, |c| c.link_count()) + contacts.len()
+}
+
 /// The sites linked from a text: lowercase host names without a leading `www.`, each once.
+/// Chat and `www.` addresses written without a scheme are links too.
 pub(crate) fn link_hosts(raw: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for (i, _) in raw.match_indices("http") {
@@ -26,6 +101,13 @@ pub(crate) fn link_hosts(raw: &str) -> Vec<String> {
         let host = host.trim_matches('.').to_lowercase();
         let host = host.strip_prefix("www.").unwrap_or(&host).to_owned();
         if host.contains('.') && !out.contains(&host) {
+            out.push(host);
+        }
+    }
+    for address in addresses(raw) {
+        let (Address::Chat(a) | Address::Www(a)) = address else { continue };
+        let host = a.split(['/', '?', '#']).next().unwrap_or_default().trim_matches('.').to_owned();
+        if !out.contains(&host) {
             out.push(host);
         }
     }
@@ -48,7 +130,12 @@ pub(crate) fn link_verdict(state: &AppState, raw: &str) -> (Option<String>, bool
     if blocked.trim().is_empty() && review.trim().is_empty() {
         return (None, false);
     }
-    let hosts = link_hosts(raw);
+    let mut hosts = link_hosts(raw);
+    // A listed domain covers the email addresses on it too.
+    hosts.extend(addresses(raw).filter_map(|a| match a {
+        Address::Email(a) => a.split_once('@').map(|(_, domain)| domain.to_owned()),
+        _ => None,
+    }));
     let bad = hosts.iter().find(|h| domain_listed(h, blocked)).cloned();
     let held = hosts.iter().any(|h| domain_listed(h, review));
     (bad, held)
@@ -190,12 +277,25 @@ pub(crate) async fn after_post(state: &AppState, author: &User, topic_id: i64, n
         return;
     }
     let own = url::Url::parse(&state.config.base_url).ok().and_then(|u| u.host_str().map(str::to_lowercase));
-    for host in link_hosts(raw).into_iter().filter(|h| Some(h) != own.as_ref()).take(5) {
+    let title: String = if number == 1 {
+        sqlx::query_scalar("SELECT title FROM items WHERE id = $1")
+            .bind(topic_id)
+            .fetch_optional(pool)
+            .await
+            .ok()
+            .flatten()
+            .unwrap_or_default()
+    } else {
+        String::new()
+    };
+    for host in link_hosts(&format!("{title}\n{raw}")).into_iter().filter(|h| Some(h) != own.as_ref()).take(5) {
         let count: i64 = sqlx::query_scalar(
             // An anonymous reply counts for the member who wrote it, not for the shared account.
+            // A topic's title is part of its first post.
             "SELECT count(DISTINCT u.id) FROM posts p JOIN users u ON u.id = coalesce(p.real_author_id, p.author_id)
+             JOIN items i ON i.id = p.item_id
              WHERE p.created_at > now() - interval '7 days' AND p.state <> 'deleted' AND u.trust_level <= $2
-               AND position(lower($1) in lower(p.raw)) > 0",
+               AND position(lower($1) in lower(CASE WHEN p.post_number = 1 THEN i.title || ' ' ELSE '' END || p.raw)) > 0",
         )
         .bind(&host)
         .bind(s.int("flag_silence_max_trust_level") as i16)
@@ -213,6 +313,26 @@ pub(crate) async fn after_post(state: &AppState, author: &User, topic_id: i64, n
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn count(title: &str, raw: &str) -> usize {
+        link_count(&bf_cook::cook(raw), title, raw)
+    }
+
+    #[test]
+    fn titles_and_contact_details_count_as_links() {
+        assert_eq!(count("Hire a hacker (https://t.me/under_dir)", "Hello"), 1);
+        assert_eq!(count("Write to t.me/under_dir", "Email: Blackhat_plug@hotmail.com."), 2);
+        assert_eq!(count("", "**wa.me/48123** discord.gg/abc a@b.co a@b.co"), 3);
+        // One link each, however it is written.
+        assert_eq!(count("", "[t.me/name](https://t.me/name) www.example.com"), 2);
+        assert_eq!(count("A question", "@steve 2+2=4, t.me and discord.com/channels, e.g. this: a@b"), 0);
+    }
+
+    #[test]
+    fn plain_addresses_meet_the_domain_lists() {
+        let hosts = link_hosts("T.me/name, www.spam.example/x and a@mail.test");
+        assert_eq!(hosts, vec!["t.me", "spam.example"]);
+    }
 
     #[test]
     fn hosts_come_out_of_links_in_any_markup() {

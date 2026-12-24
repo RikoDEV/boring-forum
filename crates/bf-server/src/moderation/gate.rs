@@ -106,7 +106,7 @@ pub(crate) fn field_links(field: &Field, value: &str) -> usize {
     }
     match field.kind.as_str() {
         "url" => 1,
-        "text" | "textarea" => bf_cook::cook(value).link_count(),
+        "text" | "textarea" => crate::moderation::spam::link_count(&bf_cook::cook(value), "", value),
         _ => 0,
     }
 }
@@ -118,8 +118,9 @@ pub(crate) async fn check(state: &AppState, v: &Viewer, text: &str) -> Result<(C
     account_ready(state, user).map_err(AppError::Validation)?;
     let checked = words(state, v, text).await?;
     let from = checked.text.clone();
+    let from_text = from.clone();
     let cooked = tokio::task::spawn_blocking(move || bf_cook::cook(&from)).await.map_err(AppError::internal)?;
-    links(state, v, user, cooked.link_count())?;
+    links(state, v, user, crate::moderation::spam::link_count(&cooked, "", &from_text))?;
     Ok((checked, cooked))
 }
 

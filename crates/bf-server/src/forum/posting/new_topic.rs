@@ -5,6 +5,7 @@ use crate::http::i18n::tr;
 use crate::http::render::DbResult;
 use crate::http::viewer::Viewer;
 use crate::moderation::review::awaiting_approval;
+use crate::moderation::spam;
 use crate::moderation::topics::moderated_topic;
 use crate::state::AppState;
 use axum::Form;
@@ -279,7 +280,8 @@ pub(super) async fn new_topic(
         }
     };
     super::rules::check_duplicate_post(&state, user, &checked.texts[1]).await?;
-    let filtered = crate::platform::plugins::before_post(&state, user.id.get(), &checked.texts[1]).await?;
+    let filtered =
+        crate::platform::plugins::before_topic(&state, user.id.get(), &checked.texts[0], &checked.texts[1]).await?;
     let filtered_title =
         crate::platform::plugins::filter_text(&state, "item.before_create", "title", &checked.texts[0]).await?;
     let (title, body) = (filtered_title.as_str(), filtered.as_str());
@@ -297,7 +299,7 @@ pub(super) async fn new_topic(
     validate_body(&state, body).map_err(AppError::Validation)?;
     let slug = slugify(title);
     let cooked = crate::platform::plugins::cook(&state, body).await;
-    check_new_member_links(&state, user, cooked.link_count())?;
+    check_new_member_links(&state, user, spam::link_count(&cooked, title, body))?;
     check_image_limit(&state, user, &cooked.html).await?;
     check_content_rules(&state, user, body, &cooked.html)?;
     let post = posts::NewPost {

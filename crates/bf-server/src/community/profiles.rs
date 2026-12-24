@@ -611,6 +611,18 @@ async fn change_title(
         crate::moderation::gate::account_ready(&state, user).map_err(AppError::Validation)?;
         checked = crate::moderation::gate::words(&state, &v, f.title.trim()).await?;
         held = checked.held;
+        // And the new-member link limit, counted with the first post as when the topic was made.
+        let raw: String = sqlx::query_scalar("SELECT raw FROM posts WHERE item_id = $1 AND post_number = 1")
+            .bind(id)
+            .fetch_optional(state.db()?)
+            .await
+            .db()?
+            .unwrap_or_default();
+        let cooked = crate::platform::plugins::cook(&state, &raw).await;
+        let links = crate::moderation::spam::link_count(&cooked, &checked.text, &raw);
+        if crate::moderation::spam::link_count(&bf_cook::cook(&checked.text), "", &checked.text) > 0 {
+            crate::moderation::gate::links(&state, &v, user, links)?;
+        }
         checked.text.as_str()
     };
     // The plugins' title filter and every title rule a new topic meets: length, emoji, hidden

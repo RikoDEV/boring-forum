@@ -96,11 +96,14 @@ impl Plugin for Akismet {
             .ok()
             .flatten();
         let Some(ip) = ip else { return Ok(json!({})) };
+        // A new topic's title is often where the advertisement is.
+        let content =
+            [data["title"].as_str(), data["raw"].as_str()].into_iter().flatten().collect::<Vec<_>>().join("\n\n");
         let form = [
             ("blog", state.config.base_url.as_str()),
             ("user_ip", ip.as_str()),
             ("comment_type", "forum-post"),
-            ("comment_content", data["raw"].as_str().unwrap_or_default()),
+            ("comment_content", content.as_str()),
         ];
         let body = serde_urlencoded_form(&form);
         let Some(url) = akismet_url(&key) else { return Ok(json!({})) };

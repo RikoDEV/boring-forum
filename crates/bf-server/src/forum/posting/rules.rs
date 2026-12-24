@@ -455,7 +455,8 @@ pub(crate) async fn check_federated_cooked(
     raw: &str,
     cooked: &bf_cook::Cooked,
 ) -> Result<(), String> {
-    check_new_member_links(state, user, cooked.link_count()).map_err(|_| "too many links")?;
+    check_new_member_links(state, user, crate::moderation::spam::link_count(cooked, "", raw))
+        .map_err(|_| "too many links")?;
     check_image_limit(state, user, &cooked.html).await.map_err(|_| "too many images")?;
     check_content_rules(state, user, raw, &cooked.html).map_err(|_| "content rules")?;
     Ok(())

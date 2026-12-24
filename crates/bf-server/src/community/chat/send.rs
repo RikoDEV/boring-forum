@@ -109,7 +109,7 @@ pub(super) async fn screen(
     let cooked = tokio::task::spawn_blocking(move || bf_cook::cook(&cook_from)).await.map_err(AppError::internal)?;
     if !staff
         && i64::from(user.post_count) < s.int("new_user_posts")
-        && cooked.link_count() as i64 > s.int("new_user_max_links")
+        && crate::moderation::spam::link_count(&cooked, "", &text) as i64 > s.int("new_user_max_links")
     {
         return Err(AppError::invalid(
             "New members can put at most {n} links in a message.",

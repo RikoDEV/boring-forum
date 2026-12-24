@@ -140,8 +140,8 @@ Run in order; an answer of `{"reject": "message"}` stops the action and shows th
 
 | Hook | `data` | Answer |
 | --- | --- | --- |
-| `post.before_create` | `{raw, author_id}` | `{"data": {"raw": "..."}}` to change the text |
-| `post.before_cook` | `{raw, author_id}` | same |
+| `post.before_create` | `{raw, author_id}`, and `title` for the first post of a new topic | `{"data": {"raw": "..."}}` to change the text |
+| `post.before_cook` | same as above | same |
 | `item.before_create` | `{title}` | `{"data": {"title": "..."}}` |
 | `search.query` | `{q}` | `{"data": {"q": "..."}}` |
 | `user.before_register` | `{username, email}` | `{"reject": ...}` |

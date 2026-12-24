@@ -10,10 +10,23 @@ use super::{call, listening, local_path};
 /// `post.before_create`: each plugin may change the text or refuse it. A plugin that fails is
 /// skipped, because a bug in an add-on must not stop people posting.
 pub(crate) async fn before_post(state: &AppState, author: i64, raw: &str) -> Result<String, AppError> {
+    run_before_post(state, author, None, raw).await
+}
+
+/// [`before_post`] for the first post of a new topic: the plugins also see its title, so that a
+/// spam check can judge it. Only the body can be changed here.
+pub(crate) async fn before_topic(state: &AppState, author: i64, title: &str, raw: &str) -> Result<String, AppError> {
+    run_before_post(state, author, Some(title), raw).await
+}
+
+async fn run_before_post(state: &AppState, author: i64, title: Option<&str>, raw: &str) -> Result<String, AppError> {
     let mut text = raw.to_owned();
     for hook in ["post.before_create", "post.before_cook"] {
         for p in listening(hook) {
-            let data = json!({ "raw": text, "author_id": author });
+            let mut data = json!({ "raw": text, "author_id": author });
+            if let Some(title) = title {
+                data["title"] = title.into();
+            }
             if let Some(out) = call(state, p, hook, &data).await {
                 if let Some(reason) = out.get("reject").and_then(Value::as_str) {
                     return Err(AppError::Validation(reason.chars().take(300).collect()));

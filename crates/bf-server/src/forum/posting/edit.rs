@@ -7,6 +7,7 @@ use crate::http::i18n::tr;
 use crate::http::render::DbResult;
 use crate::http::viewer::{CsrfForm, Viewer};
 use crate::moderation::review::awaiting_approval;
+use crate::moderation::spam;
 use crate::moderation::topics::moderated_topic;
 use crate::state::AppState;
 use axum::extract::{Path, State};
@@ -133,7 +134,8 @@ pub(crate) async fn edit(
     let cooked = crate::platform::plugins::cook(&state, &filtered).await;
     // The link limits of a new post; the forum's moderators may edit past them.
     if !tree.perms(&v.actor, t.node_id).has(Perms::MODERATE) {
-        check_new_member_links(&state, user, cooked.link_count())?;
+        let title = if p.post_number == 1 { t.title.as_str() } else { "" };
+        check_new_member_links(&state, user, spam::link_count(&cooked, title, &filtered))?;
     }
     check_image_limit(&state, user, &cooked.html).await?;
     check_content_rules(&state, user, &filtered, &cooked.html)?;
