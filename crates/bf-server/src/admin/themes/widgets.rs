@@ -308,9 +308,10 @@ fn presence_html(title: &str, names: &[String], members: i64, guests: i64, bot_c
     } else {
         html.push_str("<ul class=\"bf-browsing-list\">");
         for n in names {
+            let to = esc(&bf_core::slug::profile_path(0, n));
             let n = esc(n);
             html.push_str(&format!(
-                "<li><a class=\"bf-browsing-chip\" href=\"/u/{n}\"><img class=\"avatar bf-browsing-avatar\" src=\"/avatar/{n}.svg\" width=\"32\" height=\"32\" alt=\"\" loading=\"lazy\"><span class=\"bf-browsing-name\">{n}</span></a></li>"
+                "<li><a class=\"bf-browsing-chip\" href=\"{to}\"><img class=\"avatar bf-browsing-avatar\" src=\"/avatar/{n}.svg\" width=\"32\" height=\"32\" alt=\"\" loading=\"lazy\"><span class=\"bf-browsing-name\">{n}</span></a></li>"
             ));
         }
         for b in bots {

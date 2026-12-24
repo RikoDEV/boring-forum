@@ -286,7 +286,14 @@ async fn modcp(State(state): State<AppState>, v: Viewer, Query(q): Query<ModCpQu
                     .await
                     .db()?
                     .into_iter()
-                    .map(|m| (format!("/u/{}", m.username), m.username, m.posts, bf_web::ago::Ago::day(m.last_used)))
+                    .map(|m| {
+                        (
+                            bf_core::slug::profile_path(0, &m.username),
+                            m.username,
+                            m.posts,
+                            bf_web::ago::Ago::day(m.last_used),
+                        )
+                    })
                     .collect();
             }
             p.ip = ip;

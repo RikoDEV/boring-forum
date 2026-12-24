@@ -475,7 +475,7 @@ async fn name_matches(state: &AppState, v: &Viewer, q: &str) -> Result<Vec<(&'st
         out.push(("tag", format!("/tag/{slug}"), name));
     }
     for name in users::visible_usernames_starting(pool, q, 3, v.is_member(), is_staff(v)).await.db()? {
-        out.push(("member", format!("/u/{name}"), name));
+        out.push(("member", bf_core::slug::profile_path(0, &name), name));
     }
     Ok(out)
 }

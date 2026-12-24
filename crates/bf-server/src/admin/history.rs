@@ -296,7 +296,7 @@ fn member(t: &T, names: &Names, label: &str, id: i64) -> LogLink {
         Some(name) => LogLink {
             label: t.msg(label),
             text: name.to_owned(),
-            url: format!("/u/{}", name.to_lowercase()),
+            url: bf_core::slug::profile_path(id, name),
             user: true,
         },
         None => LogLink { label: t.msg(label), text: format!("#{id}"), url: String::new(), user: false },

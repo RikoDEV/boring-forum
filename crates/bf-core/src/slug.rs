@@ -46,8 +46,10 @@ pub fn forum_path(id: i64, slug: &str) -> String {
     format!("/c/{slug}/{id}")
 }
 
+/// A member's profile, the one spelling every link uses: lowercase, as the islands' `userLink` and
+/// the cooker's mentions write it, so a page never has two addresses for one name.
 pub fn profile_path(_id: i64, username: &str) -> String {
-    format!("/u/{}", username.to_ascii_lowercase())
+    format!("/u/{}", username.to_lowercase())
 }
 
 #[cfg(test)]
@@ -69,6 +71,12 @@ mod tests {
         assert!(names_title("whats-new", "What's new?"));
         assert!(names_title("topic", "¿¿??"));
         assert!(!names_title("another-topic", title));
+    }
+
+    #[test]
+    fn a_profile_has_one_address() {
+        assert_eq!(profile_path(1, "RikoDEV"), "/u/rikodev");
+        assert_eq!(profile_path(1, "Żaneta"), "/u/żaneta");
     }
 
     #[test]

@@ -163,7 +163,7 @@
           {tr("Edit")}
         </span>
       </button>
-      <a class="acp-linkbtn" href="/u/{u.username}" aria-label={tr("View profile")}>
+      <a class="acp-linkbtn" href="/u/{encodeURIComponent(u.username.toLowerCase())}" aria-label={tr("View profile")}>
         <svg class="bf-icon" aria-hidden="true"><use href={iconHref("user")}></use></svg><span class="acp-lbl">
           {tr("View profile")}
         </span>
