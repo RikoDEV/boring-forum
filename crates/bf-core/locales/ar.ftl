@@ -9110,10 +9110,12 @@ admin-they_analyse_links_for_marketing_services = تحلل الروابط لخد
 admin-a_blocked_one_shows_links_to_the_forum_without_a_card = عند حظر أحدها تظهر روابط المنتدى دون بطاقة معاينة.
 # Archivers
 admin-archivers = أدوات الأرشفة
-# Uptime monitors
-admin-uptime_monitors = مراقبو توفر الموقع
+# Uptime monitors and site checks
+admin-uptime_monitors_and_site_checks = مراقبو التوفر وفحوص المواقع
 # “Block all” leaves these alone.
 admin-block_all_leaves_these_alone = لا يشملها خيار «حظر الكل».
+# Feed readers
+admin-feed_readers = قارئات الخلاصات
 # Other crawlers
 admin-other_crawlers = زواحف أخرى
 # Not on the forum's list, known by the name they give.

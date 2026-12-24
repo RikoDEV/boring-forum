@@ -19,7 +19,8 @@
     ["seo", tr("SEO tools"), tr("They analyse links for marketing services.")],
     ["preview", tr("Link previews"), tr("A blocked one shows links to the forum without a card.")],
     ["archive", tr("Archivers"), ""],
-    ["monitor", tr("Uptime monitors"), tr("“Block all” leaves these alone.")],
+    ["monitor", tr("Uptime monitors and site checks"), tr("“Block all” leaves these alone.")],
+    ["feed", tr("Feed readers"), tr("“Block all” leaves these alone.")],
     ["other", tr("Other crawlers"), tr("Not on the forum's list, known by the name they give.")],
   ];
 
@@ -78,7 +79,7 @@
   function setBots(bots, allowed) {
     const rules = { ...data.rules };
     for (const b of bots) {
-      const byDefault = data.policy === "allow" || b.kind === "monitor";
+      const byDefault = data.policy === "allow" || b.kind === "monitor" || b.kind === "feed";
       if (allowed === byDefault) delete rules[b.id];
       else rules[b.id] = allowed ? "allow" : "block";
     }

@@ -8712,10 +8712,12 @@ admin-they_analyse_links_for_marketing_services = Analizan enlaces para servicio
 admin-a_blocked_one_shows_links_to_the_forum_without_a_card = Si se bloquea, los enlaces al foro se muestran sin tarjeta.
 # Archivers
 admin-archivers = Archivadores
-# Uptime monitors
-admin-uptime_monitors = Monitores de disponibilidad
+# Uptime monitors and site checks
+admin-uptime_monitors_and_site_checks = Monitores de disponibilidad y comprobaciones
 # “Block all” leaves these alone.
 admin-block_all_leaves_these_alone = «Bloquear todos» no les afecta.
+# Feed readers
+admin-feed_readers = Lectores de fuentes
 # Other crawlers
 admin-other_crawlers = Otros rastreadores
 # Not on the forum's list, known by the name they give.

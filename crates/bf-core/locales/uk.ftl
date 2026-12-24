@@ -8663,10 +8663,12 @@ admin-they_analyse_links_for_marketing_services = Аналізують поси�
 admin-a_blocked_one_shows_links_to_the_forum_without_a_card = Заблокований показує посилання на форум без картки.
 # Archivers
 admin-archivers = Архіватори
-# Uptime monitors
-admin-uptime_monitors = Монітори доступності
+# Uptime monitors and site checks
+admin-uptime_monitors_and_site_checks = Монітори доступності та перевірки сайтів
 # “Block all” leaves these alone.
 admin-block_all_leaves_these_alone = «Блокувати всіх» їх не зачіпає.
+# Feed readers
+admin-feed_readers = Читачі стрічок
 # Other crawlers
 admin-other_crawlers = Інші роботи
 # Not on the forum's list, known by the name they give.

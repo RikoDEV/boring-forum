@@ -8798,10 +8798,12 @@ admin-they_analyse_links_for_marketing_services = Analizują linki dla usług ma
 admin-a_blocked_one_shows_links_to_the_forum_without_a_card = Po zablokowaniu linki do forum pokazują się tam bez podglądu.
 # Archivers
 admin-archivers = Archiwizatory
-# Uptime monitors
-admin-uptime_monitors = Monitory dostępności
+# Uptime monitors and site checks
+admin-uptime_monitors_and_site_checks = Monitory dostępności i testy stron
 # “Block all” leaves these alone.
 admin-block_all_leaves_these_alone = „Blokuj wszystkie” ich nie obejmuje.
+# Feed readers
+admin-feed_readers = Czytniki kanałów
 # Other crawlers
 admin-other_crawlers = Inne roboty
 # Not on the forum's list, known by the name they give.

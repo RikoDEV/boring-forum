@@ -8694,10 +8694,12 @@ admin-they_analyse_links_for_marketing_services = Ils analysent les liens pour d
 admin-a_blocked_one_shows_links_to_the_forum_without_a_card = S’il est bloqué, les liens vers le forum s’affichent sans aperçu.
 # Archivers
 admin-archivers = Archiveurs
-# Uptime monitors
-admin-uptime_monitors = Surveillance de disponibilité
+# Uptime monitors and site checks
+admin-uptime_monitors_and_site_checks = Surveillance et vérifications de site
 # “Block all” leaves these alone.
 admin-block_all_leaves_these_alone = « Tout bloquer » ne les touche pas.
+# Feed readers
+admin-feed_readers = Lecteurs de flux
 # Other crawlers
 admin-other_crawlers = Autres robots
 # Not on the forum's list, known by the name they give.
