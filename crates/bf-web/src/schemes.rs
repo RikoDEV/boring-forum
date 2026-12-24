@@ -190,6 +190,13 @@ pub fn url() -> Option<String> {
     (!c.css.is_empty()).then(|| c.url.clone())
 }
 
+/// The stylesheet itself, which pages carry inline: a couple of kilobytes is not worth a request
+/// that holds back the first paint. None while no scheme is stored.
+pub fn inline() -> Option<String> {
+    let c = current();
+    (!c.css.is_empty()).then(|| c.css.clone())
+}
+
 /// The stylesheet at this address, if it is the current one.
 pub fn stylesheet(path: &str) -> Option<String> {
     let c = current();

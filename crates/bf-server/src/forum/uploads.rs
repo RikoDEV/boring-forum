@@ -679,6 +679,12 @@ fn picture_gate(state: &AppState, v: &Viewer) -> Result<(), AppError> {
     crate::http::ratelimit::UPLOADS_BY_USER.enforce(&format!("upload:{}", user.id))
 }
 
+/// Back to the profile after an avatar change, dropping what the browser cached: it keeps
+/// `/avatar/{name}.svg` for a day and would go on showing the old picture to its owner.
+fn refreshed(to: &str) -> Response {
+    ([("clear-site-data", "\"cache\"")], Redirect::to(to)).into_response()
+}
+
 async fn set_avatar(State(state): State<AppState>, v: Viewer, m: Multipart) -> Result<Response, AppError> {
     let user = v.require_user()?;
     picture_gate(&state, &v)?;
@@ -695,7 +701,7 @@ async fn set_avatar(State(state): State<AppState>, v: Viewer, m: Multipart) -> R
     let s = store(&state, user.id.get(), &filename, &bytes, Accept::Images, 1024).await?;
     uploads::set_avatar(state.db()?, user.id.get(), Some(s.upload.id)).await.db()?;
     state.microcache.clear();
-    Ok(Redirect::to(&bf_core::slug::profile_path(user.id.get(), &user.username)).into_response())
+    Ok(refreshed(&bf_core::slug::profile_path(user.id.get(), &user.username)))
 }
 
 async fn remove_avatar(
@@ -710,7 +716,7 @@ async fn remove_avatar(
     }
     uploads::set_avatar(state.db()?, user.id.get(), None).await.db()?;
     state.microcache.clear();
-    Ok(Redirect::to(&bf_core::slug::profile_path(user.id.get(), &user.username)).into_response())
+    Ok(refreshed(&bf_core::slug::profile_path(user.id.get(), &user.username)))
 }
 
 /// The uploaded avatar for `/avatar/{name}.svg`, if the member has one.

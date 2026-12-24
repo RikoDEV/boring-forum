@@ -247,6 +247,7 @@ impl Layout {
     pub fn node_icon(&self, icon: &Option<String>, image: &Option<String>, fallback: &str) -> String {
         if let Some(src) = image.as_deref().filter(|s| s.starts_with("/uploads/") && !s.contains(['"', '<', '>', '&']))
         {
+            let src = small_picture(src);
             return format!(r#"<img src="{src}" alt="" width="48" height="48" loading="lazy">"#);
         }
         match icon.as_deref().filter(|i| !i.is_empty()) {
@@ -711,7 +712,7 @@ impl Layout {
             legal_pending: false,
             welcome: false,
             scheme: String::new(),
-            scheme_css: crate::schemes::url(),
+            scheme_css: crate::schemes::inline(),
             skin_tone: 0,
             cookie_text: settings.str("cookie_consent_text").to_owned(),
             critical_css: crate::security::critical_css(),
@@ -763,4 +764,31 @@ fn gif_config(s: &bf_core::settings::Settings) -> Option<GifConfig> {
         },
         limit: if s.bool("gif_limit_scroll") { s.int("gif_max_results").clamp(24, 1000) } else { 0 },
     })
+}
+
+/// An uploaded picture's small copy: the server makes it on first request, as AVIF where the
+/// browser takes it, and sends the original when that is already small. A GIF may move, so it is
+/// left as it is.
+fn small_picture(src: &str) -> String {
+    let file = src.split('#').next().unwrap_or(src);
+    match file.strip_prefix("/uploads/").and_then(|key| key.split_once('.')) {
+        Some((sha, ext @ ("png" | "jpg" | "webp")))
+            if sha.len() == 64 && sha.bytes().all(|b| b.is_ascii_hexdigit()) =>
+        {
+            format!("/uploads/{sha}-{}.{ext}", bf_cook::AVATAR_WIDTH)
+        }
+        _ => file.to_owned(),
+    }
+}
+
+#[cfg(test)]
+mod picture_tests {
+    #[test]
+    fn an_uploaded_forum_picture_is_asked_for_small() {
+        let sha = "ab".repeat(32);
+        assert_eq!(super::small_picture(&format!("/uploads/{sha}.png#900x900")), format!("/uploads/{sha}-128.png"));
+        for kept in [format!("/uploads/{sha}.gif"), "/uploads/logo.png".to_owned()] {
+            assert_eq!(super::small_picture(&kept), kept);
+        }
+    }
 }

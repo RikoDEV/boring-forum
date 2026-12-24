@@ -257,8 +257,10 @@ pub fn content_security_policy(
     } else {
         String::new()
     };
+    // The colour schemes' stylesheet is inline too, and changes when a scheme is saved.
+    let scheme = crate::schemes::inline().map(|css| hash(&css)).unwrap_or_default();
     format!(
-        "default-src 'self'; script-src 'self' {} {} {} {extra} {scripts}; style-src 'self' {} 'unsafe-hashes' {} {} {} {extra}{styles}; \
+        "default-src 'self'; script-src 'self' {} {} {} {extra} {scripts}; style-src 'self' {} {scheme} 'unsafe-hashes' {} {} {} {extra}{styles}; \
          {style_attr}img-src 'self' data: {}; media-src 'self'; connect-src 'self' {extra} {connect}; frame-src 'self' {extra}{frames}; \
          object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'self'; \
          {trusted}\

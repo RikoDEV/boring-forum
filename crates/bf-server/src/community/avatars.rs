@@ -3,7 +3,7 @@
 use crate::state::AppState;
 use axum::Router;
 use axum::extract::{Path, State};
-use axum::http::{StatusCode, header};
+use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::routing::get;
 use sha2::{Digest, Sha256};
@@ -12,9 +12,13 @@ pub fn router() -> Router<AppState> {
     Router::new().route("/avatar/{name}", get(letter_avatar))
 }
 
-/// Fresh for five minutes, as a member may change their picture; after that a returning visitor
-/// sees the cached one at once while the browser asks again.
-const AVATAR_CACHE: &str = "public, max-age=300, stale-while-revalidate=604800";
+/// A browser keeps an avatar for a day, then shows the cached one while it asks again. Whoever
+/// changes their own picture has their cache cleared then (`forum::uploads::refreshed`).
+const AVATAR_CACHE: &str = "public, max-age=86400, stale-while-revalidate=604800";
+
+/// A CDN in front asks again much sooner, so others get a new picture from it in minutes.
+const AVATAR_CDN_CACHE: (header::HeaderName, &str) =
+    (header::HeaderName::from_static("cdn-cache-control"), "public, max-age=300, stale-while-revalidate=604800");
 
 /// The longest username there is, in characters: another server's member (`name@domain`, as
 /// `ensure_shadow_user` cuts it). Names chosen here are shorter, though not always in bytes.
@@ -36,13 +40,15 @@ async fn letter_avatar(State(state): State<AppState>, Path(file): Path<String>) 
     let name = if name.is_empty() { "deleted" } else { name };
     if let Some(url) = crate::forum::uploads::uploaded_avatar(&state, name).await {
         let mut res = Redirect::to(&url).into_response();
-        res.headers_mut().insert(header::CACHE_CONTROL, axum::http::HeaderValue::from_static(AVATAR_CACHE));
+        let h = res.headers_mut();
+        h.insert(header::CACHE_CONTROL, HeaderValue::from_static(AVATAR_CACHE));
+        h.insert(AVATAR_CDN_CACHE.0, HeaderValue::from_static(AVATAR_CDN_CACHE.1));
         return res;
     }
     if state.settings().bool("gravatar_enabled")
         && let Some((bytes, kind)) = gravatar(&state, name).await
     {
-        return ([(header::CONTENT_TYPE, kind), (header::CACHE_CONTROL, "public, max-age=3600")], bytes)
+        return ([(header::CONTENT_TYPE, kind), (header::CACHE_CONTROL, AVATAR_CACHE)], [AVATAR_CDN_CACHE], bytes)
             .into_response();
     }
     let lower = name.to_lowercase();
@@ -54,11 +60,7 @@ async fn letter_avatar(State(state): State<AppState>, Path(file): Path<String>) 
         r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img"><rect width="64" height="64" rx="32" fill="{colour}"/><text x="32" y="32" dy=".35em" text-anchor="middle" font-family="system-ui,sans-serif" font-size="30" fill="#fff">{}</text></svg>"##,
         escape(&letter)
     );
-    (
-        // Short cache: the member may upload a picture later.
-        [(header::CONTENT_TYPE, "image/svg+xml"), (header::CACHE_CONTROL, AVATAR_CACHE)],
-        svg,
-    )
+    ([(header::CONTENT_TYPE, "image/svg+xml"), (header::CACHE_CONTROL, AVATAR_CACHE)], [AVATAR_CDN_CACHE], svg)
         .into_response()
 }
 
