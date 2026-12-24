@@ -235,7 +235,7 @@ pub async fn problems(pool: &PgPool) -> Result<(i64, i64, i64, i64), Error> {
 
 pub async fn latest_staff_actions(pool: &PgPool) -> Result<Vec<StaffAction>, Error> {
     sqlx::query_as(
-        "SELECT l.action, l.target, u.username AS actor, l.created_at FROM audit_log l
+        "SELECT l.action, l.target, u.username AS actor, l.details, l.created_at FROM audit_log l
          LEFT JOIN users u ON u.id = l.actor_id ORDER BY l.id DESC LIMIT 10",
     )
     .fetch_all(pool)

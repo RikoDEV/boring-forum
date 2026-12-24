@@ -3103,6 +3103,512 @@ msg-the_query_failed_n = فشل الاستعلام: { $n }
 msg-kind_must_be_category_forum_link_or_archive_and_title = يجب أن يكون النوع category أو forum أو link أو archive، والعنوان مطلوب
 # Link forums need an http(s) or /path url; other kinds take none.
 msg-link_forums_need_an_http_s_or_path_url_other_kinds_take = تحتاج منتديات الروابط إلى عنوان http(s) أو /مسار؛ والأنواع الأخرى لا تأخذه.
+# Two-factor sign-in turned off
+msg-two_factor_sign_in_turned_off = أُوقف تسجيل الدخول بخطوتين
+# Two-factor sign-in turned on
+msg-two_factor_sign_in_turned_on = شُغّل تسجيل الدخول بخطوتين
+# Email address changed
+msg-email_address_changed = تغيّر البريد الإلكتروني
+# Passkey added
+msg-passkey_added = أُضيف مفتاح مرور
+# Password changed
+msg-password_changed = تغيّرت كلمة المرور
+# Linked sign-in removed
+msg-linked_sign_in_removed = أُزيل تسجيل الدخول المرتبط
+# Announcement added
+msg-announcement_added = أُضيف إعلان
+# Announcement changed
+msg-announcement_changed = تغيّر إعلان
+# Announcement deleted
+msg-announcement_deleted = حُذف إعلان
+# Backup made
+msg-backup_made = أُنشئت نسخة احتياطية
+# Backup deleted
+msg-backup_deleted = حُذفت نسخة احتياطية
+# Backup downloaded
+msg-backup_downloaded = نُزّلت نسخة احتياطية
+# Backup download link sent
+msg-backup_download_link_sent = أُرسل رابط تنزيل النسخة
+# Backup restored
+msg-backup_restored = استُعيدت نسخة احتياطية
+# Ban added
+msg-ban_added = أُضيف حظر
+# Ban lifted
+msg-ban_lifted = رُفع الحظر
+# Flagged chat message kept
+msg-flagged_chat_message_kept = أُبقيت رسالة دردشة مُبلّغ عنها
+# Flagged chat message removed
+msg-flagged_chat_message_removed = أُزيلت رسالة دردشة مُبلّغ عنها
+# Club deleted
+msg-club_deleted = حُذف ناد
+# Colour scheme added
+msg-colour_scheme_added = أُضيف نظام ألوان
+# Colour scheme changed
+msg-colour_scheme_changed = تغيّر نظام ألوان
+# Colour scheme deleted
+msg-colour_scheme_deleted = حُذف نظام ألوان
+# Reported conversation read
+msg-reported_conversation_read = قُرئت محادثة مُبلّغ عنها
+# Blocked-content list cleared
+msg-blocked_content_list_cleared = مُسحت قائمة المحتوى المحجوب
+# Appeal decided
+msg-appeal_decided = بُتّ في التماس
+# Illegal-content notice decided
+msg-illegal_content_notice_decided = بُتّ في بلاغ محتوى غير قانوني
+# Emoji saved
+msg-emoji_saved = حُفظ رمز تعبيري
+# Emoji deleted
+msg-emoji_deleted = حُذف رمز تعبيري
+# Data query run
+msg-data_query_run = نُفّذ استعلام بيانات
+# Data query saved
+msg-data_query_saved = حُفظ استعلام بيانات
+# Data query changed
+msg-data_query_changed = تغيّر استعلام بيانات
+# Data query deleted
+msg-data_query_deleted = حُذف استعلام بيانات
+# Group created
+msg-group_created = أُنشئت مجموعة
+# Group changed
+msg-group_changed = تغيّرت المجموعة
+# Group deleted
+msg-group_deleted = حُذفت مجموعة
+# Group limits changed
+msg-group_limits_changed = تغيّرت حدود المجموعة
+# Two-factor requirement changed
+msg-two_factor_requirement_changed = تغيّر شرط التحقق بخطوتين
+# Held content approved
+msg-held_content_approved = اعتُمد محتوى محتجز
+# Held content rejected
+msg-held_content_rejected = رُفض محتوى محتجز
+# Action taken while signed in as a member
+msg-action_taken_while_signed_in_as_a_member = إجراء أثناء الدخول بحساب عضو
+# Invite created
+msg-invite_created = أُنشئت دعوة
+# Invite deleted
+msg-invite_deleted = حُذفت دعوة
+# Legal text published
+msg-legal_text_published = نُشر نص قانوني
+# Signed in
+msg-signed_in = تسجيل دخول
+# Mass message sent
+msg-mass_message_sent = أُرسلت رسالة جماعية
+# Counts recalculated
+msg-counts_recalculated = أُعيد حساب الأعداد
+# Posts queued for rebuilding
+msg-posts_queued_for_rebuilding = أُدرجت المشاركات لإعادة البناء
+# Search index rebuilt
+msg-search_index_rebuilt = أُعيد بناء فهرس البحث
+# Housekeeping run
+msg-housekeeping_run = نُفّذت أعمال الصيانة
+# Caches cleared
+msg-caches_cleared = مُسحت الذاكرة المؤقتة
+# Change made through MCP
+msg-change_made_through_mcp = تغيير أُجري عبر MCP
+# Report on a member closed
+msg-report_on_a_member_closed = أُغلق بلاغ عن عضو
+# Member silenced
+msg-member_silenced = أُسكت عضو
+# Member suspended
+msg-member_suspended = أُوقف عضو
+# Restrictions lifted
+msg-restrictions_lifted = رُفعت القيود
+# Spammer cleaned up
+msg-spammer_cleaned_up = أُزيل ناشر الإزعاج
+# Saved moderator action added
+msg-saved_moderator_action_added = أُضيف إجراء إشراف محفوظ
+# Saved moderator action changed
+msg-saved_moderator_action_changed = تغيّر إجراء إشراف محفوظ
+# Saved moderator action deleted
+msg-saved_moderator_action_deleted = حُذف إجراء إشراف محفوظ
+# Forum created
+msg-forum_created = أُنشئ منتدى
+# Forum changed
+msg-forum_changed = تغيّر منتدى
+# Forum deleted
+msg-forum_deleted = حُذف منتدى
+# Forums reordered
+msg-forums_reordered = أُعيد ترتيب المنتديات
+# Forum permissions changed
+msg-forum_permissions_changed = تغيّرت صلاحيات المنتدى
+# Forum permissions copied
+msg-forum_permissions_copied = نُسخت صلاحيات المنتدى
+# Forum moderators changed
+msg-forum_moderators_changed = تغيّر مشرفو المنتدى
+# Page created
+msg-page_created = أُنشئت صفحة
+# Page changed
+msg-page_changed = تغيّرت صفحة
+# Page deleted
+msg-page_deleted = حُذفت صفحة
+# Redirect added
+msg-redirect_added = أُضيفت إعادة توجيه
+# Redirect changed
+msg-redirect_changed = تغيّرت إعادة توجيه
+# Redirect deleted
+msg-redirect_deleted = حُذفت إعادة توجيه
+# Posted anonymously
+msg-posted_anonymously = نُشرت مشاركة مجهولة
+# Post deleted
+msg-post_deleted = حُذفت مشاركة
+# Post restored
+msg-post_restored = استُعيدت مشاركة
+# Post hidden
+msg-post_hidden = أُخفيت مشاركة
+# Post shown again
+msg-post_shown_again = أُظهرت مشاركة من جديد
+# Post editing locked
+msg-post_editing_locked = أُقفل تعديل المشاركة
+# Post editing unlocked
+msg-post_editing_unlocked = فُتح تعديل المشاركة
+# Staff note added to a post
+msg-staff_note_added_to_a_post = أُضيفت ملاحظة فريق إلى مشاركة
+# Staff note removed from a post
+msg-staff_note_removed_from_a_post = أُزيلت ملاحظة فريق من مشاركة
+# Reviewed post kept
+msg-reviewed_post_kept = أُبقيت المشاركة بعد المراجعة
+# Reviewed post removed
+msg-reviewed_post_removed = أُزيلت المشاركة بعد المراجعة
+# Report dismissed
+msg-report_dismissed = رُفض بلاغ
+# Earlier version of a post hidden
+msg-earlier_version_of_a_post_hidden = أُخفيت نسخة سابقة من مشاركة
+# Earlier version of a post shown
+msg-earlier_version_of_a_post_shown = أُظهرت نسخة سابقة من مشاركة
+# Earlier version of a post deleted
+msg-earlier_version_of_a_post_deleted = حُذفت نسخة سابقة من مشاركة
+# Encryption secrets rotated
+msg-encryption_secrets_rotated = دُوّرت أسرار التشفير
+# Setting changed
+msg-setting_changed = تغيّر إعداد
+# Settings imported
+msg-settings_imported = استُوردت الإعدادات
+# Site data exported
+msg-site_data_exported = صُدّرت بيانات الموقع
+# Site text changed
+msg-site_text_changed = تغيّر نص الموقع
+# Site text reset
+msg-site_text_reset = أُعيد نص الموقع إلى الأصل
+# Theme saved
+msg-theme_saved = حُفظت سمة
+# Theme changed
+msg-theme_changed = تغيّرت سمة
+# Theme deleted
+msg-theme_deleted = حُذفت سمة
+# Saved moderator action run
+msg-saved_moderator_action_run = نُفّذ إجراء إشراف محفوظ
+# Topic assigned
+msg-topic_assigned = أُسند موضوع
+# Topic author changed
+msg-topic_author_changed = تغيّر كاتب الموضوع
+# Topic copied
+msg-topic_copied = نُسخ موضوع
+# Topic date changed
+msg-topic_date_changed = تغيّر تاريخ الموضوع
+# Topic deleted
+msg-topic_deleted = حُذف موضوع
+# Topic deleted for good
+msg-topic_deleted_for_good = حُذف موضوع نهائيًا
+# Post deleted for good
+msg-post_deleted_for_good = حُذفت مشاركة نهائيًا
+# Member invited to a topic
+msg-member_invited_to_a_topic = دُعي عضو إلى موضوع
+# Topics merged
+msg-topics_merged = دُمجت مواضيع
+# Topic split
+msg-topic_split = قُسّم موضوع
+# Topic moved
+msg-topic_moved = نُقل موضوع
+# Topic locked
+msg-topic_locked = أُقفل موضوع
+# Topic unlocked
+msg-topic_unlocked = فُتح موضوع
+# Topic pinned
+msg-topic_pinned = ثُبّت موضوع
+# Topic unpinned
+msg-topic_unpinned = أُلغي تثبيت موضوع
+# Topic listed
+msg-topic_listed = أُدرج موضوع في القوائم
+# Topic unlisted
+msg-topic_unlisted = أُخفي موضوع من القوائم
+# Topic archived
+msg-topic_archived = أُرشف موضوع
+# Topic taken out of the archive
+msg-topic_taken_out_of_the_archive = أُخرج موضوع من الأرشيف
+# Topic featured
+msg-topic_featured = أُبرز موضوع
+# Topic no longer featured
+msg-topic_no_longer_featured = أُلغي إبراز موضوع
+# Upload matched the known-image list
+msg-upload_matched_the_known_image_list = ملف مرفوع طابق قائمة الصور المعروفة
+# Account anonymised
+msg-account_anonymised = أُخفيت هوية الحساب
+# Account approved
+msg-account_approved = اعتُمد حساب
+# Account rejected
+msg-account_rejected = رُفض حساب
+# Profile cleared
+msg-profile_cleared = مُسح ملف شخصي
+# API key created
+msg-api_key_created = تم إنشاء مفتاح API
+# API key revoked
+msg-api_key_revoked = أُلغي مفتاح API
+# Account deleted
+msg-account_deleted = حُذف حساب
+# Display name changed
+msg-display_name_changed = تغيّر الاسم المعروض
+# Username changed
+msg-username_changed = تغيّر اسم المستخدم
+# Member data exported
+msg-member_data_exported = صُدّرت بيانات عضو
+# Signed in as this member
+msg-signed_in_as_this_member = دخول بحساب هذا العضو
+# Identity confirmed while signed in as a member
+msg-identity_confirmed_while_signed_in_as_a_member = تأكيد الهوية أثناء الدخول بحساب عضو
+# Signed out everywhere
+msg-signed_out_everywhere = سُجّل الخروج من كل مكان
+# Accounts merged
+msg-accounts_merged = دُمجت حسابات
+# Staff note deleted
+msg-staff_note_deleted = حُذفت ملاحظة فريق
+# Password reset link sent
+msg-password_reset_link_sent = أُرسل رابط إعادة تعيين كلمة المرور
+# Two-factor sign-in reset
+msg-two_factor_sign_in_reset = أُعيد تعيين التحقق بخطوتين
+# Account changed
+msg-account_changed = تغيّر حساب
+# Warning given
+msg-warning_given = تم إصدار التحذير
+# Watched word added
+msg-watched_word_added = أُضيفت كلمة مراقبة
+# Watched word removed
+msg-watched_word_removed = أُزيلت كلمة مراقبة
+# Watched words imported
+msg-watched_words_imported = استُوردت كلمات مراقبة
+# Report reason added
+msg-report_reason_added = أُضيف سبب إبلاغ
+# Report reason changed
+msg-report_reason_changed = تغيّر سبب إبلاغ
+# Report reason deleted
+msg-report_reason_deleted = حُذف سبب إبلاغ
+# Webhook added
+msg-webhook_added = أُضيف خطاف ويب
+# Webhook deleted
+msg-webhook_deleted = حُذف خطاف ويب
+# Webhook tested
+msg-webhook_tested = اختُبر خطاف ويب
+# Webhook delivery sent again
+msg-webhook_delivery_sent_again = أُعيد إرسال خطاف الويب
+# Widget added
+msg-widget_added = أُضيفت أداة
+# Widget changed
+msg-widget_changed = تغيّرت أداة
+# Widget deleted
+msg-widget_deleted = حُذفت أداة
+# Widgets rearranged
+msg-widgets_rearranged = أُعيد ترتيب الأدوات
+# Plugin turned on
+msg-plugin_turned_on = شُغّلت إضافة
+# Action: {action}
+msg-action_action = الإجراء: { $action }
+# Reason
+msg-reason = السبب
+# Topics
+msg-topics = المواضيع
+# Posts
+msg-posts = المنشورات
+# Points
+msg-points = النقاط
+# Total points
+msg-total_points = مجموع النقاط
+# Days
+msg-days = أيام
+# Hours
+msg-hours = الساعات
+# Minutes
+msg-minutes = الدقائق
+# From
+msg-from = من
+# To
+msg-to = إلى
+# Into
+msg-into = إلى
+# New topic
+msg-new_topic = موضوع جديد
+# Copy
+msg-copy = نسخ
+# Change
+msg-change = التغيير
+# New value
+msg-new_value = القيمة الجديدة
+# Name
+msg-name = الاسم
+# Title
+msg-title = العنوان
+# Address
+msg-address = العنوان
+# Kind
+msg-kind = النوع
+# Note
+msg-note = ملاحظة
+# Text
+msg-text = النص
+# Size in bytes
+msg-size_in_bytes = الحجم بالبايت
+# Started by
+msg-started_by = بدأه
+# Recipients
+msg-recipients = المستلمون
+# Fields
+msg-fields = الحقول
+# Key
+msg-key = المفتاح
+# Settings
+msg-settings = الإعدادات
+# Provider
+msg-provider = المزوّد
+# Scope
+msg-scope = النطاق
+# Access
+msg-access = الوصول
+# Version
+msg-version = الإصدار
+# Post number
+msg-post_number = رقم المشاركة
+# Query
+msg-query = الاستعلام
+# Time in milliseconds
+msg-time_in_milliseconds = الزمن بالمللي ثانية
+# Method
+msg-method = الطريقة
+# Status
+msg-status = الحالة
+# Enabled
+msg-enabled = مفعّلة
+# Required
+msg-required = مطلوب
+# Published
+msg-published = منشورة
+# Visibility
+msg-visibility = الظهور
+# Template
+msg-template = القالب
+# Starts
+msg-starts = يبدأ
+# Ends
+msg-ends = ينتهي
+# Expires
+msg-expires = تنتهي
+# New date
+msg-new_date = التاريخ الجديد
+# Suspended until
+msg-suspended_until = موقوف حتى
+# Silenced until
+msg-silenced_until = مكتوم حتى
+# Primary group
+msg-primary_group = المجموعة الأساسية
+# Other groups
+msg-other_groups = مجموعات أخرى
+# New order
+msg-new_order = الترتيب الجديد
+# Posts deleted too
+msg-posts_deleted_too = حُذفت المشاركات أيضًا
+# Email address banned
+msg-email_address_banned = حُظر البريد الإلكتروني
+# Members moved
+msg-members_moved = الأعضاء المنقولون
+# Deleted topics removed
+msg-deleted_topics_removed = المواضيع المحذوفة المُزالة
+# Area
+msg-area = المنطقة
+# Word
+msg-word = الكلمة
+# Action
+msg-action = الإجراء
+# Added
+msg-added = أُضيف
+# Already there
+msg-already_there = موجودة مسبقًا
+# Skipped
+msg-skipped = المتخطّاة
+# Colour
+msg-colour = اللون
+# Image
+msg-image = الصورة
+# Match
+msg-match = التطابق
+# Difference
+msg-difference = الفرق
+# Decision
+msg-decision = القرار
+# Outcome
+msg-outcome = النتيجة
+# Automatic
+msg-automatic = تلقائي
+# changed (hidden)
+msg-changed_hidden = تغيّر (مخفي)
+# Schedule
+msg-schedule = الجدولة
+# A person
+msg-a_person = شخص
+# Setting
+msg-setting = الإعداد
+# Subject
+msg-subject = الموضوع
+# Redirect
+msg-redirect = إعادة التوجيه
+# Topic
+msg-topic = موضوع
+# Post
+msg-post = منشور
+# Forum
+msg-forum = المنتدى
+# Group
+msg-group = مجموعة
+# Held content
+msg-held_content = المحتوى المحتجز
+# Report
+msg-report = البلاغ
+# Ban
+msg-ban = حظر
+# Announcement
+msg-announcement = إعلان
+# Page
+msg-page = الصفحة
+# Widget
+msg-widget = الأداة
+# Theme
+msg-theme = السمة
+# Colour scheme
+msg-colour_scheme = نظام الألوان
+# Invite
+msg-invite = دعوة
+# Webhook
+msg-webhook = خطاف الويب
+# Emoji
+msg-emoji = الرمز التعبيري
+# Document
+msg-document = المستند
+# Chat message
+msg-chat_message = رسالة دردشة
+# Club
+msg-club = نادٍ
+# Watched word
+msg-watched_word = الكلمة المراقبة
+# Saved action
+msg-saved_action = الإجراء المحفوظ
+# Report reason
+msg-report_reason = سبب الإبلاغ
+# Conversation
+msg-conversation = المحادثة
+# Target
+msg-target = الهدف
+# Yes
+msg-yes = نعم
+# No
+msg-no = لا
+# , 
+msg-text_89d000f1 = ،
 # New topics since your last digest:
 msg-new_topics_since_your_last_digest = مواضيع جديدة منذ آخر ملخص:
 # You have {count} unread notifications.
@@ -3295,8 +3801,6 @@ msg-that_block_does_not_work_on_this_page = هذه الكتلة لا تعمل ف
 msg-unknown_area = منطقة غير معروفة.
 # Home page
 msg-home_page = الصفحة الرئيسية
-# Forum
-msg-forum = المنتدى
 # Forum pages
 msg-forum_pages = صفحات المنتديات
 # Topic pages
@@ -3407,8 +3911,6 @@ msg-give_the_key_a_name_and_choose_read_or_write = أعطِ المفتاح اس�
 msg-that_sign_in_could_not_be_verified_please_try_again = تعذّر التحقق من تسجيل الدخول. حاول مجددًا.
 # Authorize application
 msg-authorize_application = تفويض التطبيق
-# API key created
-msg-api_key_created = تم إنشاء مفتاح API
 # Copy this key now; it is not shown again: {token}
 msg-copy_this_key_now_it_is_not_shown_again_token = انسخ هذا المفتاح الآن؛ لن يظهر مرة أخرى: { $token }
 # Log in
@@ -3749,8 +4251,6 @@ msg-waiting_to_join = بانتظار الانضمام
 msg-remove_this_member_from_the_club = إزالة هذا العضو من النادي؟
 # Remove
 msg-remove = إزالة
-# Ban
-msg-ban = حظر
 # Hand this club over? You will no longer run it.
 msg-hand_this_club_over_you_will_no_longer_run_it = تسليم هذا النادي؟ لن تديره بعد ذلك.
 # Delete this club for good?
@@ -3769,8 +4269,6 @@ msg-delete_club = حذف النادي
 msg-manage = إدارة
 # Invite by username
 msg-invite_by_username = ادعُ باسم المستخدم
-# Invite
-msg-invite = دعوة
 # What the club is about
 msg-what_the_club_is_about = عمّ يدور النادي
 # Save description
@@ -4210,8 +4708,6 @@ msg-choose_at_most_n_options = اختر { $n ->
 msg-a_topic_with_this_title_already_exists = يوجد موضوع بهذا العنوان بالفعل.
 # post #{n}
 msg-post_n = المنشور #{ $n }
-# New topic
-msg-new_topic = موضوع جديد
 # Reply
 msg-reply = رد
 # A group rule needs a name, at least one condition and a group (not a staff group). Trust levels are set in Settings.
@@ -4232,8 +4728,6 @@ msg-your_link = رابطك
 msg-share_this_anyone_who_signs_up_within_30_days_of = شاركه. كل من يسجّل خلال 30 يومًا من فتحه يُحسب لك.
 # Your referral link
 msg-your_referral_link = رابط الإحالة الخاص بك
-# Copy
-msg-copy = نسخ
 # Counts
 msg-counts = يُحتسب
 # Once they reach trust level 1
@@ -4444,8 +4938,6 @@ msg-this_post_was_deleted_on_the_server_it_came_from = حُذف هذا المن�
 msg-turn_federation_on_first = فعّل الاتحاد أولًا.
 # Fediverse
 msg-fediverse = الفيديفيرس
-# Settings
-msg-settings = الإعدادات
 # This account has moved to {account}.
 msg-this_account_has_moved_to_account = انتقل هذا الحساب إلى { $account }.
 # Your fediverse address
@@ -4667,8 +5159,6 @@ msg-translated_automatically_show_the_original = تُرجم تلقائيًا. إ
 msg-translated_by_name_show_the_original = ترجمة { $name }. إظهار الأصل
 # Translated. Show the original
 msg-translated_show_the_original = مترجم. إظهار الأصل
-# Automatic
-msg-automatic = تلقائي
 # Delete this version?
 msg-delete_this_version = هل تريد حذف هذه النسخة؟
 # Delete
@@ -4687,8 +5177,6 @@ msg-no_description = لا يوجد وصف.
 msg-versions = الإصدارات
 # Links to {domain} are not allowed here.
 msg-links_to_domain_are_not_allowed_here = الروابط إلى { $domain } غير مسموح بها هنا.
-# Title
-msg-title = العنوان
 # Text (Markdown)
 msg-text_markdown = النص (Markdown)
 # You cannot link to a file you are not allowed to open.
@@ -5166,7 +5654,7 @@ msg-private_message = رسالة خاصة
 # private message reply
 msg-private_message_reply = رد على رسالة خاصة
 # chat message
-msg-chat_message = رسالة دردشة
+msg-chat_message_2 = رسالة دردشة
 # chat message edit
 msg-chat_message_edit = تعديل رسالة دردشة
 # status update
@@ -5180,11 +5668,11 @@ msg-signature = التوقيع
 # topic title
 msg-topic_title = عنوان الموضوع
 # club
-msg-club = نادٍ
+msg-club_2 = ناد
 # chat channel
 msg-chat_channel = قناة دردشة
 # post
-msg-post = منشور
+msg-post_2 = مشاركة
 # A moderator rejected this text as against the site's terms and guidelines.
 msg-a_moderator_rejected_this_text_as_against_the_site_s = رفض مشرف هذا النص لمخالفته شروط الموقع وإرشاداته.
 # This {what} can no longer be published: {e}
@@ -5199,102 +5687,6 @@ msg-you_cannot_delete_your_own_account_here = لا يمكنك حذف حسابك 
 msg-the_last_administrator_cannot_be_deleted = لا يمكن حذف آخر مدير.
 # That is not an IP address.
 msg-that_is_not_an_ip_address = هذا ليس عنوان IP.
-# hid a post
-msg-hid_a_post = أخفى مشاركة
-# showed a hidden post again
-msg-showed_a_hidden_post_again = أعاد إظهار مشاركة مخفية
-# restored a deleted post
-msg-restored_a_deleted_post = استعاد مشاركة محذوفة
-# deleted a post
-msg-deleted_a_post = حذف مشاركة
-# kept a reviewed post
-msg-kept_a_reviewed_post = أبقى على مشاركة قيد المراجعة
-# removed a reviewed post
-msg-removed_a_reviewed_post = أزال مشاركة قيد المراجعة
-# dismissed a report on
-msg-dismissed_a_report_on = رفض بلاغًا عن
-# approved held content
-msg-approved_held_content = وافق على محتوى معلّق
-# rejected held content
-msg-rejected_held_content = رفض محتوى معلّقًا
-# ran a moderator action on
-msg-ran_a_moderator_action_on = نفّذ إجراء إشراف على
-# locked
-msg-locked = أقفل
-# unlocked
-msg-unlocked = فتح
-# merged
-msg-merged = دمج
-# moved
-msg-moved = نقل
-# assigned
-msg-assigned = أسند
-# copied
-msg-copied = نسخ
-# changed the author of
-msg-changed_the_author_of = غيّر كاتب
-# changed the date of
-msg-changed_the_date_of = غيّر موعد
-# locked the editing of a post
-msg-locked_the_editing_of_a_post = قفل تعديل منشور
-# allowed editing a post again
-msg-allowed_editing_a_post_again = أعاد السماح بتعديل منشور
-# posted anonymously in
-msg-posted_anonymously_in = نشر بشكل مجهول في
-# hid an earlier version of a post
-msg-hid_an_earlier_version_of_a_post = أخفى نسخة سابقة من منشور
-# showed an earlier version of a post again
-msg-showed_an_earlier_version_of_a_post_again = أظهر مجددًا نسخة سابقة من منشور
-# deleted an earlier version of a post
-msg-deleted_an_earlier_version_of_a_post = حذف نسخة سابقة من منشور
-# suspended an account after an upload matched the known-image list:
-msg-suspended_an_account_after_an_upload_matched_the_known = علّق حسابًا بعد تطابق ملف مرفوع مع قائمة الصور المعروفة:
-# reset the two-factor sign-in of
-msg-reset_the_two_factor_sign_in_of = أعاد تعيين تسجيل الدخول بخطوتين للعضو
-# deleted the account of
-msg-deleted_the_account_of = حذف حساب
-# removed a ban:
-msg-removed_a_ban = أزال حظرًا:
-# created a saved moderator action:
-msg-created_a_saved_moderator_action = أنشأ إجراء مشرف محفوظًا:
-# changed a saved moderator action:
-msg-changed_a_saved_moderator_action = غيّر إجراء مشرف محفوظًا:
-# deleted a saved moderator action:
-msg-deleted_a_saved_moderator_action = حذف إجراء مشرف محفوظًا:
-# created a report reason:
-msg-created_a_report_reason = أنشأ سبب بلاغ:
-# changed a report reason:
-msg-changed_a_report_reason = غيّر سبب بلاغ:
-# deleted a report reason:
-msg-deleted_a_report_reason = حذف سبب بلاغ:
-# decided an appeal against
-msg-decided_an_appeal_against = فصل في استئناف ضد
-# added a ban:
-msg-added_a_ban = أضاف حظرًا:
-# silenced
-msg-silenced_2 = أسكت
-# suspended
-msg-suspended_2 = علّق حساب
-# lifted the restrictions of
-msg-lifted_the_restrictions_of = رفع القيود عن
-# lifted a ban:
-msg-lifted_a_ban = رفع حظرًا:
-# cleaned up after the spammer
-msg-cleaned_up_after_the_spammer = نظّف ما خلّفه ناشر السبام
-# warned
-msg-warned = حذّر
-# approved the account of
-msg-approved_the_account_of = وافق على حساب
-# rejected the account of
-msg-rejected_the_account_of = رفض حساب
-# closed a report on a member:
-msg-closed_a_report_on_a_member = أغلق بلاغًا عن عضو:
-# did {action} on
-msg-did_action_on = نفّذ { $action } على
-# member #{n}
-msg-member_n = العضو رقم { $n }
-# topic #{n}
-msg-topic_n = الموضوع رقم { $n }
 # Overview
 msg-overview = نظرة عامة
 # Bans
@@ -5487,14 +5879,10 @@ msg-new_replies_in_topics_you_watch = ردود جديدة في المواضيع 
 msg-new_members_this_month_count = الأعضاء الجدد هذا الشهر: { $count }
 # Unsubscribe from digests: {link}
 msg-unsubscribe_from_digests_link = إلغاء الاشتراك في الملخصات: { $link }
-# Topic
-msg-topic = موضوع
 # Tag
 msg-tag = وسم
 # Profile
 msg-profile = الملف الشخصي
-# Page
-msg-page = الصفحة
 # How do I share a link that looks good everywhere?
 msg-how_do_i_share_a_link_that_looks_good_everywhere = كيف أشارك رابطًا يبدو جيدًا في كل مكان؟
 # A short summary of the page appears here, under the title, the way people see it in a chat or a feed.
@@ -5932,8 +6320,6 @@ msg-a_few_quick_steps_will_get_your_account_set_up = بضع خطوات سريع�
 msg-open_the_checklist = افتح قائمة الخطوات
 # Dismiss
 msg-dismiss = تجاهل
-# Announcement
-msg-announcement = إعلان
 # Powered by
 msg-powered_by = بدعم من
 # oldest
@@ -5978,8 +6364,6 @@ msg-find = بحث
 msg-joined = انضم
 # Last seen
 msg-last_seen = آخر ظهور
-# Posts
-msg-posts = المنشورات
 # Warning points
 msg-warning_points = نقاط التحذير
 # Actions
@@ -6030,22 +6414,12 @@ msg-ip_address_or_network = عنوان IP أو شبكة
 msg-email_address_or_domain = عنوان بريد أو @نطاق
 # Never ban this address (allow list)
 msg-never_ban_this_address_allow_list = عدم حظر هذا العنوان أبدًا (قائمة السماح)
-# Kind
-msg-kind = النوع
-# Address
-msg-address = العنوان
-# Reason
-msg-reason = السبب
 # Lasts (days, empty: until lifted)
 msg-lasts_days_empty_until_lifted = المدة (بالأيام، فارغ: حتى الرفع)
 # Visitors using it are refused until the ban is lifted.
 msg-visitors_using_it_are_refused_until_the_ban_is_lifted = يُرفض الزوار الذين يستخدمونه حتى يُرفع الحظر.
 # A network can be at most a /24 (IPv4) or /48 (IPv6). Wider bans are for administrators.
 msg-a_network_can_be_at_most_a_24_ipv4_or_48_ipv6_wider = أوسع شبكة مسموحة هي /24 (IPv4) أو /48 (IPv6). الحظر الأوسع للمديرين.
-# Added
-msg-added = أُضيف
-# Expires
-msg-expires = تنتهي
 # Never
 msg-never = أبدًا
 # Lift
@@ -6056,8 +6430,6 @@ msg-visitors_using_it_are_let_in_again = يُسمح للزوار الذين يس
 msg-no_bans = لا حظر.
 # Moderator log
 msg-moderator_log = سجل المشرفين
-# Points
-msg-points = النقاط
 # Given by
 msg-given_by = صدر عن
 # Given
@@ -6066,12 +6438,8 @@ msg-given = تاريخ الإصدار
 msg-you_have_no_notifications = ليس لديك إشعارات.
 # Username history
 msg-username_history = سجل أسماء المستخدم
-# Suspended until
-msg-suspended_until = موقوف حتى
 # Suspended permanently
 msg-suspended_permanently = موقوف نهائيًا
-# Silenced until
-msg-silenced_until = مكتوم حتى
 # Silenced permanently
 msg-silenced_permanently = مكتوم نهائيًا
 # Manage in admin panel
@@ -7078,6 +7446,10 @@ admin-remove = إزالة
 admin-a_square_png_jpeg_webp_or_gif_works_best = الأفضل صورة مربعة بصيغة PNG أو JPEG أو WebP أو GIF.
 # Save icon
 admin-save_icon = حفظ الأيقونة
+# System
+admin-system = النظام
+# Show
+admin-show = عرض
 # Reply in a topic
 admin-reply_in_a_topic = رد في موضوع
 # Digest
@@ -8090,8 +8462,6 @@ admin-widgets = الأدوات
 admin-advertisements = الإعلانات
 # Navigation
 admin-navigation = التنقل
-# System
-admin-system = النظام
 # Backups
 admin-backups = النسخ الاحتياطية
 # Plugins
@@ -8460,24 +8830,34 @@ admin-edit = تعديل
 admin-no_personas_yet = لا توجد شخصيات بعد.
 # Turn on “Personas answer when mentioned” in the settings, then add one.
 admin-turn_on_personas_answer_when_mentioned_in_the_settings = فعّل «الشخصيات تجيب عند ذكرها» في الإعدادات ثم أضف شخصية.
+# Everything
+admin-everything = كل شيء
+# Members and accounts
+admin-members_and_accounts = الأعضاء والحسابات
+# Sign-ins
+admin-sign_ins = عمليات تسجيل الدخول
+# Topics and posts
+admin-topics_and_posts = المواضيع والمنشورات
+# Moderation
+admin-moderation = الإشراف
+# Forums and groups
+admin-forums_and_groups = المنتديات والمجموعات
+# Look and content
+admin-look_and_content = المظهر والمحتوى
+# Settings and system
+admin-settings_and_system = الإعدادات والنظام
 # Staff action log
 admin-staff_action_log = سجل إجراءات فريق الإدارة
-# Filter
-admin-filter = تصفية
-# Action prefix, e.g. topic.
-admin-action_prefix_e_g_topic = بادئة الإجراء، مثل topic.
+# Type of action
+admin-type_of_action = نوع الإجراء
 # Staff member
 admin-staff_member = عضو الإشراف
 # Type a name
 admin-type_a_name = اكتب اسمًا
-# Who
-admin-who = من
-# Action
-admin-action = الإجراء
-# Target
-admin-target = الهدف
-# No entries.
-admin-no_entries = لا إدخالات.
+# Clear filters
+admin-clear_filters = مسح عوامل التصفية
+# No entries match these filters.
+admin-no_entries_match_these_filters = لا توجد مدخلات تطابق عوامل التصفية.
 # Staff actions are recorded here as they happen.
 admin-staff_actions_are_recorded_here_as_they_happen = تُسجَّل إجراءات الفريق هنا فور حدوثها.
 # Older
@@ -8730,6 +9110,8 @@ admin-no_groups = لا مجموعات
 admin-add_everyone_every_member_joins_this_channel_and_so = إضافة الجميع: ينضم كل عضو إلى هذه القناة، وكذلك كل حساب جديد
 # Service
 admin-service = الخدمة
+# Filter
+admin-filter = تصفية
 # watch
 admin-watch = watch
 # follow
@@ -9296,38 +9678,42 @@ admin-document_text = نص المستند
 admin-clear_the_list_of_blocked_content = هل تريد مسح قائمة المحتوى المحظور؟
 # Cleared.
 admin-cleared = تم المسح.
-# Server errors
-admin-server_errors = أخطاء الخادم
-# Request
-admin-request = الطلب
+# Housekeeping run
+admin-housekeeping_run = نُفّذت أعمال الصيانة
+# Old revisions removed
+admin-old_revisions_removed = النسخ القديمة المحذوفة
+# Files deleted
+admin-files_deleted = الملفات المحذوفة
+# Deleted posts purged
+admin-deleted_posts_purged = المشاركات المحذوفة المُزالة نهائيًا
+# Addresses cleared from the staff log
+admin-addresses_cleared_from_the_staff_log = العناوين الممسوحة من سجل الفريق
+# Addresses cleared from posts and sessions
+admin-addresses_cleared_from_posts_and_sessions = العناوين الممسوحة من المشاركات والجلسات
+# Staff log entries removed
+admin-staff_log_entries_removed = مدخلات سجل الفريق المحذوفة
 # Request ID
 admin-request_id = معرّف الطلب
-# None.
-admin-none_2 = لا شيء.
-# Blocked by the security policy
-admin-blocked_by_the_security_policy = ما حظرته سياسة الأمان
+# Blocked
+admin-blocked = المحظور
+# Source
+admin-source = المصدر
+# Times
+admin-times = عدد المرات
+# IP
+admin-ip = IP
+# Server errors
+admin-server_errors = أخطاء الخادم
+# Blocked content
+admin-blocked_content = المحتوى المحجوب
+# Scheduled tasks
+admin-scheduled_tasks = المهام المجدولة
 # What browsers refused to load or run on your pages, as they reported it (CSP). A host you trust can be allowed in Settings, under Custom code, Allowed hosts. Anyone can send a report, so do not allow a host you do not know.
 admin-what_browsers_refused_to_load_or_run_on_your_pages_as = ما رفضت المتصفحات تحميله أو تشغيله على صفحاتك، كما أبلغت عنه (CSP). يمكن السماح بمضيف تثق به من الإعدادات، ضمن الشيفرة المخصصة، في المضيفين المسموح بهم. يستطيع أي شخص إرسال بلاغ، فلا تسمح بمضيف لا تعرفه.
 # Clear the list
 admin-clear_the_list = مسح القائمة
-# Last seen
-admin-last_seen = آخر ظهور
-# Blocked
-admin-blocked = المحظور
-# Times
-admin-times = عدد المرات
-# Scheduled tasks
-admin-scheduled_tasks = المهام المجدولة
-# Task
-admin-task = المهمة
-# Result
-admin-result = النتيجة
-# None yet.
-admin-none_yet_2 = لا شيء بعد.
-# Login
-admin-login = اسم الدخول
-# IP
-admin-ip = IP
+# None.
+admin-none_2 = لا شيء.
 # Mail
 admin-mail = البريد
 # Outgoing email, newest first. Failed messages are tried again for about two days.
@@ -9920,8 +10306,6 @@ admin-to_see_it_without_themes = لرؤيته بلا سمات.
 admin-add_a_theme = إضافة سمة
 # Install
 admin-install = تثبيت
-# Source
-admin-source = المصدر
 # Start a new one
 admin-start_a_new_one = بدء سمة جديدة
 # Upload a zip
@@ -10074,6 +10458,8 @@ admin-search_members = البحث في الأعضاء
 admin-username_or_email = اسم المستخدم أو البريد
 # Sort by
 admin-sort_by = الترتيب حسب
+# Last seen
+admin-last_seen = آخر ظهور
 # Trust
 admin-trust = الثقة
 # Joined
@@ -10138,8 +10524,6 @@ admin-trust_level = مستوى الثقة
 admin-warning_points = نقاط التحذير
 # Activity
 admin-activity = النشاط
-# Moderation
-admin-moderation = الإشراف
 # Security
 admin-security = الأمان
 # Set by hand, so automatic promotion and demotion skip this member
@@ -10316,6 +10700,8 @@ admin-event = الحدث
 admin-attempts = المحاولات
 # Last result
 admin-last_result = آخر نتيجة
+# None yet.
+admin-none_yet_2 = لا شيء بعد.
 # Deliveries are listed here once a webhook fires.
 admin-deliveries_are_listed_here_once_a_webhook_fires = تظهر عمليات التسليم هنا بعد تشغيل خطاف ويب.
 # Other apps can sign members in through this forum:
@@ -10468,6 +10854,8 @@ admin-choose_a_file = اختر ملفًا
 admin-name_n_words_found = { $name }: عدد الكلمات الموجودة { $n }
 # No file chosen.
 admin-no_file_chosen = لم يتم اختيار ملف.
+# Action
+admin-action = الإجراء
 # Word
 admin-word = الكلمة
 # No watched words.

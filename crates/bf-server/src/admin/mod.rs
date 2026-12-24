@@ -12,6 +12,7 @@ pub mod dashboard;
 pub mod emoji;
 pub mod explorer;
 pub mod forums;
+pub mod history;
 pub mod invites;
 pub mod mail_preview;
 pub mod mail_templates;

@@ -2928,6 +2928,512 @@ msg-the_query_failed_n = Запит не виконано: { $n }
 msg-kind_must_be_category_forum_link_or_archive_and_title = kind має бути category, forum, link або archive, а title обов’язковий
 # Link forums need an http(s) or /path url; other kinds take none.
 msg-link_forums_need_an_http_s_or_path_url_other_kinds_take = Форумам-посиланням потрібна URL http(s) або /шлях; іншим — жодної.
+# Two-factor sign-in turned off
+msg-two_factor_sign_in_turned_off = Двофакторний вхід вимкнено
+# Two-factor sign-in turned on
+msg-two_factor_sign_in_turned_on = Двофакторний вхід увімкнено
+# Email address changed
+msg-email_address_changed = Адресу ел. пошти змінено
+# Passkey added
+msg-passkey_added = Додано ключ доступу
+# Password changed
+msg-password_changed = Пароль змінено
+# Linked sign-in removed
+msg-linked_sign_in_removed = Пов’язаний вхід вилучено
+# Announcement added
+msg-announcement_added = Оголошення додано
+# Announcement changed
+msg-announcement_changed = Оголошення змінено
+# Announcement deleted
+msg-announcement_deleted = Оголошення видалено
+# Backup made
+msg-backup_made = Резервну копію створено
+# Backup deleted
+msg-backup_deleted = Резервну копію видалено
+# Backup downloaded
+msg-backup_downloaded = Резервну копію завантажено
+# Backup download link sent
+msg-backup_download_link_sent = Надіслано посилання на копію
+# Backup restored
+msg-backup_restored = Резервну копію відновлено
+# Ban added
+msg-ban_added = Блокування додано
+# Ban lifted
+msg-ban_lifted = Блокування знято
+# Flagged chat message kept
+msg-flagged_chat_message_kept = Позначене повідомлення чату залишено
+# Flagged chat message removed
+msg-flagged_chat_message_removed = Позначене повідомлення чату видалено
+# Club deleted
+msg-club_deleted = Клуб видалено
+# Colour scheme added
+msg-colour_scheme_added = Схему кольорів додано
+# Colour scheme changed
+msg-colour_scheme_changed = Схему кольорів змінено
+# Colour scheme deleted
+msg-colour_scheme_deleted = Схему кольорів видалено
+# Reported conversation read
+msg-reported_conversation_read = Прочитано розмову зі скаргою
+# Blocked-content list cleared
+msg-blocked_content_list_cleared = Список заблокованого вмісту очищено
+# Appeal decided
+msg-appeal_decided = Апеляцію розглянуто
+# Illegal-content notice decided
+msg-illegal_content_notice_decided = Повідомлення про незаконний вміст розглянуто
+# Emoji saved
+msg-emoji_saved = Емодзі збережено
+# Emoji deleted
+msg-emoji_deleted = Емодзі видалено
+# Data query run
+msg-data_query_run = Виконано запит до даних
+# Data query saved
+msg-data_query_saved = Запит до даних збережено
+# Data query changed
+msg-data_query_changed = Запит до даних змінено
+# Data query deleted
+msg-data_query_deleted = Запит до даних видалено
+# Group created
+msg-group_created = Групу створено
+# Group changed
+msg-group_changed = Групу змінено
+# Group deleted
+msg-group_deleted = Групу видалено
+# Group limits changed
+msg-group_limits_changed = Обмеження групи змінено
+# Two-factor requirement changed
+msg-two_factor_requirement_changed = Вимогу двофакторного входу змінено
+# Held content approved
+msg-held_content_approved = Утриманий вміст схвалено
+# Held content rejected
+msg-held_content_rejected = Утриманий вміст відхилено
+# Action taken while signed in as a member
+msg-action_taken_while_signed_in_as_a_member = Дію виконано під обліковим записом учасника
+# Invite created
+msg-invite_created = Запрошення створено
+# Invite deleted
+msg-invite_deleted = Запрошення видалено
+# Legal text published
+msg-legal_text_published = Опубліковано правовий текст
+# Signed in
+msg-signed_in = Вхід
+# Mass message sent
+msg-mass_message_sent = Надіслано масове повідомлення
+# Counts recalculated
+msg-counts_recalculated = Лічильники перераховано
+# Posts queued for rebuilding
+msg-posts_queued_for_rebuilding = Дописи поставлено в чергу на перебудову
+# Search index rebuilt
+msg-search_index_rebuilt = Індекс пошуку перебудовано
+# Housekeeping run
+msg-housekeeping_run = Виконано прибирання
+# Caches cleared
+msg-caches_cleared = Кеш очищено
+# Change made through MCP
+msg-change_made_through_mcp = Зміна через MCP
+# Report on a member closed
+msg-report_on_a_member_closed = Скаргу на учасника закрито
+# Member silenced
+msg-member_silenced = Учасника позбавлено слова
+# Member suspended
+msg-member_suspended = Учасника заблоковано
+# Restrictions lifted
+msg-restrictions_lifted = Обмеження знято
+# Spammer cleaned up
+msg-spammer_cleaned_up = Спамера прибрано
+# Saved moderator action added
+msg-saved_moderator_action_added = Додано збережену дію модератора
+# Saved moderator action changed
+msg-saved_moderator_action_changed = Змінено збережену дію модератора
+# Saved moderator action deleted
+msg-saved_moderator_action_deleted = Видалено збережену дію модератора
+# Forum created
+msg-forum_created = Форум створено
+# Forum changed
+msg-forum_changed = Форум змінено
+# Forum deleted
+msg-forum_deleted = Форум видалено
+# Forums reordered
+msg-forums_reordered = Порядок форумів змінено
+# Forum permissions changed
+msg-forum_permissions_changed = Права форуму змінено
+# Forum permissions copied
+msg-forum_permissions_copied = Права форуму скопійовано
+# Forum moderators changed
+msg-forum_moderators_changed = Модераторів форуму змінено
+# Page created
+msg-page_created = Сторінку створено
+# Page changed
+msg-page_changed = Сторінку змінено
+# Page deleted
+msg-page_deleted = Сторінку видалено
+# Redirect added
+msg-redirect_added = Переспрямування додано
+# Redirect changed
+msg-redirect_changed = Переспрямування змінено
+# Redirect deleted
+msg-redirect_deleted = Переспрямування видалено
+# Posted anonymously
+msg-posted_anonymously = Опубліковано анонімно
+# Post deleted
+msg-post_deleted = Допис видалено
+# Post restored
+msg-post_restored = Допис відновлено
+# Post hidden
+msg-post_hidden = Допис приховано
+# Post shown again
+msg-post_shown_again = Допис знову показано
+# Post editing locked
+msg-post_editing_locked = Редагування допису заблоковано
+# Post editing unlocked
+msg-post_editing_unlocked = Редагування допису дозволено
+# Staff note added to a post
+msg-staff_note_added_to_a_post = До допису додано нотатку команди
+# Staff note removed from a post
+msg-staff_note_removed_from_a_post = З допису вилучено нотатку команди
+# Reviewed post kept
+msg-reviewed_post_kept = Перевірений допис залишено
+# Reviewed post removed
+msg-reviewed_post_removed = Перевірений допис видалено
+# Report dismissed
+msg-report_dismissed = Скаргу відхилено
+# Earlier version of a post hidden
+msg-earlier_version_of_a_post_hidden = Попередню версію допису приховано
+# Earlier version of a post shown
+msg-earlier_version_of_a_post_shown = Попередню версію допису показано
+# Earlier version of a post deleted
+msg-earlier_version_of_a_post_deleted = Попередню версію допису видалено
+# Encryption secrets rotated
+msg-encryption_secrets_rotated = Секрети шифрування оновлено
+# Setting changed
+msg-setting_changed = Налаштування змінено
+# Settings imported
+msg-settings_imported = Налаштування імпортовано
+# Site data exported
+msg-site_data_exported = Дані сайту експортовано
+# Site text changed
+msg-site_text_changed = Текст сайту змінено
+# Site text reset
+msg-site_text_reset = Текст сайту скинуто
+# Theme saved
+msg-theme_saved = Тему збережено
+# Theme changed
+msg-theme_changed = Тему змінено
+# Theme deleted
+msg-theme_deleted = Тему видалено
+# Saved moderator action run
+msg-saved_moderator_action_run = Виконано збережену дію модератора
+# Topic assigned
+msg-topic_assigned = Тему призначено
+# Topic author changed
+msg-topic_author_changed = Автора теми змінено
+# Topic copied
+msg-topic_copied = Тему скопійовано
+# Topic date changed
+msg-topic_date_changed = Дату теми змінено
+# Topic deleted
+msg-topic_deleted = Тему видалено
+# Topic deleted for good
+msg-topic_deleted_for_good = Тему видалено назавжди
+# Post deleted for good
+msg-post_deleted_for_good = Допис видалено назавжди
+# Member invited to a topic
+msg-member_invited_to_a_topic = Учасника запрошено до теми
+# Topics merged
+msg-topics_merged = Теми об’єднано
+# Topic split
+msg-topic_split = Тему розділено
+# Topic moved
+msg-topic_moved = Тему переміщено
+# Topic locked
+msg-topic_locked = Тему закрито
+# Topic unlocked
+msg-topic_unlocked = Тему відкрито
+# Topic pinned
+msg-topic_pinned = Тему закріплено
+# Topic unpinned
+msg-topic_unpinned = Тему відкріплено
+# Topic listed
+msg-topic_listed = Тему показано у списках
+# Topic unlisted
+msg-topic_unlisted = Тему прибрано зі списків
+# Topic archived
+msg-topic_archived = Тему заархівовано
+# Topic taken out of the archive
+msg-topic_taken_out_of_the_archive = Тему повернено з архіву
+# Topic featured
+msg-topic_featured = Тему виділено
+# Topic no longer featured
+msg-topic_no_longer_featured = Тему більше не виділено
+# Upload matched the known-image list
+msg-upload_matched_the_known_image_list = Завантаження збіглося зі списком відомих зображень
+# Account anonymised
+msg-account_anonymised = Обліковий запис знеособлено
+# Account approved
+msg-account_approved = Обліковий запис схвалено
+# Account rejected
+msg-account_rejected = Обліковий запис відхилено
+# Profile cleared
+msg-profile_cleared = Профіль очищено
+# API key created
+msg-api_key_created = Ключ API створено
+# API key revoked
+msg-api_key_revoked = Ключ API відкликано
+# Account deleted
+msg-account_deleted = Обліковий запис видалено
+# Display name changed
+msg-display_name_changed = Відображуване ім’я змінено
+# Username changed
+msg-username_changed = Ім’я користувача змінено
+# Member data exported
+msg-member_data_exported = Дані учасника експортовано
+# Signed in as this member
+msg-signed_in_as_this_member = Вхід під цим учасником
+# Identity confirmed while signed in as a member
+msg-identity_confirmed_while_signed_in_as_a_member = Особу підтверджено під записом учасника
+# Signed out everywhere
+msg-signed_out_everywhere = Вихід виконано всюди
+# Accounts merged
+msg-accounts_merged = Облікові записи об’єднано
+# Staff note deleted
+msg-staff_note_deleted = Нотатку команди видалено
+# Password reset link sent
+msg-password_reset_link_sent = Надіслано посилання для скидання пароля
+# Two-factor sign-in reset
+msg-two_factor_sign_in_reset = Двофакторний вхід скинуто
+# Account changed
+msg-account_changed = Обліковий запис змінено
+# Warning given
+msg-warning_given = Попередження винесено
+# Watched word added
+msg-watched_word_added = Додано слово під наглядом
+# Watched word removed
+msg-watched_word_removed = Вилучено слово під наглядом
+# Watched words imported
+msg-watched_words_imported = Імпортовано слова під наглядом
+# Report reason added
+msg-report_reason_added = Додано причину скарги
+# Report reason changed
+msg-report_reason_changed = Причину скарги змінено
+# Report reason deleted
+msg-report_reason_deleted = Причину скарги видалено
+# Webhook added
+msg-webhook_added = Вебхук додано
+# Webhook deleted
+msg-webhook_deleted = Вебхук видалено
+# Webhook tested
+msg-webhook_tested = Вебхук перевірено
+# Webhook delivery sent again
+msg-webhook_delivery_sent_again = Доставку вебхука надіслано повторно
+# Widget added
+msg-widget_added = Віджет додано
+# Widget changed
+msg-widget_changed = Віджет змінено
+# Widget deleted
+msg-widget_deleted = Віджет видалено
+# Widgets rearranged
+msg-widgets_rearranged = Віджети переставлено
+# Plugin turned on
+msg-plugin_turned_on = Плагін увімкнено
+# Action: {action}
+msg-action_action = Дія: { $action }
+# Reason
+msg-reason = Причина
+# Topics
+msg-topics = Теми
+# Posts
+msg-posts = Дописи
+# Points
+msg-points = Бали
+# Total points
+msg-total_points = Усього балів
+# Days
+msg-days = Днів
+# Hours
+msg-hours = Години
+# Minutes
+msg-minutes = Хвилини
+# From
+msg-from = Звідки
+# To
+msg-to = До
+# Into
+msg-into = У
+# New topic
+msg-new_topic = Нова тема
+# Copy
+msg-copy = Копіювати
+# Change
+msg-change = Зміна
+# New value
+msg-new_value = Нове значення
+# Name
+msg-name = Назва
+# Title
+msg-title = Назва
+# Address
+msg-address = Адреса
+# Kind
+msg-kind = Вид
+# Note
+msg-note = Нотатка
+# Text
+msg-text = Текст
+# Size in bytes
+msg-size_in_bytes = Розмір у байтах
+# Started by
+msg-started_by = Запущено
+# Recipients
+msg-recipients = Отримувачі
+# Fields
+msg-fields = Поля
+# Key
+msg-key = Ключ
+# Settings
+msg-settings = Налаштування
+# Provider
+msg-provider = Постачальник
+# Scope
+msg-scope = Обсяг доступу
+# Access
+msg-access = Доступ
+# Version
+msg-version = Версія
+# Post number
+msg-post_number = Номер допису
+# Query
+msg-query = Запит
+# Time in milliseconds
+msg-time_in_milliseconds = Час у мілісекундах
+# Method
+msg-method = Метод
+# Status
+msg-status = Стан
+# Enabled
+msg-enabled = Увімкнено
+# Required
+msg-required = Обов’язкове
+# Published
+msg-published = Опубліковано
+# Visibility
+msg-visibility = Видимість
+# Template
+msg-template = Шаблон
+# Starts
+msg-starts = Початок
+# Ends
+msg-ends = Кінець
+# Expires
+msg-expires = Діє до
+# New date
+msg-new_date = Нова дата
+# Suspended until
+msg-suspended_until = Заблоковано до
+# Silenced until
+msg-silenced_until = Вимкнено можливість писати до
+# Primary group
+msg-primary_group = Основна група
+# Other groups
+msg-other_groups = Інші групи
+# New order
+msg-new_order = Новий порядок
+# Posts deleted too
+msg-posts_deleted_too = Дописи також видалено
+# Email address banned
+msg-email_address_banned = Адресу ел. пошти заблоковано
+# Members moved
+msg-members_moved = Переміщені учасники
+# Deleted topics removed
+msg-deleted_topics_removed = Вилучено видалені теми
+# Area
+msg-area = Область
+# Word
+msg-word = Слово
+# Action
+msg-action = Дія
+# Added
+msg-added = Додано
+# Already there
+msg-already_there = Уже були
+# Skipped
+msg-skipped = Пропущено
+# Colour
+msg-colour = Колір
+# Image
+msg-image = Зображення
+# Match
+msg-match = Збіг
+# Difference
+msg-difference = Різниця
+# Decision
+msg-decision = Рішення
+# Outcome
+msg-outcome = Підсумок
+# Automatic
+msg-automatic = Автоматичний
+# changed (hidden)
+msg-changed_hidden = змінено (приховано)
+# Schedule
+msg-schedule = Розклад
+# A person
+msg-a_person = Людина
+# Setting
+msg-setting = Налаштування
+# Subject
+msg-subject = Тема листа
+# Redirect
+msg-redirect = Переспрямування
+# Topic
+msg-topic = Тема
+# Post
+msg-post = допис
+# Forum
+msg-forum = Форум
+# Group
+msg-group = Група
+# Held content
+msg-held_content = Утриманий вміст
+# Report
+msg-report = Скарга
+# Ban
+msg-ban = Заблокувати
+# Announcement
+msg-announcement = Оголошення
+# Page
+msg-page = Сторінка
+# Widget
+msg-widget = Віджет
+# Theme
+msg-theme = Тема оформлення
+# Colour scheme
+msg-colour_scheme = Схема кольорів
+# Invite
+msg-invite = Запросити
+# Webhook
+msg-webhook = Вебхук
+# Emoji
+msg-emoji = Емодзі
+# Document
+msg-document = Документ
+# Chat message
+msg-chat_message = повідомлення чату
+# Club
+msg-club = клуб
+# Watched word
+msg-watched_word = Слово під наглядом
+# Saved action
+msg-saved_action = Збережена дія
+# Report reason
+msg-report_reason = Причина скарги
+# Conversation
+msg-conversation = Розмова
+# Target
+msg-target = Ціль
+# Yes
+msg-yes = Так
+# No
+msg-no = Ні
+# , 
+msg-text_89d000f1 = ,
 # New topics since your last digest:
 msg-new_topics_since_your_last_digest = Нові теми з часу останнього дайджесту:
 # You have {count} unread notifications.
@@ -3114,8 +3620,6 @@ msg-that_block_does_not_work_on_this_page = Цей блок не працює н
 msg-unknown_area = Невідома область.
 # Home page
 msg-home_page = Головна сторінка
-# Forum
-msg-forum = Форум
 # Forum pages
 msg-forum_pages = Сторінки форумів
 # Topic pages
@@ -3226,8 +3730,6 @@ msg-give_the_key_a_name_and_choose_read_or_write = Назвіть ключ і в
 msg-that_sign_in_could_not_be_verified_please_try_again = Не вдалося перевірити цей вхід. Спробуйте ще раз.
 # Authorize application
 msg-authorize_application = Авторизувати застосунок
-# API key created
-msg-api_key_created = Ключ API створено
 # Copy this key now; it is not shown again: {token}
 msg-copy_this_key_now_it_is_not_shown_again_token = Скопіюйте ключ зараз; його більше не покажуть: { $token }
 # Log in
@@ -3546,8 +4048,6 @@ msg-waiting_to_join = Чекають на вступ
 msg-remove_this_member_from_the_club = Вилучити цього учасника з клубу?
 # Remove
 msg-remove = Вилучити
-# Ban
-msg-ban = Заблокувати
 # Hand this club over? You will no longer run it.
 msg-hand_this_club_over_you_will_no_longer_run_it = Передати клуб? Ви більше не керуватимете ним.
 # Delete this club for good?
@@ -3566,8 +4066,6 @@ msg-delete_club = Видалити клуб
 msg-manage = Керування
 # Invite by username
 msg-invite_by_username = Запросити за ім’ям користувача
-# Invite
-msg-invite = Запросити
 # What the club is about
 msg-what_the_club_is_about = Про що клуб
 # Save description
@@ -3965,8 +4463,6 @@ msg-choose_at_most_n_options = Виберіть не більше варіант
 msg-a_topic_with_this_title_already_exists = Тема з такою назвою вже є.
 # post #{n}
 msg-post_n = допис №{ $n }
-# New topic
-msg-new_topic = Нова тема
 # Reply
 msg-reply = Відповісти
 # A group rule needs a name, at least one condition and a group (not a staff group). Trust levels are set in Settings.
@@ -3981,8 +4477,6 @@ msg-your_link = Ваше посилання
 msg-share_this_anyone_who_signs_up_within_30_days_of = Поділіться ним. Кожен, хто зареєструється протягом 30 днів після відкриття, зараховується вам.
 # Your referral link
 msg-your_referral_link = Ваше реферальне посилання
-# Copy
-msg-copy = Копіювати
 # Counts
 msg-counts = Зараховано
 # Once they reach trust level 1
@@ -4135,8 +4629,6 @@ msg-this_post_was_deleted_on_the_server_it_came_from = Цей допис вид�
 msg-turn_federation_on_first = Спершу увімкніть федерацію.
 # Fediverse
 msg-fediverse = Федіверс
-# Settings
-msg-settings = Налаштування
 # This account has moved to {account}.
 msg-this_account_has_moved_to_account = Цей обліковий запис переїхав на { $account }.
 # Your fediverse address
@@ -4352,8 +4844,6 @@ msg-translated_automatically_show_the_original = Перекладено авто
 msg-translated_by_name_show_the_original = Переклад: { $name }. Показати оригінал
 # Translated. Show the original
 msg-translated_show_the_original = Перекладено. Показати оригінал
-# Automatic
-msg-automatic = Автоматичний
 # Delete this version?
 msg-delete_this_version = Видалити цю версію?
 # Delete
@@ -4372,8 +4862,6 @@ msg-no_description = Без опису.
 msg-versions = Версії
 # Links to {domain} are not allowed here.
 msg-links_to_domain_are_not_allowed_here = Посилання на { $domain } тут не дозволені.
-# Title
-msg-title = Назва
 # Text (Markdown)
 msg-text_markdown = Текст (Markdown)
 # You cannot link to a file you are not allowed to open.
@@ -4745,7 +5233,7 @@ msg-private_message = приватне повідомлення
 # private message reply
 msg-private_message_reply = відповідь на приватне повідомлення
 # chat message
-msg-chat_message = повідомлення чату
+msg-chat_message_2 = повідомлення чату
 # chat message edit
 msg-chat_message_edit = зміна повідомлення чату
 # status update
@@ -4759,11 +5247,11 @@ msg-signature = підпис
 # topic title
 msg-topic_title = назва теми
 # club
-msg-club = клуб
+msg-club_2 = клуб
 # chat channel
 msg-chat_channel = канал чату
 # post
-msg-post = допис
+msg-post_2 = допис
 # A moderator rejected this text as against the site's terms and guidelines.
 msg-a_moderator_rejected_this_text_as_against_the_site_s = Модератор відхилив цей текст, бо він порушує умови та правила сайту.
 # This {what} can no longer be published: {e}
@@ -4778,102 +5266,6 @@ msg-you_cannot_delete_your_own_account_here = Тут не можна видал�
 msg-the_last_administrator_cannot_be_deleted = Останнього адміністратора видалити не можна.
 # That is not an IP address.
 msg-that_is_not_an_ip_address = Це не IP-адреса.
-# hid a post
-msg-hid_a_post = приховує допис
-# showed a hidden post again
-msg-showed_a_hidden_post_again = знову показує прихований допис
-# restored a deleted post
-msg-restored_a_deleted_post = відновлює видалений допис
-# deleted a post
-msg-deleted_a_post = видаляє допис
-# kept a reviewed post
-msg-kept_a_reviewed_post = залишає перевірений допис
-# removed a reviewed post
-msg-removed_a_reviewed_post = прибирає перевірений допис
-# dismissed a report on
-msg-dismissed_a_report_on = відхиляє скаргу на
-# approved held content
-msg-approved_held_content = схвалює затриманий вміст
-# rejected held content
-msg-rejected_held_content = відхиляє затриманий вміст
-# ran a moderator action on
-msg-ran_a_moderator_action_on = виконує дію модератора щодо
-# locked
-msg-locked = замикає
-# unlocked
-msg-unlocked = відмикає
-# merged
-msg-merged = об’єднує
-# moved
-msg-moved = переміщує
-# assigned
-msg-assigned = призначає
-# copied
-msg-copied = копіює
-# changed the author of
-msg-changed_the_author_of = змінює автора
-# changed the date of
-msg-changed_the_date_of = змінює дату
-# locked the editing of a post
-msg-locked_the_editing_of_a_post = блокує редагування допису
-# allowed editing a post again
-msg-allowed_editing_a_post_again = знову дозволяє редагувати допис
-# posted anonymously in
-msg-posted_anonymously_in = пише анонімно в
-# hid an earlier version of a post
-msg-hid_an_earlier_version_of_a_post = приховує ранішу версію допису
-# showed an earlier version of a post again
-msg-showed_an_earlier_version_of_a_post_again = знову показує ранішу версію допису
-# deleted an earlier version of a post
-msg-deleted_an_earlier_version_of_a_post = видаляє ранішу версію допису
-# suspended an account after an upload matched the known-image list:
-msg-suspended_an_account_after_an_upload_matched_the_known = блокує обліковий запис, бо завантаження збіглося зі списком відомих зображень:
-# reset the two-factor sign-in of
-msg-reset_the_two_factor_sign_in_of = скидає двофакторний вхід у
-# deleted the account of
-msg-deleted_the_account_of = видаляє обліковий запис
-# removed a ban:
-msg-removed_a_ban = знімає заборону:
-# created a saved moderator action:
-msg-created_a_saved_moderator_action = створює збережену дію модератора:
-# changed a saved moderator action:
-msg-changed_a_saved_moderator_action = змінює збережену дію модератора:
-# deleted a saved moderator action:
-msg-deleted_a_saved_moderator_action = видаляє збережену дію модератора:
-# created a report reason:
-msg-created_a_report_reason = створює причину скарги:
-# changed a report reason:
-msg-changed_a_report_reason = змінює причину скарги:
-# deleted a report reason:
-msg-deleted_a_report_reason = видаляє причину скарги:
-# decided an appeal against
-msg-decided_an_appeal_against = вирішує апеляцію проти
-# added a ban:
-msg-added_a_ban = додає заборону:
-# silenced
-msg-silenced_2 = забороняє писати:
-# suspended
-msg-suspended_2 = блокує:
-# lifted the restrictions of
-msg-lifted_the_restrictions_of = знімає обмеження з
-# lifted a ban:
-msg-lifted_a_ban = знімає заборону:
-# cleaned up after the spammer
-msg-cleaned_up_after_the_spammer = прибирає після спамера
-# warned
-msg-warned = попереджає:
-# approved the account of
-msg-approved_the_account_of = схвалює обліковий запис
-# rejected the account of
-msg-rejected_the_account_of = відхиляє обліковий запис
-# closed a report on a member:
-msg-closed_a_report_on_a_member = закриває скаргу на учасника:
-# did {action} on
-msg-did_action_on = виконує { $action } щодо
-# member #{n}
-msg-member_n = учасник №{ $n }
-# topic #{n}
-msg-topic_n = тема №{ $n }
 # Overview
 msg-overview = Огляд
 # Bans
@@ -5066,14 +5458,10 @@ msg-new_replies_in_topics_you_watch = Нові відповіді в темах,
 msg-new_members_this_month_count = Нові учасники цього місяця: { $count }
 # Unsubscribe from digests: {link}
 msg-unsubscribe_from_digests_link = Відписатися від дайджестів: { $link }
-# Topic
-msg-topic = Тема
 # Tag
 msg-tag = Мітка
 # Profile
 msg-profile = Профіль
-# Page
-msg-page = Сторінка
 # How do I share a link that looks good everywhere?
 msg-how_do_i_share_a_link_that_looks_good_everywhere = Як поділитися посиланням, яке всюди гарно виглядає?
 # A short summary of the page appears here, under the title, the way people see it in a chat or a feed.
@@ -5505,8 +5893,6 @@ msg-a_few_quick_steps_will_get_your_account_set_up = Кілька швидких
 msg-open_the_checklist = Відкрити список
 # Dismiss
 msg-dismiss = Сховати
-# Announcement
-msg-announcement = Оголошення
 # Powered by
 msg-powered_by = Працює на
 # oldest
@@ -5551,8 +5937,6 @@ msg-find = Знайти
 msg-joined = Приєднався
 # Last seen
 msg-last_seen = Останній візит
-# Posts
-msg-posts = Дописи
 # Warning points
 msg-warning_points = Бали попереджень
 # Actions
@@ -5603,22 +5987,12 @@ msg-ip_address_or_network = IP-адреса або мережа
 msg-email_address_or_domain = Адреса пошти або @домен
 # Never ban this address (allow list)
 msg-never_ban_this_address_allow_list = Ніколи не блокувати цю адресу (список дозволених)
-# Kind
-msg-kind = Вид
-# Address
-msg-address = Адреса
-# Reason
-msg-reason = Причина
 # Lasts (days, empty: until lifted)
 msg-lasts_days_empty_until_lifted = Триває (днів; порожньо — доки не знімуть)
 # Visitors using it are refused until the ban is lifted.
 msg-visitors_using_it_are_refused_until_the_ban_is_lifted = Відвідувачів із нею не пускають, доки заборону не знімуть.
 # A network can be at most a /24 (IPv4) or /48 (IPv6). Wider bans are for administrators.
 msg-a_network_can_be_at_most_a_24_ipv4_or_48_ipv6_wider = Мережа може бути щонайбільше /24 (IPv4) або /48 (IPv6). Ширші заборони — для адміністраторів.
-# Added
-msg-added = Додано
-# Expires
-msg-expires = Діє до
 # Never
 msg-never = Ніколи
 # Lift
@@ -5629,8 +6003,6 @@ msg-visitors_using_it_are_let_in_again = Відвідувачів із нею з
 msg-no_bans = Заборон немає.
 # Moderator log
 msg-moderator_log = Журнал модерації
-# Points
-msg-points = Бали
 # Given by
 msg-given_by = Виніс
 # Given
@@ -5639,12 +6011,8 @@ msg-given = Винесено
 msg-you_have_no_notifications = У вас немає сповіщень.
 # Username history
 msg-username_history = Історія імен користувача
-# Suspended until
-msg-suspended_until = Заблоковано до
 # Suspended permanently
 msg-suspended_permanently = Заблоковано назавжди
-# Silenced until
-msg-silenced_until = Вимкнено можливість писати до
 # Silenced permanently
 msg-silenced_permanently = Назавжди без права писати
 # Manage in admin panel
@@ -6649,6 +7017,10 @@ admin-remove = Прибрати
 admin-a_square_png_jpeg_webp_or_gif_works_best = Найкраще підходить квадратний PNG, JPEG, WebP або GIF.
 # Save icon
 admin-save_icon = Зберегти значок
+# System
+admin-system = Система
+# Show
+admin-show = Показати
 # Reply in a topic
 admin-reply_in_a_topic = Відповідь у темі
 # Digest
@@ -7649,8 +8021,6 @@ admin-widgets = Віджети
 admin-advertisements = Реклама
 # Navigation
 admin-navigation = Навігація
-# System
-admin-system = Система
 # Backups
 admin-backups = Резервні копії
 # Plugins
@@ -8013,24 +8383,34 @@ admin-edit = Редагувати
 admin-no_personas_yet = Персон ще немає.
 # Turn on “Personas answer when mentioned” in the settings, then add one.
 admin-turn_on_personas_answer_when_mentioned_in_the_settings = Увімкніть «Персони відповідають на згадки» в налаштуваннях, а потім додайте персону.
+# Everything
+admin-everything = Усе
+# Members and accounts
+admin-members_and_accounts = Учасники та облікові записи
+# Sign-ins
+admin-sign_ins = Входи
+# Topics and posts
+admin-topics_and_posts = Теми та дописи
+# Moderation
+admin-moderation = Модерація
+# Forums and groups
+admin-forums_and_groups = Форуми та групи
+# Look and content
+admin-look_and_content = Вигляд і вміст
+# Settings and system
+admin-settings_and_system = Налаштування та система
 # Staff action log
 admin-staff_action_log = Журнал дій команди
-# Filter
-admin-filter = Фільтрувати
-# Action prefix, e.g. topic.
-admin-action_prefix_e_g_topic = Префікс дії, наприклад topic.
+# Type of action
+admin-type_of_action = Тип дії
 # Staff member
 admin-staff_member = Член команди
 # Type a name
 admin-type_a_name = Введіть ім’я
-# Who
-admin-who = Хто
-# Action
-admin-action = Дія
-# Target
-admin-target = Ціль
-# No entries.
-admin-no_entries = Записів немає.
+# Clear filters
+admin-clear_filters = Скинути фільтри
+# No entries match these filters.
+admin-no_entries_match_these_filters = Жоден запис не відповідає фільтрам.
 # Staff actions are recorded here as they happen.
 admin-staff_actions_are_recorded_here_as_they_happen = Дії команди записуються сюди, щойно відбуваються.
 # Older
@@ -8283,6 +8663,8 @@ admin-no_groups = Жодної групи
 admin-add_everyone_every_member_joins_this_channel_and_so = Додати всіх: кожен учасник приєднується до каналу, і кожен новий обліковий запис теж
 # Service
 admin-service = Сервіс
+# Filter
+admin-filter = Фільтрувати
 # watch
 admin-watch = спостерігати
 # follow
@@ -8849,38 +9231,42 @@ admin-document_text = Текст документа
 admin-clear_the_list_of_blocked_content = Очистити список заблокованого вмісту?
 # Cleared.
 admin-cleared = Очищено.
-# Server errors
-admin-server_errors = Помилки сервера
-# Request
-admin-request = Запит
+# Housekeeping run
+admin-housekeeping_run = Виконано прибирання
+# Old revisions removed
+admin-old_revisions_removed = Вилучено старі версії
+# Files deleted
+admin-files_deleted = Видалено файлів
+# Deleted posts purged
+admin-deleted_posts_purged = Остаточно вилучено дописи
+# Addresses cleared from the staff log
+admin-addresses_cleared_from_the_staff_log = Адреси, стерті з журналу команди
+# Addresses cleared from posts and sessions
+admin-addresses_cleared_from_posts_and_sessions = Адреси, стерті з дописів і сеансів
+# Staff log entries removed
+admin-staff_log_entries_removed = Вилучено записи журналу команди
 # Request ID
 admin-request_id = ID запиту
-# None.
-admin-none_2 = Немає.
-# Blocked by the security policy
-admin-blocked_by_the_security_policy = Заблоковано політикою безпеки
+# Blocked
+admin-blocked = Заблоковано
+# Source
+admin-source = Джерело
+# Times
+admin-times = Разів
+# IP
+admin-ip = IP
+# Server errors
+admin-server_errors = Помилки сервера
+# Blocked content
+admin-blocked_content = Заблокований вміст
+# Scheduled tasks
+admin-scheduled_tasks = Заплановані завдання
 # What browsers refused to load or run on your pages, as they reported it (CSP). A host you trust can be allowed in Settings, under Custom code, Allowed hosts. Anyone can send a report, so do not allow a host you do not know.
 admin-what_browsers_refused_to_load_or_run_on_your_pages_as = Що браузери відмовилися завантажити чи виконати на ваших сторінках, за їхніми звітами (CSP). Надійний хост можна дозволити в налаштуваннях: «Власний код», «Дозволені хости». Звіт може надіслати будь-хто, тож не дозволяйте незнайомий хост.
 # Clear the list
 admin-clear_the_list = Очистити список
-# Last seen
-admin-last_seen = Востаннє
-# Blocked
-admin-blocked = Заблоковано
-# Times
-admin-times = Разів
-# Scheduled tasks
-admin-scheduled_tasks = Заплановані завдання
-# Task
-admin-task = Завдання
-# Result
-admin-result = Результат
-# None yet.
-admin-none_yet_2 = Ще немає.
-# Login
-admin-login = Логін
-# IP
-admin-ip = IP
+# None.
+admin-none_2 = Немає.
 # Mail
 admin-mail = Пошта
 # Outgoing email, newest first. Failed messages are tried again for about two days.
@@ -9467,8 +9853,6 @@ admin-to_see_it_without_themes = , щоб побачити його без те�
 admin-add_a_theme = Додати тему оформлення
 # Install
 admin-install = Встановити
-# Source
-admin-source = Джерело
 # Start a new one
 admin-start_a_new_one = Створити нову
 # Upload a zip
@@ -9615,6 +9999,8 @@ admin-search_members = Шукати учасників
 admin-username_or_email = Ім’я користувача або пошта
 # Sort by
 admin-sort_by = Сортувати за
+# Last seen
+admin-last_seen = Востаннє
 # Trust
 admin-trust = Довіра
 # Joined
@@ -9679,8 +10065,6 @@ admin-trust_level = Рівень довіри
 admin-warning_points = Бали попереджень
 # Activity
 admin-activity = Активність
-# Moderation
-admin-moderation = Модерація
 # Security
 admin-security = Безпека
 # Set by hand, so automatic promotion and demotion skip this member
@@ -9857,6 +10241,8 @@ admin-event = Подія
 admin-attempts = Спроби
 # Last result
 admin-last_result = Останній результат
+# None yet.
+admin-none_yet_2 = Ще немає.
 # Deliveries are listed here once a webhook fires.
 admin-deliveries_are_listed_here_once_a_webhook_fires = Доставки з’являться тут, коли спрацює вебхук.
 # Other apps can sign members in through this forum:
@@ -10009,6 +10395,8 @@ admin-choose_a_file = Виберіть файл
 admin-name_n_words_found = { $name }: знайдено слів: { $n }
 # No file chosen.
 admin-no_file_chosen = Файл не вибрано.
+# Action
+admin-action = Дія
 # Word
 admin-word = Слово
 # No watched words.

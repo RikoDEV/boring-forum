@@ -25,6 +25,7 @@
 //   admin JS 51.5, admin CSS 12.5; guest JS worst 22 (20.6), guest JS first 17.5 (16.4),
 //   member JS worst 17.2 (16.0), editor 140 (131.1). The table below is authoritative; the older numbers above are history.
 //   2026-11-28: admin CSS 12.6 (12.54), for the banner ad preview.
+//   2026-12-24: admin CSS 12.9 (12.83), for the staff log timeline (components/history.css).
 //   2026-11-28: guest JS first 17.6 (17.51), for catching up on messages missed while the live
 //   connection was down.
 //   2026-12-20: guest JS first 17.7 (17.64), for the loader that keeps password managers out of
@@ -97,7 +98,7 @@ const BUDGET = {
   app: 29.5,
   page: 4.4,
   adminJs: 51.5,
-  adminCss: 12.6,
+  adminCss: 12.9,
   adminChunk: 23.8,
 };
 

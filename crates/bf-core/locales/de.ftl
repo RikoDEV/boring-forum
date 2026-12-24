@@ -2834,6 +2834,512 @@ msg-the_query_failed_n = Die Abfrage ist fehlgeschlagen: { $n }
 msg-kind_must_be_category_forum_link_or_archive_and_title = kind muss category, forum, link oder archive sein, und title ist erforderlich
 # Link forums need an http(s) or /path url; other kinds take none.
 msg-link_forums_need_an_http_s_or_path_url_other_kinds_take = Link-Foren brauchen eine http(s)- oder /pfad-URL; andere Arten keine.
+# Two-factor sign-in turned off
+msg-two_factor_sign_in_turned_off = Zwei-Faktor-Anmeldung ausgeschaltet
+# Two-factor sign-in turned on
+msg-two_factor_sign_in_turned_on = Zwei-Faktor-Anmeldung eingeschaltet
+# Email address changed
+msg-email_address_changed = E-Mail-Adresse geändert
+# Passkey added
+msg-passkey_added = Passkey hinzugefügt
+# Password changed
+msg-password_changed = Passwort geändert
+# Linked sign-in removed
+msg-linked_sign_in_removed = Verknüpfte Anmeldung entfernt
+# Announcement added
+msg-announcement_added = Ankündigung hinzugefügt
+# Announcement changed
+msg-announcement_changed = Ankündigung geändert
+# Announcement deleted
+msg-announcement_deleted = Ankündigung gelöscht
+# Backup made
+msg-backup_made = Sicherung erstellt
+# Backup deleted
+msg-backup_deleted = Sicherung gelöscht
+# Backup downloaded
+msg-backup_downloaded = Sicherung heruntergeladen
+# Backup download link sent
+msg-backup_download_link_sent = Download-Link für Sicherung gesendet
+# Backup restored
+msg-backup_restored = Sicherung wiederhergestellt
+# Ban added
+msg-ban_added = Sperre hinzugefügt
+# Ban lifted
+msg-ban_lifted = Sperre aufgehoben
+# Flagged chat message kept
+msg-flagged_chat_message_kept = Gemeldete Chatnachricht behalten
+# Flagged chat message removed
+msg-flagged_chat_message_removed = Gemeldete Chatnachricht entfernt
+# Club deleted
+msg-club_deleted = Club gelöscht
+# Colour scheme added
+msg-colour_scheme_added = Farbschema hinzugefügt
+# Colour scheme changed
+msg-colour_scheme_changed = Farbschema geändert
+# Colour scheme deleted
+msg-colour_scheme_deleted = Farbschema gelöscht
+# Reported conversation read
+msg-reported_conversation_read = Gemeldete Unterhaltung gelesen
+# Blocked-content list cleared
+msg-blocked_content_list_cleared = Liste blockierter Inhalte geleert
+# Appeal decided
+msg-appeal_decided = Einspruch entschieden
+# Illegal-content notice decided
+msg-illegal_content_notice_decided = Meldung illegaler Inhalte entschieden
+# Emoji saved
+msg-emoji_saved = Emoji gespeichert
+# Emoji deleted
+msg-emoji_deleted = Emoji gelöscht
+# Data query run
+msg-data_query_run = Datenabfrage ausgeführt
+# Data query saved
+msg-data_query_saved = Datenabfrage gespeichert
+# Data query changed
+msg-data_query_changed = Datenabfrage geändert
+# Data query deleted
+msg-data_query_deleted = Datenabfrage gelöscht
+# Group created
+msg-group_created = Gruppe erstellt
+# Group changed
+msg-group_changed = Gruppe geändert
+# Group deleted
+msg-group_deleted = Gruppe gelöscht
+# Group limits changed
+msg-group_limits_changed = Gruppenlimits geändert
+# Two-factor requirement changed
+msg-two_factor_requirement_changed = Zwei-Faktor-Pflicht geändert
+# Held content approved
+msg-held_content_approved = Zurückgehaltener Inhalt freigegeben
+# Held content rejected
+msg-held_content_rejected = Zurückgehaltener Inhalt abgelehnt
+# Action taken while signed in as a member
+msg-action_taken_while_signed_in_as_a_member = Aktion während der Anmeldung als Mitglied
+# Invite created
+msg-invite_created = Einladung erstellt
+# Invite deleted
+msg-invite_deleted = Einladung gelöscht
+# Legal text published
+msg-legal_text_published = Rechtstext veröffentlicht
+# Signed in
+msg-signed_in = Angemeldet
+# Mass message sent
+msg-mass_message_sent = Massennachricht gesendet
+# Counts recalculated
+msg-counts_recalculated = Zähler neu berechnet
+# Posts queued for rebuilding
+msg-posts_queued_for_rebuilding = Beiträge zum Neuaufbau eingereiht
+# Search index rebuilt
+msg-search_index_rebuilt = Suchindex neu aufgebaut
+# Housekeeping run
+msg-housekeeping_run = Aufräumarbeiten ausgeführt
+# Caches cleared
+msg-caches_cleared = Caches geleert
+# Change made through MCP
+msg-change_made_through_mcp = Änderung über MCP
+# Report on a member closed
+msg-report_on_a_member_closed = Meldung über ein Mitglied geschlossen
+# Member silenced
+msg-member_silenced = Mitglied stummgeschaltet
+# Member suspended
+msg-member_suspended = Mitglied gesperrt
+# Restrictions lifted
+msg-restrictions_lifted = Einschränkungen aufgehoben
+# Spammer cleaned up
+msg-spammer_cleaned_up = Spammer bereinigt
+# Saved moderator action added
+msg-saved_moderator_action_added = Gespeicherte Moderatoraktion hinzugefügt
+# Saved moderator action changed
+msg-saved_moderator_action_changed = Gespeicherte Moderatoraktion geändert
+# Saved moderator action deleted
+msg-saved_moderator_action_deleted = Gespeicherte Moderatoraktion gelöscht
+# Forum created
+msg-forum_created = Forum erstellt
+# Forum changed
+msg-forum_changed = Forum geändert
+# Forum deleted
+msg-forum_deleted = Forum gelöscht
+# Forums reordered
+msg-forums_reordered = Foren neu angeordnet
+# Forum permissions changed
+msg-forum_permissions_changed = Forenrechte geändert
+# Forum permissions copied
+msg-forum_permissions_copied = Forenrechte kopiert
+# Forum moderators changed
+msg-forum_moderators_changed = Forenmoderatoren geändert
+# Page created
+msg-page_created = Seite erstellt
+# Page changed
+msg-page_changed = Seite geändert
+# Page deleted
+msg-page_deleted = Seite gelöscht
+# Redirect added
+msg-redirect_added = Weiterleitung hinzugefügt
+# Redirect changed
+msg-redirect_changed = Weiterleitung geändert
+# Redirect deleted
+msg-redirect_deleted = Weiterleitung gelöscht
+# Posted anonymously
+msg-posted_anonymously = Anonym geschrieben
+# Post deleted
+msg-post_deleted = Beitrag gelöscht
+# Post restored
+msg-post_restored = Beitrag wiederhergestellt
+# Post hidden
+msg-post_hidden = Beitrag verborgen
+# Post shown again
+msg-post_shown_again = Beitrag wieder angezeigt
+# Post editing locked
+msg-post_editing_locked = Bearbeiten des Beitrags gesperrt
+# Post editing unlocked
+msg-post_editing_unlocked = Bearbeiten des Beitrags freigegeben
+# Staff note added to a post
+msg-staff_note_added_to_a_post = Teamnotiz zum Beitrag hinzugefügt
+# Staff note removed from a post
+msg-staff_note_removed_from_a_post = Teamnotiz vom Beitrag entfernt
+# Reviewed post kept
+msg-reviewed_post_kept = Geprüften Beitrag behalten
+# Reviewed post removed
+msg-reviewed_post_removed = Geprüften Beitrag entfernt
+# Report dismissed
+msg-report_dismissed = Meldung verworfen
+# Earlier version of a post hidden
+msg-earlier_version_of_a_post_hidden = Frühere Beitragsversion verborgen
+# Earlier version of a post shown
+msg-earlier_version_of_a_post_shown = Frühere Beitragsversion angezeigt
+# Earlier version of a post deleted
+msg-earlier_version_of_a_post_deleted = Frühere Beitragsversion gelöscht
+# Encryption secrets rotated
+msg-encryption_secrets_rotated = Verschlüsselungsgeheimnisse erneuert
+# Setting changed
+msg-setting_changed = Einstellung geändert
+# Settings imported
+msg-settings_imported = Einstellungen importiert
+# Site data exported
+msg-site_data_exported = Seitendaten exportiert
+# Site text changed
+msg-site_text_changed = Seitentext geändert
+# Site text reset
+msg-site_text_reset = Seitentext zurückgesetzt
+# Theme saved
+msg-theme_saved = Design gespeichert
+# Theme changed
+msg-theme_changed = Design geändert
+# Theme deleted
+msg-theme_deleted = Design gelöscht
+# Saved moderator action run
+msg-saved_moderator_action_run = Gespeicherte Moderatoraktion ausgeführt
+# Topic assigned
+msg-topic_assigned = Thema zugewiesen
+# Topic author changed
+msg-topic_author_changed = Themenautor geändert
+# Topic copied
+msg-topic_copied = Thema kopiert
+# Topic date changed
+msg-topic_date_changed = Themendatum geändert
+# Topic deleted
+msg-topic_deleted = Thema gelöscht
+# Topic deleted for good
+msg-topic_deleted_for_good = Thema endgültig gelöscht
+# Post deleted for good
+msg-post_deleted_for_good = Beitrag endgültig gelöscht
+# Member invited to a topic
+msg-member_invited_to_a_topic = Mitglied zu einem Thema eingeladen
+# Topics merged
+msg-topics_merged = Themen zusammengeführt
+# Topic split
+msg-topic_split = Thema geteilt
+# Topic moved
+msg-topic_moved = Thema verschoben
+# Topic locked
+msg-topic_locked = Thema gesperrt
+# Topic unlocked
+msg-topic_unlocked = Thema entsperrt
+# Topic pinned
+msg-topic_pinned = Thema angeheftet
+# Topic unpinned
+msg-topic_unpinned = Thema gelöst
+# Topic listed
+msg-topic_listed = Thema wieder gelistet
+# Topic unlisted
+msg-topic_unlisted = Thema aus Listen genommen
+# Topic archived
+msg-topic_archived = Thema archiviert
+# Topic taken out of the archive
+msg-topic_taken_out_of_the_archive = Thema aus dem Archiv geholt
+# Topic featured
+msg-topic_featured = Thema hervorgehoben
+# Topic no longer featured
+msg-topic_no_longer_featured = Thema nicht mehr hervorgehoben
+# Upload matched the known-image list
+msg-upload_matched_the_known_image_list = Upload passte zur Liste bekannter Bilder
+# Account anonymised
+msg-account_anonymised = Konto anonymisiert
+# Account approved
+msg-account_approved = Konto freigeschaltet
+# Account rejected
+msg-account_rejected = Konto abgelehnt
+# Profile cleared
+msg-profile_cleared = Profil geleert
+# API key created
+msg-api_key_created = API-Schlüssel erstellt
+# API key revoked
+msg-api_key_revoked = API-Schlüssel widerrufen
+# Account deleted
+msg-account_deleted = Konto gelöscht
+# Display name changed
+msg-display_name_changed = Anzeigename geändert
+# Username changed
+msg-username_changed = Benutzername geändert
+# Member data exported
+msg-member_data_exported = Mitgliederdaten exportiert
+# Signed in as this member
+msg-signed_in_as_this_member = Als dieses Mitglied angemeldet
+# Identity confirmed while signed in as a member
+msg-identity_confirmed_while_signed_in_as_a_member = Identität während der Anmeldung als Mitglied bestätigt
+# Signed out everywhere
+msg-signed_out_everywhere = Überall abgemeldet
+# Accounts merged
+msg-accounts_merged = Konten zusammengeführt
+# Staff note deleted
+msg-staff_note_deleted = Teamnotiz gelöscht
+# Password reset link sent
+msg-password_reset_link_sent = Link zum Zurücksetzen gesendet
+# Two-factor sign-in reset
+msg-two_factor_sign_in_reset = Zwei-Faktor-Anmeldung zurückgesetzt
+# Account changed
+msg-account_changed = Konto geändert
+# Warning given
+msg-warning_given = Verwarnung ausgesprochen
+# Watched word added
+msg-watched_word_added = Überwachtes Wort hinzugefügt
+# Watched word removed
+msg-watched_word_removed = Überwachtes Wort entfernt
+# Watched words imported
+msg-watched_words_imported = Überwachte Wörter importiert
+# Report reason added
+msg-report_reason_added = Meldegrund hinzugefügt
+# Report reason changed
+msg-report_reason_changed = Meldegrund geändert
+# Report reason deleted
+msg-report_reason_deleted = Meldegrund gelöscht
+# Webhook added
+msg-webhook_added = Webhook hinzugefügt
+# Webhook deleted
+msg-webhook_deleted = Webhook gelöscht
+# Webhook tested
+msg-webhook_tested = Webhook getestet
+# Webhook delivery sent again
+msg-webhook_delivery_sent_again = Webhook-Zustellung erneut gesendet
+# Widget added
+msg-widget_added = Widget hinzugefügt
+# Widget changed
+msg-widget_changed = Widget geändert
+# Widget deleted
+msg-widget_deleted = Widget gelöscht
+# Widgets rearranged
+msg-widgets_rearranged = Widgets neu angeordnet
+# Plugin turned on
+msg-plugin_turned_on = Plugin eingeschaltet
+# Action: {action}
+msg-action_action = Aktion: { $action }
+# Reason
+msg-reason = Grund
+# Topics
+msg-topics = Themen
+# Posts
+msg-posts = Beiträge
+# Points
+msg-points = Punkte
+# Total points
+msg-total_points = Punkte gesamt
+# Days
+msg-days = Tage
+# Hours
+msg-hours = Stunden
+# Minutes
+msg-minutes = Minuten
+# From
+msg-from = Von
+# To
+msg-to = Nach
+# Into
+msg-into = Nach
+# New topic
+msg-new_topic = Neues Thema
+# Copy
+msg-copy = Kopieren
+# Change
+msg-change = Änderung
+# New value
+msg-new_value = Neuer Wert
+# Name
+msg-name = Name
+# Title
+msg-title = Titel
+# Address
+msg-address = Adresse
+# Kind
+msg-kind = Art
+# Note
+msg-note = Notiz
+# Text
+msg-text = Text
+# Size in bytes
+msg-size_in_bytes = Größe in Bytes
+# Started by
+msg-started_by = Gestartet durch
+# Recipients
+msg-recipients = Empfänger
+# Fields
+msg-fields = Felder
+# Key
+msg-key = Schlüssel
+# Settings
+msg-settings = Einstellungen
+# Provider
+msg-provider = Anbieter
+# Scope
+msg-scope = Umfang
+# Access
+msg-access = Zugriff
+# Version
+msg-version = Version
+# Post number
+msg-post_number = Beitragsnummer
+# Query
+msg-query = Abfrage
+# Time in milliseconds
+msg-time_in_milliseconds = Zeit in Millisekunden
+# Method
+msg-method = Methode
+# Status
+msg-status = Status
+# Enabled
+msg-enabled = Aktiviert
+# Required
+msg-required = Pflichtfeld
+# Published
+msg-published = Veröffentlicht
+# Visibility
+msg-visibility = Sichtbarkeit
+# Template
+msg-template = Vorlage
+# Starts
+msg-starts = Beginnt
+# Ends
+msg-ends = Endet
+# Expires
+msg-expires = Läuft ab
+# New date
+msg-new_date = Neues Datum
+# Suspended until
+msg-suspended_until = Gesperrt bis
+# Silenced until
+msg-silenced_until = Stummgeschaltet bis
+# Primary group
+msg-primary_group = Hauptgruppe
+# Other groups
+msg-other_groups = Weitere Gruppen
+# New order
+msg-new_order = Neue Reihenfolge
+# Posts deleted too
+msg-posts_deleted_too = Beiträge mitgelöscht
+# Email address banned
+msg-email_address_banned = E-Mail-Adresse gesperrt
+# Members moved
+msg-members_moved = Verschobene Mitglieder
+# Deleted topics removed
+msg-deleted_topics_removed = Entfernte gelöschte Themen
+# Area
+msg-area = Bereich
+# Word
+msg-word = Wort
+# Action
+msg-action = Aktion
+# Added
+msg-added = Hinzugefügt
+# Already there
+msg-already_there = Bereits vorhanden
+# Skipped
+msg-skipped = Übersprungen
+# Colour
+msg-colour = Farbe
+# Image
+msg-image = Bild
+# Match
+msg-match = Treffer
+# Difference
+msg-difference = Abweichung
+# Decision
+msg-decision = Entscheidung
+# Outcome
+msg-outcome = Ergebnis
+# Automatic
+msg-automatic = Automatisch
+# changed (hidden)
+msg-changed_hidden = geändert (verborgen)
+# Schedule
+msg-schedule = Zeitplan
+# A person
+msg-a_person = Person
+# Setting
+msg-setting = Einstellung
+# Subject
+msg-subject = Betreff
+# Redirect
+msg-redirect = Weiterleitung
+# Topic
+msg-topic = Thema
+# Post
+msg-post = Beitrag
+# Forum
+msg-forum = Forum
+# Group
+msg-group = Gruppe
+# Held content
+msg-held_content = Zurückgehaltener Inhalt
+# Report
+msg-report = Meldung
+# Ban
+msg-ban = Verbannen
+# Announcement
+msg-announcement = Ankündigung
+# Page
+msg-page = Seite
+# Widget
+msg-widget = Widget
+# Theme
+msg-theme = Design
+# Colour scheme
+msg-colour_scheme = Farbschema
+# Invite
+msg-invite = Einladen
+# Webhook
+msg-webhook = Webhook
+# Emoji
+msg-emoji = Emoji
+# Document
+msg-document = Dokument
+# Chat message
+msg-chat_message = Chatnachricht
+# Club
+msg-club = Club
+# Watched word
+msg-watched_word = Überwachtes Wort
+# Saved action
+msg-saved_action = Gespeicherte Aktion
+# Report reason
+msg-report_reason = Meldegrund
+# Conversation
+msg-conversation = Unterhaltung
+# Target
+msg-target = Ziel
+# Yes
+msg-yes = Ja
+# No
+msg-no = Nein
+# , 
+msg-text_89d000f1 = ,
 # New topics since your last digest:
 msg-new_topics_since_your_last_digest = Neue Themen seit deiner letzten Zusammenfassung:
 # You have {count} unread notifications.
@@ -3023,8 +3529,6 @@ msg-that_block_does_not_work_on_this_page = Dieser Block funktioniert auf dieser
 msg-unknown_area = Unbekannter Bereich.
 # Home page
 msg-home_page = Startseite
-# Forum
-msg-forum = Forum
 # Forum pages
 msg-forum_pages = Forumsseiten
 # Topic pages
@@ -3135,8 +3639,6 @@ msg-give_the_key_a_name_and_choose_read_or_write = Gib dem Schlüssel einen Name
 msg-that_sign_in_could_not_be_verified_please_try_again = Diese Anmeldung konnte nicht bestätigt werden. Bitte versuche es erneut.
 # Authorize application
 msg-authorize_application = Anwendung autorisieren
-# API key created
-msg-api_key_created = API-Schlüssel erstellt
 # Copy this key now; it is not shown again: {token}
 msg-copy_this_key_now_it_is_not_shown_again_token = Kopiere diesen Schlüssel jetzt; er wird nicht wieder angezeigt: { $token }
 # Log in
@@ -3456,8 +3958,6 @@ msg-waiting_to_join = Warten auf Beitritt
 msg-remove_this_member_from_the_club = Dieses Mitglied aus dem Club entfernen?
 # Remove
 msg-remove = Entfernen
-# Ban
-msg-ban = Verbannen
 # Hand this club over? You will no longer run it.
 msg-hand_this_club_over_you_will_no_longer_run_it = Diesen Club übergeben? Du leitest ihn dann nicht mehr.
 # Delete this club for good?
@@ -3476,8 +3976,6 @@ msg-delete_club = Club löschen
 msg-manage = Verwalten
 # Invite by username
 msg-invite_by_username = Per Benutzername einladen
-# Invite
-msg-invite = Einladen
 # What the club is about
 msg-what_the_club_is_about = Worum es im Club geht
 # Save description
@@ -3896,8 +4394,6 @@ msg-choose_at_most_n_options = Wähle höchstens { $n ->
 msg-a_topic_with_this_title_already_exists = Ein Thema mit diesem Titel gibt es bereits.
 # post #{n}
 msg-post_n = Beitrag Nr. { $n }
-# New topic
-msg-new_topic = Neues Thema
 # Reply
 msg-reply = Antworten
 # A group rule needs a name, at least one condition and a group (not a staff group). Trust levels are set in Settings.
@@ -3915,8 +4411,6 @@ msg-your_link = Dein Link
 msg-share_this_anyone_who_signs_up_within_30_days_of = Teile ihn. Wer sich innerhalb von 30 Tagen nach dem Öffnen registriert, zählt für dich.
 # Your referral link
 msg-your_referral_link = Dein Empfehlungslink
-# Copy
-msg-copy = Kopieren
 # Counts
 msg-counts = Zählt
 # Once they reach trust level 1
@@ -4094,8 +4588,6 @@ msg-this_post_was_deleted_on_the_server_it_came_from = Dieser Beitrag wurde auf 
 msg-turn_federation_on_first = Aktiviere zuerst die Föderation.
 # Fediverse
 msg-fediverse = Fediverse
-# Settings
-msg-settings = Einstellungen
 # This account has moved to {account}.
 msg-this_account_has_moved_to_account = Dieses Konto ist zu { $account } umgezogen.
 # Your fediverse address
@@ -4314,8 +4806,6 @@ msg-translated_automatically_show_the_original = Automatisch übersetzt. Origina
 msg-translated_by_name_show_the_original = Übersetzt von { $name }. Original anzeigen
 # Translated. Show the original
 msg-translated_show_the_original = Übersetzt. Original anzeigen
-# Automatic
-msg-automatic = Automatisch
 # Delete this version?
 msg-delete_this_version = Diese Fassung löschen?
 # Delete
@@ -4334,8 +4824,6 @@ msg-no_description = Keine Beschreibung.
 msg-versions = Fassungen
 # Links to {domain} are not allowed here.
 msg-links_to_domain_are_not_allowed_here = Links zu { $domain } sind hier nicht erlaubt.
-# Title
-msg-title = Titel
 # Text (Markdown)
 msg-text_markdown = Text (Markdown)
 # You cannot link to a file you are not allowed to open.
@@ -4738,7 +5226,7 @@ msg-private_message = private Nachricht
 # private message reply
 msg-private_message_reply = Antwort auf private Nachricht
 # chat message
-msg-chat_message = Chatnachricht
+msg-chat_message_2 = Chatnachricht
 # chat message edit
 msg-chat_message_edit = Bearbeitung einer Chatnachricht
 # status update
@@ -4752,11 +5240,11 @@ msg-signature = Signatur
 # topic title
 msg-topic_title = Thementitel
 # club
-msg-club = Club
+msg-club_2 = Club
 # chat channel
 msg-chat_channel = Chatkanal
 # post
-msg-post = Beitrag
+msg-post_2 = Beitrag
 # A moderator rejected this text as against the site's terms and guidelines.
 msg-a_moderator_rejected_this_text_as_against_the_site_s = Ein Moderator hat diesen Text abgelehnt, weil er gegen die Regeln der Website verstößt.
 # This {what} can no longer be published: {e}
@@ -4771,102 +5259,6 @@ msg-you_cannot_delete_your_own_account_here = Du kannst dein eigenes Konto nicht
 msg-the_last_administrator_cannot_be_deleted = Der letzte Administrator kann nicht gelöscht werden.
 # That is not an IP address.
 msg-that_is_not_an_ip_address = Das ist keine IP-Adresse.
-# hid a post
-msg-hid_a_post = hat einen Beitrag ausgeblendet
-# showed a hidden post again
-msg-showed_a_hidden_post_again = hat einen ausgeblendeten Beitrag wieder eingeblendet
-# restored a deleted post
-msg-restored_a_deleted_post = hat einen gelöschten Beitrag wiederhergestellt
-# deleted a post
-msg-deleted_a_post = hat einen Beitrag gelöscht
-# kept a reviewed post
-msg-kept_a_reviewed_post = hat einen geprüften Beitrag behalten
-# removed a reviewed post
-msg-removed_a_reviewed_post = hat einen geprüften Beitrag entfernt
-# dismissed a report on
-msg-dismissed_a_report_on = hat eine Meldung verworfen zu
-# approved held content
-msg-approved_held_content = hat zurückgehaltene Inhalte freigegeben
-# rejected held content
-msg-rejected_held_content = hat zurückgehaltene Inhalte abgelehnt
-# ran a moderator action on
-msg-ran_a_moderator_action_on = hat eine Moderatoraktion ausgeführt bei
-# locked
-msg-locked = gesperrt
-# unlocked
-msg-unlocked = entsperrt
-# merged
-msg-merged = zusammengeführt
-# moved
-msg-moved = verschoben
-# assigned
-msg-assigned = zugewiesen
-# copied
-msg-copied = kopiert
-# changed the author of
-msg-changed_the_author_of = hat den Autor geändert von
-# changed the date of
-msg-changed_the_date_of = hat das Datum geändert von
-# locked the editing of a post
-msg-locked_the_editing_of_a_post = hat die Bearbeitung eines Beitrags gesperrt
-# allowed editing a post again
-msg-allowed_editing_a_post_again = hat das Bearbeiten eines Beitrags wieder erlaubt
-# posted anonymously in
-msg-posted_anonymously_in = hat anonym geschrieben in
-# hid an earlier version of a post
-msg-hid_an_earlier_version_of_a_post = hat eine frühere Fassung eines Beitrags ausgeblendet
-# showed an earlier version of a post again
-msg-showed_an_earlier_version_of_a_post_again = hat eine frühere Fassung eines Beitrags wieder eingeblendet
-# deleted an earlier version of a post
-msg-deleted_an_earlier_version_of_a_post = hat eine frühere Fassung eines Beitrags gelöscht
-# suspended an account after an upload matched the known-image list:
-msg-suspended_an_account_after_an_upload_matched_the_known = hat ein Konto gesperrt, nachdem ein Upload mit der Liste bekannter Bilder übereinstimmte:
-# reset the two-factor sign-in of
-msg-reset_the_two_factor_sign_in_of = hat die Zwei-Faktor-Anmeldung zurückgesetzt von
-# deleted the account of
-msg-deleted_the_account_of = hat das Konto gelöscht von
-# removed a ban:
-msg-removed_a_ban = hat eine Sperre aufgehoben:
-# created a saved moderator action:
-msg-created_a_saved_moderator_action = hat eine gespeicherte Moderatoraktion erstellt:
-# changed a saved moderator action:
-msg-changed_a_saved_moderator_action = hat eine gespeicherte Moderatoraktion geändert:
-# deleted a saved moderator action:
-msg-deleted_a_saved_moderator_action = hat eine gespeicherte Moderatoraktion gelöscht:
-# created a report reason:
-msg-created_a_report_reason = hat einen Meldegrund erstellt:
-# changed a report reason:
-msg-changed_a_report_reason = hat einen Meldegrund geändert:
-# deleted a report reason:
-msg-deleted_a_report_reason = hat einen Meldegrund gelöscht:
-# decided an appeal against
-msg-decided_an_appeal_against = hat über einen Einspruch entschieden gegen
-# added a ban:
-msg-added_a_ban = hat eine Sperre hinzugefügt:
-# silenced
-msg-silenced_2 = hat stummgeschaltet:
-# suspended
-msg-suspended_2 = hat gesperrt:
-# lifted the restrictions of
-msg-lifted_the_restrictions_of = hat die Einschränkungen aufgehoben von
-# lifted a ban:
-msg-lifted_a_ban = hat eine Sperre aufgehoben:
-# cleaned up after the spammer
-msg-cleaned_up_after_the_spammer = hat hinter dem Spammer aufgeräumt:
-# warned
-msg-warned = hat verwarnt:
-# approved the account of
-msg-approved_the_account_of = hat das Konto freigegeben von
-# rejected the account of
-msg-rejected_the_account_of = hat das Konto abgelehnt von
-# closed a report on a member:
-msg-closed_a_report_on_a_member = hat eine Meldung zu einem Mitglied geschlossen:
-# did {action} on
-msg-did_action_on = hat { $action } ausgeführt bei
-# member #{n}
-msg-member_n = Mitglied Nr. { $n }
-# topic #{n}
-msg-topic_n = Thema Nr. { $n }
 # Overview
 msg-overview = Übersicht
 # Bans
@@ -5062,14 +5454,10 @@ msg-new_replies_in_topics_you_watch = Neue Antworten in Themen, die du beobachte
 msg-new_members_this_month_count = Neue Mitglieder diesen Monat: { $count }
 # Unsubscribe from digests: {link}
 msg-unsubscribe_from_digests_link = Zusammenfassungen abbestellen: { $link }
-# Topic
-msg-topic = Thema
 # Tag
 msg-tag = Schlagwort
 # Profile
 msg-profile = Profil
-# Page
-msg-page = Seite
 # How do I share a link that looks good everywhere?
 msg-how_do_i_share_a_link_that_looks_good_everywhere = Wie teile ich einen Link, der überall gut aussieht?
 # A short summary of the page appears here, under the title, the way people see it in a chat or a feed.
@@ -5504,8 +5892,6 @@ msg-a_few_quick_steps_will_get_your_account_set_up = Ein paar kurze Schritte ric
 msg-open_the_checklist = Checkliste öffnen
 # Dismiss
 msg-dismiss = Ausblenden
-# Announcement
-msg-announcement = Ankündigung
 # Powered by
 msg-powered_by = Betrieben mit
 # oldest
@@ -5550,8 +5936,6 @@ msg-find = Suchen
 msg-joined = Beigetreten
 # Last seen
 msg-last_seen = Zuletzt gesehen
-# Posts
-msg-posts = Beiträge
 # Warning points
 msg-warning_points = Verwarnungspunkte
 # Actions
@@ -5602,22 +5986,12 @@ msg-ip_address_or_network = IP-Adresse oder Netz
 msg-email_address_or_domain = E-Mail-Adresse oder @domain
 # Never ban this address (allow list)
 msg-never_ban_this_address_allow_list = Diese Adresse nie sperren (Erlaubtliste)
-# Kind
-msg-kind = Art
-# Address
-msg-address = Adresse
-# Reason
-msg-reason = Grund
 # Lasts (days, empty: until lifted)
 msg-lasts_days_empty_until_lifted = Dauer (Tage, leer: bis zur Aufhebung)
 # Visitors using it are refused until the ban is lifted.
 msg-visitors_using_it_are_refused_until_the_ban_is_lifted = Besucher, die sie nutzen, werden abgewiesen, bis die Sperre aufgehoben wird.
 # A network can be at most a /24 (IPv4) or /48 (IPv6). Wider bans are for administrators.
 msg-a_network_can_be_at_most_a_24_ipv4_or_48_ipv6_wider = Ein Netz darf höchstens /24 (IPv4) oder /48 (IPv6) sein. Größere Sperren sind Administratoren vorbehalten.
-# Added
-msg-added = Hinzugefügt
-# Expires
-msg-expires = Läuft ab
 # Never
 msg-never = Nie
 # Lift
@@ -5628,8 +6002,6 @@ msg-visitors_using_it_are_let_in_again = Besucher, die sie nutzen, werden wieder
 msg-no_bans = Keine Sperren.
 # Moderator log
 msg-moderator_log = Moderatorprotokoll
-# Points
-msg-points = Punkte
 # Given by
 msg-given_by = Vergeben von
 # Given
@@ -5638,12 +6010,8 @@ msg-given = Vergeben
 msg-you_have_no_notifications = Du hast keine Benachrichtigungen.
 # Username history
 msg-username_history = Verlauf der Benutzernamen
-# Suspended until
-msg-suspended_until = Gesperrt bis
 # Suspended permanently
 msg-suspended_permanently = Dauerhaft gesperrt
-# Silenced until
-msg-silenced_until = Stummgeschaltet bis
 # Silenced permanently
 msg-silenced_permanently = Dauerhaft stummgeschaltet
 # Manage in admin panel
@@ -6647,6 +7015,10 @@ admin-remove = Entfernen
 admin-a_square_png_jpeg_webp_or_gif_works_best = Am besten eignet sich ein quadratisches PNG, JPEG, WebP oder GIF.
 # Save icon
 admin-save_icon = Symbol speichern
+# System
+admin-system = System
+# Show
+admin-show = Anzeigen
 # Reply in a topic
 admin-reply_in_a_topic = Antwort in einem Thema
 # Digest
@@ -7656,8 +8028,6 @@ admin-widgets = Widgets
 admin-advertisements = Werbung
 # Navigation
 admin-navigation = Navigation
-# System
-admin-system = System
 # Backups
 admin-backups = Sicherungen
 # Plugins
@@ -8026,24 +8396,34 @@ admin-edit = Bearbeiten
 admin-no_personas_yet = Noch keine Personas.
 # Turn on “Personas answer when mentioned” in the settings, then add one.
 admin-turn_on_personas_answer_when_mentioned_in_the_settings = Schalte in den Einstellungen „Personas antworten, wenn sie erwähnt werden“ ein und füge dann eine hinzu.
+# Everything
+admin-everything = Alles
+# Members and accounts
+admin-members_and_accounts = Mitglieder und Konten
+# Sign-ins
+admin-sign_ins = Anmeldungen
+# Topics and posts
+admin-topics_and_posts = Themen und Beiträge
+# Moderation
+admin-moderation = Moderation
+# Forums and groups
+admin-forums_and_groups = Foren und Gruppen
+# Look and content
+admin-look_and_content = Aussehen und Inhalte
+# Settings and system
+admin-settings_and_system = Einstellungen und System
 # Staff action log
 admin-staff_action_log = Protokoll der Teamaktionen
-# Filter
-admin-filter = Filtern
-# Action prefix, e.g. topic.
-admin-action_prefix_e_g_topic = Aktionspräfix, z. B. topic.
+# Type of action
+admin-type_of_action = Art der Aktion
 # Staff member
 admin-staff_member = Teammitglied
 # Type a name
 admin-type_a_name = Namen eingeben
-# Who
-admin-who = Wer
-# Action
-admin-action = Aktion
-# Target
-admin-target = Ziel
-# No entries.
-admin-no_entries = Keine Einträge.
+# Clear filters
+admin-clear_filters = Filter zurücksetzen
+# No entries match these filters.
+admin-no_entries_match_these_filters = Keine Einträge passen zu diesen Filtern.
 # Staff actions are recorded here as they happen.
 admin-staff_actions_are_recorded_here_as_they_happen = Teamaktionen werden hier erfasst, sobald sie geschehen.
 # Older
@@ -8296,6 +8676,8 @@ admin-no_groups = Keine Gruppen
 admin-add_everyone_every_member_joins_this_channel_and_so = Alle hinzufügen: jedes Mitglied tritt diesem Kanal bei, ebenso jedes neue Konto
 # Service
 admin-service = Dienst
+# Filter
+admin-filter = Filtern
 # watch
 admin-watch = beobachten
 # follow
@@ -8862,38 +9244,42 @@ admin-document_text = Text des Dokuments
 admin-clear_the_list_of_blocked_content = Liste der blockierten Inhalte leeren?
 # Cleared.
 admin-cleared = Geleert.
-# Server errors
-admin-server_errors = Serverfehler
-# Request
-admin-request = Anfrage
+# Housekeeping run
+admin-housekeeping_run = Aufräumarbeiten ausgeführt
+# Old revisions removed
+admin-old_revisions_removed = Entfernte alte Versionen
+# Files deleted
+admin-files_deleted = Gelöschte Dateien
+# Deleted posts purged
+admin-deleted_posts_purged = Endgültig entfernte gelöschte Beiträge
+# Addresses cleared from the staff log
+admin-addresses_cleared_from_the_staff_log = Aus dem Teamprotokoll gelöschte Adressen
+# Addresses cleared from posts and sessions
+admin-addresses_cleared_from_posts_and_sessions = Aus Beiträgen und Sitzungen gelöschte Adressen
+# Staff log entries removed
+admin-staff_log_entries_removed = Entfernte Einträge im Teamprotokoll
 # Request ID
 admin-request_id = Anfrage-ID
-# None.
-admin-none_2 = Keine.
-# Blocked by the security policy
-admin-blocked_by_the_security_policy = Von der Sicherheitsrichtlinie blockiert
+# Blocked
+admin-blocked = Blockiert
+# Source
+admin-source = Quelle
+# Times
+admin-times = Male
+# IP
+admin-ip = IP
+# Server errors
+admin-server_errors = Serverfehler
+# Blocked content
+admin-blocked_content = Blockierte Inhalte
+# Scheduled tasks
+admin-scheduled_tasks = Geplante Aufgaben
 # What browsers refused to load or run on your pages, as they reported it (CSP). A host you trust can be allowed in Settings, under Custom code, Allowed hosts. Anyone can send a report, so do not allow a host you do not know.
 admin-what_browsers_refused_to_load_or_run_on_your_pages_as = Was Browser auf deinen Seiten nicht laden oder ausführen wollten, so wie sie es gemeldet haben (CSP). Ein vertrauenswürdiger Host kann unter Einstellungen, „Eigener Code“, „Erlaubte Hosts“ freigegeben werden. Jeder kann Berichte senden, erlaube also keinen unbekannten Host.
 # Clear the list
 admin-clear_the_list = Liste leeren
-# Last seen
-admin-last_seen = Zuletzt gesehen
-# Blocked
-admin-blocked = Blockiert
-# Times
-admin-times = Male
-# Scheduled tasks
-admin-scheduled_tasks = Geplante Aufgaben
-# Task
-admin-task = Aufgabe
-# Result
-admin-result = Ergebnis
-# None yet.
-admin-none_yet_2 = Noch keine.
-# Login
-admin-login = Login
-# IP
-admin-ip = IP
+# None.
+admin-none_2 = Keine.
 # Mail
 admin-mail = E-Mail
 # Outgoing email, newest first. Failed messages are tried again for about two days.
@@ -9489,8 +9875,6 @@ admin-to_see_it_without_themes = , um sie ohne Designs zu sehen.
 admin-add_a_theme = Design hinzufügen
 # Install
 admin-install = Installieren
-# Source
-admin-source = Quelle
 # Start a new one
 admin-start_a_new_one = Neu beginnen
 # Upload a zip
@@ -9649,6 +10033,8 @@ admin-search_members = Mitglieder suchen
 admin-username_or_email = Benutzername oder E-Mail
 # Sort by
 admin-sort_by = Sortieren nach
+# Last seen
+admin-last_seen = Zuletzt gesehen
 # Trust
 admin-trust = Vertrauen
 # Joined
@@ -9713,8 +10099,6 @@ admin-trust_level = Vertrauensstufe
 admin-warning_points = Verwarnungspunkte
 # Activity
 admin-activity = Aktivität
-# Moderation
-admin-moderation = Moderation
 # Security
 admin-security = Sicherheit
 # Set by hand, so automatic promotion and demotion skip this member
@@ -9891,6 +10275,8 @@ admin-event = Ereignis
 admin-attempts = Versuche
 # Last result
 admin-last_result = Letztes Ergebnis
+# None yet.
+admin-none_yet_2 = Noch keine.
 # Deliveries are listed here once a webhook fires.
 admin-deliveries_are_listed_here_once_a_webhook_fires = Zustellungen erscheinen hier, sobald ein Webhook auslöst.
 # Other apps can sign members in through this forum:
@@ -10046,6 +10432,8 @@ admin-name_n_words_found = { $name }: { $n ->
     } gefunden
 # No file chosen.
 admin-no_file_chosen = Keine Datei gewählt.
+# Action
+admin-action = Aktion
 # Word
 admin-word = Wort
 # No watched words.

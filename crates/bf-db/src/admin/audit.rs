@@ -83,7 +83,8 @@ pub struct AuditRow {
     pub created_at: Timestamp,
 }
 
-/// Staff action log with optional filters; keyset on id for paging.
+/// Staff action log with optional filters; keyset on id for paging. `action` is the start of an
+/// action, or several separated by commas (any of them matches).
 pub async fn audit_log(
     pool: &PgPool,
     action: &str,
@@ -95,7 +96,7 @@ pub async fn audit_log(
         "SELECT a.id, u.username AS actor, a.action, a.target, tu.username AS target_name, a.details, a.created_at
          FROM audit_log a LEFT JOIN users u ON u.id = a.actor_id
          LEFT JOIN users tu ON tu.id = CASE WHEN a.target ~ '^user:[0-9]{1,18}$' THEN substr(a.target, 6)::bigint END
-         WHERE ($1 = '' OR a.action LIKE $1 || '%') AND ($2 = '' OR u.username_lower = lower($2))
+         WHERE ($1 = '' OR EXISTS (SELECT 1 FROM unnest(string_to_array($1, ',')) p WHERE a.action LIKE p || '%')) AND ($2 = '' OR u.username_lower = lower($2))
            AND ($3::bigint IS NULL OR a.id < $3)
          ORDER BY a.id DESC LIMIT $4",
     )

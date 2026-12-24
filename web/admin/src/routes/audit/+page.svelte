@@ -1,4 +1,5 @@
 <script>
+  import { untrack } from "svelte";
   import { tr } from "#lib/i18n.js";
   import { Status } from "#lib/status.svelte.js";
   import PageHead from "#lib/PageHead.svelte";
@@ -6,10 +7,22 @@
   import Field from "#lib/Field.svelte";
   import MultiSelect from "#lib/MultiSelect.svelte";
   import { members } from "#lib/suggest.js";
-  import Empty from "#lib/Empty.svelte";
+  import History from "#lib/History.svelte";
   import { get } from "#lib/api.js";
-  import When from "#lib/When.svelte";
-  import UserLink from "#lib/UserLink.svelte";
+  /** What can be asked for: the starts of the actions in each group, and its name. */
+  const TYPES = [
+    ["", tr("Everything")],
+    ["user.,account.,impersonated.", tr("Members and accounts")],
+    ["login", tr("Sign-ins")],
+    ["topic.,post.,revision.", tr("Topics and posts")],
+    ["mod,review.,held.,ban.,report_reason.,member_report.,dsa.,watched_word.,chat.,upload.", tr("Moderation")],
+    ["node.,group.,club.", tr("Forums and groups")],
+    ["theme.,widget.,color_scheme.,page.,text.,emoji.,announcement.,permalink.,legal.", tr("Look and content")],
+    [
+      "setting,maintenance.,backup.,security.,site.,explorer,webhook.,plugin.,mcp.,mail.,invite.,csp_reports.,conversation.",
+      tr("Settings and system"),
+    ],
+  ];
   let rows = $state([]);
   let action = $state("");
   /** The staff member to filter by: at most one username. */
@@ -17,42 +30,42 @@
   const status = new Status();
   let more = $state(false);
   let loaded = $state(false);
+  const filtered = $derived(action !== "" || actor.length > 0);
+  // Only the newest request's answer is shown: the filters apply as soon as they are chosen.
+  let asked = 0;
 
   async function load(before) {
     status.clear();
+    const mine = ++asked;
     try {
       const qs = new URLSearchParams({ action, actor: actor[0] ?? "", ...(before ? { before } : {}) });
       const page = await get(`/audit?${qs}`);
+      if (mine !== asked) return;
       rows = before ? [...rows, ...page] : page;
       more = page.length === 100;
     } catch (e) {
+      if (mine !== asked) return;
       status.fail(e);
     }
     loaded = true;
   }
+  function clear() {
+    action = "";
+    actor = [];
+  }
 
-  // `kind:id` targets link where the thing can be seen; a member by their name, the rest by number.
-  const LINKS = { post: (id) => `/p/${id}`, topic: (id) => `/t/${id}`, ban: () => "/modcp" };
-  load();
+  // Runs now, and again whenever a filter changes.
+  $effect(() => {
+    action;
+    actor[0];
+    untrack(() => load());
+  });
 </script>
 
-{#snippet target(r)}
-  {@const [kind, id] = (r.target ?? "").split(":")}
-  {#if kind === "user" && r.target_name}<UserLink name={r.target_name} />
-  {:else if LINKS[kind] && /^[0-9]+$/.test(id ?? "")}<a href={LINKS[kind](id)}>{r.target}</a>
-  {:else}{r.target ?? ""}{/if}
-{/snippet}
-
 <PageHead title={tr("Staff action log")} {status} />
-<Box title={tr("Filter")}>
-  <form
-    class="acp-form"
-    onsubmit={(e) => {
-      e.preventDefault();
-      load();
-    }}
-  >
-    <Field label={tr("Action prefix, e.g. topic.")} bind:value={action} />
+<Box>
+  <form class="acp-form acp-toolbar" onsubmit={(e) => e.preventDefault()}>
+    <Field label={tr("Type of action")} bind:value={action} options={TYPES} />
     <MultiSelect
       label={tr("Staff member")}
       bind:value={actor}
@@ -60,30 +73,14 @@
       max={1}
       placeholder={tr("Type a name")}
     />
-    <div class="acp-actions"><button>{tr("Filter")}</button></div>
+    {#if filtered}<div class="acp-actions">
+        <button type="button" class="secondary" onclick={clear}>{tr("Clear filters")}</button>
+      </div>{/if}
   </form>
+  {#if rows.length}<History {rows} />{:else if loaded}<p class="acp-empty">
+      {filtered ? tr("No entries match these filters.") : tr("Staff actions are recorded here as they happen.")}
+    </p>{/if}
 </Box>
-<table>
-  <thead>
-    <tr>
-      <th>{tr("When")}</th><th>{tr("Who")}</th><th>{tr("Action")}</th><th>{tr("Target")}</th><th>{tr("Details")}</th>
-    </tr>
-  </thead>
-  <tbody>
-    {#each rows as r (r.id)}
-      <tr>
-        <td><small><When iso={r.created_at} /></small></td><td><UserLink name={r.actor} fallback="system" /></td><td>
-          <code>{r.action}</code>
-        </td>
-        <td>{@render target(r)}</td><td>
-          <small class="muted acp-wrap">{JSON.stringify(r.details) === "{}" ? "" : JSON.stringify(r.details)}</small>
-        </td>
-      </tr>
-    {:else}
-      <Empty cols={5} {loaded} title={tr("No entries.")} text={tr("Staff actions are recorded here as they happen.")} />
-    {/each}
-  </tbody>
-</table>
 {#if more}<div class="row">
     <button class="secondary" onclick={() => load(rows.at(-1).id)}>{tr("Older")}</button>
   </div>{/if}

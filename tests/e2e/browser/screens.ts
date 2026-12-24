@@ -29,8 +29,8 @@ export async function build(f: Forum): Promise<World> {
       { name: "profile", path: "/u/alice", as: "guest" },
       { name: "admin-overview", path: "/admin/", as: "admin", ready: ".acp-shell" },
       { name: "admin-text", path: "/admin/text", as: "admin", ready: ".acp-shell .acp-box" },
-      { name: "admin-logs", path: "/admin/logs", as: "admin", ready: ".acp-shell table" },
-      { name: "admin-audit", path: "/admin/audit", as: "admin", ready: ".acp-shell table" },
+      { name: "admin-logs", path: "/admin/logs", as: "admin", ready: ".acp-shell .acp-tabs" },
+      { name: "admin-audit", path: "/admin/audit", as: "admin", ready: ".acp-shell .acp-toolbar" },
       { name: "settings", path: "/settings", as: "admin" },
     ],
   };

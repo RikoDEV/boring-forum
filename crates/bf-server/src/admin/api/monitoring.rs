@@ -1,15 +1,18 @@
 //! Read-only reports: analytics, statistics, audit log, mail log, search report, bounced addresses and failed logins.
 
 use crate::admin::api::{Admin, AdminWrite};
+use crate::admin::history::{self, Line};
 use crate::http::render::DbResult;
+use crate::http::viewer::Viewer;
 use crate::state::AppState;
+use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use bf_core::AppError;
 use bf_db::admin::{audit, dashboard};
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use super::constant_time_eq;
 
@@ -31,7 +34,31 @@ pub(super) struct AuditQuery {
     pub(super) before: Option<i64>,
 }
 
-admin_get!(audit(state, q: AuditQuery) audit::audit_log(state.db()?, q.action.trim(), q.actor.trim(), q.before, 100).await.db()?);
+/// The staff log, each row with its wording in the reader's language (`admin::history`).
+pub(super) async fn audit(
+    State(state): State<AppState>,
+    super::Admin(..): super::AdminRead,
+    v: Viewer,
+    Query(q): Query<AuditQuery>,
+) -> Result<Response, AppError> {
+    let pool = state.db()?;
+    let rows = audit::audit_log(pool, q.action.trim(), q.actor.trim(), q.before, 100).await.db()?;
+    let lines: Vec<_> =
+        rows.iter().map(|r| Line { action: &r.action, target: r.target.as_deref(), details: &r.details }).collect();
+    let entries = history::entries(pool, &v.t(), &lines).await.db()?;
+    let out: Vec<_> = rows
+        .iter()
+        .zip(entries)
+        .map(|(r, e)| {
+            let mut row = serde_json::to_value(r).unwrap_or_default();
+            if let (Value::Object(row), Ok(Value::Object(words))) = (&mut row, serde_json::to_value(e)) {
+                row.extend(words);
+            }
+            row
+        })
+        .collect();
+    Ok(Json(out).into_response())
+}
 
 admin_get!(mail_log(state) audit::mail_log(state.db()?, 200).await.db()?);
 

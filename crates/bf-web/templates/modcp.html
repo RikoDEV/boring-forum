@@ -38,9 +38,17 @@
     <section class="bf-box">
       <div class="bf-box-head"><h2>{{ layout.t.msg("Recent moderator actions") }}</h2><a href="/modcp?tab=log">{{ layout.t.msg("Whole log") }}</a></div>
       {% if log.is_empty() %}<div class="bf-box-body"><div class="bf-empty-state"><p>{{ layout.t.msg("Nothing has been logged yet.") }}</p></div></div>{% else %}
-      <ul class="bf-modlog">
+      <ul class="bf-history">
         {% for r in log %}
-        <li><span>{{ layout.user_link(r.actor)|safe }} {{ r.what }}{% if !r.target.1.is_empty() %} {% if r.target.0.is_empty() %}<code>{{ r.target.1 }}</code>{% else %}<a href="{{ r.target.0 }}">{{ r.target.1 }}</a>{% endif %}{% endif %}{% if !r.note.is_empty() %} <span class="muted small">— {{ r.note }}</span>{% endif %}</span><span class="muted small">{{ r.when }}</span></li>
+        <li class="bf-history-item{% if !r.entry.tone.is_empty() %} is-{{ r.entry.tone }}{% endif %}">
+          <span class="bf-history-icon">{{ layout.icon(r.entry.icon)|safe }}</span>
+          <div class="bf-history-body">
+            <strong>{{ r.entry.title }}</strong>
+            <div class="bf-history-meta">{{ layout.user_link(r.actor)|safe }}{% if let Some(on) = r.entry.on %}{% if !on.user || on.text != r.actor %}<span class="bf-history-on">{{ on.label }}: {% if on.user %}{{ layout.user_link(on.text)|safe }}{% elif on.url.is_empty() %}{{ on.text }}{% else %}<a href="{{ on.url }}">{{ on.text }}</a>{% endif %}</span>{% endif %}{% endif %}</div>
+            {% if !r.entry.facts.is_empty() %}<dl class="bf-history-facts">{% for f in r.entry.facts %}<div{% if f.block %} class="is-block"{% endif %}><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div>{% endfor %}</dl>{% endif %}
+          </div>
+          <span class="bf-history-when">{{ r.when }}</span>
+        </li>
         {% endfor %}
       </ul>
       {% endif %}
@@ -220,10 +228,18 @@
 <section class="bf-box">
   <div class="bf-box-head"><h2>{{ layout.t.msg("Moderator log") }}</h2><a href="/review/deleted">{{ layout.t.t("modcp.deleted") }}</a></div>
   {% if log.is_empty() %}<div class="bf-box-body"><div class="bf-empty-state"><p>{{ layout.t.msg("Nothing has been logged yet.") }}</p></div></div>{% else %}
-  <ul class="bf-modlog">
+  <ul class="bf-history">
     {% for r in log %}
-    <li><span>{{ layout.user_link(r.actor)|safe }} {{ r.what }}{% if !r.target.1.is_empty() %} {% if r.target.0.is_empty() %}<code>{{ r.target.1 }}</code>{% else %}<a href="{{ r.target.0 }}">{{ r.target.1 }}</a>{% endif %}{% endif %}{% if !r.note.is_empty() %} <span class="muted small">— {{ r.note }}</span>{% endif %}</span><span class="muted small">{{ r.when }}</span></li>
-    {% endfor %}
+        <li class="bf-history-item{% if !r.entry.tone.is_empty() %} is-{{ r.entry.tone }}{% endif %}">
+          <span class="bf-history-icon">{{ layout.icon(r.entry.icon)|safe }}</span>
+          <div class="bf-history-body">
+            <strong>{{ r.entry.title }}</strong>
+            <div class="bf-history-meta">{{ layout.user_link(r.actor)|safe }}{% if let Some(on) = r.entry.on %}{% if !on.user || on.text != r.actor %}<span class="bf-history-on">{{ on.label }}: {% if on.user %}{{ layout.user_link(on.text)|safe }}{% elif on.url.is_empty() %}{{ on.text }}{% else %}<a href="{{ on.url }}">{{ on.text }}</a>{% endif %}</span>{% endif %}{% endif %}</div>
+            {% if !r.entry.facts.is_empty() %}<dl class="bf-history-facts">{% for f in r.entry.facts %}<div{% if f.block %} class="is-block"{% endif %}><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div>{% endfor %}</dl>{% endif %}
+          </div>
+          <span class="bf-history-when">{{ r.when }}</span>
+        </li>
+        {% endfor %}
   </ul>
   {% endif %}
 </section>

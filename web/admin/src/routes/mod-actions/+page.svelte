@@ -101,7 +101,7 @@
     </div>
     <Section legend={tr("Steps, run in order")}>
       {#each draft.steps as s, i}
-        <div class="acp-form acp-form-flat">
+        <div class="acp-step">
           <Field label={tr("Step {n}", { n: i + 1 })} bind:value={s.kind} options={Object.entries(KINDS)} />
           {#if s.kind === "move"}
             <Field
@@ -111,7 +111,7 @@
               options={[["", ""], ...forums.map((f) => [String(f.id), f.title])]}
             />
           {:else if s.kind === "reply"}
-            <Field label={tr("Reply text")} bind:value={s.value} rows="3" maxlength="10000" required wide />
+            <Field label={tr("Reply text")} bind:value={s.value} rows="3" maxlength="10000" required />
           {/if}
           <IconButton
             icon="trash-2"

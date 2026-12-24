@@ -4,6 +4,7 @@
   import { resolve } from "$app/paths";
   import { del, get } from "#lib/api.js";
   import When from "#lib/When.svelte";
+  import History from "#lib/History.svelte";
   import UserLink from "#lib/UserLink.svelte";
   import BarChart from "#lib/BarChart.svelte";
   import Spark from "#lib/Spark.svelte";
@@ -295,12 +296,9 @@
         <h2>{tr("Latest staff actions")}</h2>
         <a class="muted" href="{base}/audit/"><small>{tr("View log")}</small></a>
       </div>
-      {#if board.actions.length}<ul class="acp-rows">
-          {#each board.actions as a}<li>
-              <UserLink name={a.actor} fallback="system" />: {a.action}
-              <small class="muted">{a.target ?? ""} · <When iso={a.created_at} /></small>
-            </li>{/each}
-        </ul>{:else}<p class="acp-empty">{tr("No actions yet.")}</p>{/if}
+      {#if board.actions.length}<History rows={board.actions} />{:else}<p class="acp-empty">
+          {tr("No actions yet.")}
+        </p>{/if}
     </section>
   {/if}
 </div>

@@ -1,6 +1,7 @@
 //! Moderator panel and admin tools.
 
 use crate::admin::api::admin;
+use crate::admin::history::{Line, entries as worded};
 use crate::http::render::{DbResult, layout, page};
 use crate::http::viewer::{Viewer, is_staff};
 use crate::state::AppState;
@@ -44,72 +45,30 @@ struct ModCpQuery {
 
 const LOG_PAGE: i64 = 40;
 
-/// What a moderator did, in words.
-fn describe(t: &bf_core::i18n::T, action: &str) -> String {
-    match action {
-        "post.hide" => t.msg("hid a post"),
-        "post.unhide" => t.msg("showed a hidden post again"),
-        "post.restore" => t.msg("restored a deleted post"),
-        "post.delete" => t.msg("deleted a post"),
-        "review.approved" => t.msg("kept a reviewed post"),
-        "review.rejected" => t.msg("removed a reviewed post"),
-        "review.ignored" => t.msg("dismissed a report on"),
-        "held.approve" => t.msg("approved held content"),
-        "held.reject" => t.msg("rejected held content"),
-        "topic.action" => t.msg("ran a moderator action on"),
-        "topic.locked" => t.msg("locked"),
-        "topic.unlocked" => t.msg("unlocked"),
-        "topic.merge" => t.msg("merged"),
-        "topic.move" => t.msg("moved"),
-        "topic.assign" => t.msg("assigned"),
-        "topic.copy" => t.msg("copied"),
-        "topic.change_author" => t.msg("changed the author of"),
-        "topic.date" => t.msg("changed the date of"),
-        "post.edit_lock" => t.msg("locked the editing of a post"),
-        "post.edit_unlock" => t.msg("allowed editing a post again"),
-        "post.anonymous" => t.msg("posted anonymously in"),
-        "revision.hide" => t.msg("hid an earlier version of a post"),
-        "revision.show" => t.msg("showed an earlier version of a post again"),
-        "revision.delete" => t.msg("deleted an earlier version of a post"),
-        "upload.known_image" => t.msg("suspended an account after an upload matched the known-image list:"),
-        "user.reset_2fa" => t.msg("reset the two-factor sign-in of"),
-        "user.delete" => t.msg("deleted the account of"),
-        "ban.remove" => t.msg("removed a ban:"),
-        "mod_action.create" => t.msg("created a saved moderator action:"),
-        "mod_action.update" => t.msg("changed a saved moderator action:"),
-        "mod_action.delete" => t.msg("deleted a saved moderator action:"),
-        "report_reason.create" => t.msg("created a report reason:"),
-        "report_reason.update" => t.msg("changed a report reason:"),
-        "report_reason.delete" => t.msg("deleted a report reason:"),
-        "dsa.appeal" => t.msg("decided an appeal against"),
-        "ban.add" => t.msg("added a ban:"),
-        "mod.silence" => t.msg("silenced"),
-        "mod.suspend" => t.msg("suspended"),
-        "mod.lift" => t.msg("lifted the restrictions of"),
-        "mod.unban" => t.msg("lifted a ban:"),
-        "mod.spammer" | "user.delete_spammer" => t.msg("cleaned up after the spammer"),
-        "user.warn" => t.msg("warned"),
-        "user.approve" => t.msg("approved the account of"),
-        "user.reject" => t.msg("rejected the account of"),
-        "member_report.close" => t.msg("closed a report on a member:"),
-        other => t.msgf("did {action} on", &[("action", other)]),
-    }
-}
+/// The details a moderator sees in the log; the rest (addresses, settings) is for the admin panel.
+const MOD_FACTS: [&str; 5] = ["reason", "topics", "posts", "points", "name"];
 
-/// The place an action happened, as (link, words).
-fn place(t: &bf_core::i18n::T, target: Option<&str>, member: Option<&str>) -> (String, String) {
-    if let Some(name) = member {
-        return (format!("/u/{}", name.to_lowercase()), name.to_owned());
-    }
-    let Some((kind, id)) = target.and_then(|x| x.split_once(':')) else {
-        return (String::new(), target.unwrap_or_default().chars().take(60).collect());
-    };
-    match (kind, id.parse::<i64>()) {
-        ("post", Ok(n)) => (format!("/p/{n}"), t.msgf("post #{n}", &[("n", &n.to_string())])),
-        ("user", Ok(n)) => (String::new(), t.msgf("member #{n}", &[("n", &n.to_string())])),
-        ("item", Ok(n)) => (format!("/t/x/{n}"), t.msgf("topic #{n}", &[("n", &n.to_string())])),
-        _ => (String::new(), id.chars().take(60).collect()),
-    }
+/// The moderator log's rows, worded in the reader's language.
+async fn log_rows(
+    pool: &sqlx::PgPool,
+    t: &bf_core::i18n::T,
+    rows: Vec<tools::ModLogEntry>,
+) -> Result<Vec<ModLogRow>, AppError> {
+    let lines: Vec<_> =
+        rows.iter().map(|a| Line { action: &a.action, target: a.target.as_deref(), details: &a.details }).collect();
+    let entries = worded(pool, t, &lines).await.db()?;
+    Ok(rows
+        .into_iter()
+        .zip(entries)
+        .map(|(a, mut entry)| {
+            entry.facts.retain(|f| MOD_FACTS.contains(&f.key.as_str()));
+            ModLogRow {
+                actor: a.actor.unwrap_or_else(|| "deleted".into()),
+                entry,
+                when: bf_web::ago::Ago::new(a.created_at),
+            }
+        })
+        .collect())
 }
 
 fn pager(base: &str, page: i64, more: bool) -> (Option<String>, Option<String>) {
@@ -218,17 +177,6 @@ async fn modcp(State(state): State<AppState>, v: Viewer, Query(q): Query<ModCpQu
             })
             .collect()
     };
-    let log_rows = |rows: Vec<tools::ModLogEntry>| -> Vec<ModLogRow> {
-        rows.into_iter()
-            .map(|a| ModLogRow {
-                actor: a.actor.unwrap_or_else(|| "deleted".into()),
-                what: describe(&t, &a.action),
-                note: a.note.unwrap_or_default(),
-                target: place(&t, a.target.as_deref(), a.target_name.as_deref()),
-                when: bf_web::ago::Ago::new(a.created_at),
-            })
-            .collect()
-    };
     let warning_rows = |rows: Vec<tools::WarningRow>| -> Vec<ModWarning> {
         rows.into_iter()
             .map(|w| ModWarning {
@@ -264,7 +212,7 @@ async fn modcp(State(state): State<AppState>, v: Viewer, Query(q): Query<ModCpQu
                 p.unapproved = tools::unapproved_members(pool).await.db()?;
                 p.members = member_rows(tools::members(pool, "", 6, 0).await.db()?);
                 p.warnings = warning_rows(tools::recent_warnings(pool, 5).await.db()?);
-                p.log = log_rows(tools::mod_log(pool, 8, 0).await.db()?);
+                p.log = log_rows(pool, &t, tools::mod_log(pool, 8, 0).await.db()?).await?;
                 let s = state.settings();
                 if s.bool("ai_enabled") {
                     let (spam_at, tox_at) = (s.int("ai_spam_threshold") as i16, s.int("ai_toxicity_threshold") as i16);
@@ -303,7 +251,7 @@ async fn modcp(State(state): State<AppState>, v: Viewer, Query(q): Query<ModCpQu
         "log" => {
             let rows = tools::mod_log(pool, LOG_PAGE + 1, (page_n - 1) * LOG_PAGE).await.db()?;
             let more = rows.len() as i64 > LOG_PAGE;
-            p.log = log_rows(rows.into_iter().take(LOG_PAGE as usize).collect());
+            p.log = log_rows(pool, &t, rows.into_iter().take(LOG_PAGE as usize).collect()).await?;
             p.warnings = warning_rows(tools::recent_warnings(pool, 20).await.db()?);
             (p.prev_url, p.next_url) = pager("/modcp?tab=log", page_n, more);
         }
@@ -433,5 +381,22 @@ async fn history(
     Path(id): Path<i64>,
 ) -> Result<Response, AppError> {
     admin(&state, &v, &headers, false)?;
-    Ok(Json(tools::member_history(state.db()?, id).await.db()?).into_response())
+    let pool = state.db()?;
+    let rows = tools::member_history(pool, id).await.db()?;
+    let lines: Vec<_> =
+        rows.iter().map(|r| Line { action: &r.action, target: r.target.as_deref(), details: &r.details }).collect();
+    let mut entries = worded(pool, &v.t(), &lines).await.db()?;
+    // Every line is about the member whose page this is.
+    for entry in &mut entries {
+        entry.on = None;
+    }
+    let out: Vec<_> = rows
+        .iter()
+        .zip(entries)
+        .map(|(r, e)| {
+            json!({ "actor": r.actor, "action": r.action, "details": r.details, "created_at": r.created_at,
+                "title": e.title, "icon": e.icon, "tone": e.tone, "on": e.on, "facts": e.facts })
+        })
+        .collect();
+    Ok(Json(out).into_response())
 }

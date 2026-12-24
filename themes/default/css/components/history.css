@@ -1,0 +1,136 @@
+/* The staff log, on the moderator panel and in the admin panel: one line per event, with an icon
+   in the event's tone, what happened, who did it to what, its facts and when.
+
+   <ul class="bf-history"><li class="bf-history-item is-bad">
+     <span class="bf-history-icon">icon</span>
+     <div class="bf-history-body"><strong>…</strong><div class="bf-history-meta">…</div>
+       <dl class="bf-history-facts"><div><dt>…</dt><dd>…</dd></div></dl></div>
+     <span class="bf-history-when">…</span></li></ul> */
+
+.bf-history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bf-history-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "icon body when";
+  gap: var(--bf-space-1) var(--bf-space-3);
+  align-items: start;
+  padding: var(--bf-space-3) var(--bf-space-4);
+  border-block-start: 1px solid var(--bf-color-border);
+
+  &:first-child {
+    border-block-start: 0;
+  }
+}
+
+.bf-history-icon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--bf-color-surface-2);
+  color: var(--bf-color-muted);
+
+  & .bf-icon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .is-ok > & {
+    background: var(--bf-color-success-soft);
+    color: var(--bf-color-success);
+  }
+
+  .is-warn > & {
+    background: var(--bf-color-warning-soft);
+    color: var(--bf-color-warning);
+  }
+
+  .is-bad > & {
+    background: var(--bf-color-danger-soft);
+    color: var(--bf-color-danger);
+  }
+}
+
+.bf-history-body {
+  grid-area: body;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bf-history-meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--bf-space-3);
+  color: var(--bf-color-muted);
+  font-size: var(--bf-text-sm);
+}
+
+.bf-history-when {
+  grid-area: when;
+  color: var(--bf-color-muted);
+  font-size: var(--bf-text-sm);
+  white-space: nowrap;
+}
+
+.bf-history-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bf-space-2);
+  margin: var(--bf-space-2) 0 0;
+  font-size: var(--bf-text-sm);
+
+  & > div {
+    display: flex;
+    gap: var(--bf-space-2);
+    max-width: 100%;
+    padding: 0 var(--bf-space-2);
+    border-radius: var(--bf-radius-sm);
+    background: var(--bf-color-surface-2);
+  }
+
+  & dt {
+    flex: none;
+    color: var(--bf-color-muted);
+  }
+
+  & dd {
+    min-width: 0;
+    margin: 0;
+  }
+
+  & .is-block {
+    flex-basis: 100%;
+  }
+
+  & .is-block dd {
+    flex: 1;
+  }
+
+  & summary {
+    cursor: pointer;
+  }
+
+  & pre {
+    max-height: 16rem;
+    margin: var(--bf-space-1) 0 var(--bf-space-2);
+    overflow: auto;
+    white-space: pre-wrap;
+  }
+}
+
+/* A phone has no room for a date column: it goes under the line. */
+@media (max-width: 40rem) {
+  .bf-history-item {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "icon body"
+      ". when";
+  }
+}

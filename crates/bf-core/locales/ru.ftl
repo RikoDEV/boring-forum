@@ -2928,6 +2928,512 @@ msg-the_query_failed_n = Запрос не выполнен: { $n }
 msg-kind_must_be_category_forum_link_or_archive_and_title = kind должен быть category, forum, link или archive, а title обязателен
 # Link forums need an http(s) or /path url; other kinds take none.
 msg-link_forums_need_an_http_s_or_path_url_other_kinds_take = Форумам-ссылкам нужна URL http(s) или /путь; остальным — никакой.
+# Two-factor sign-in turned off
+msg-two_factor_sign_in_turned_off = Двухфакторный вход отключён
+# Two-factor sign-in turned on
+msg-two_factor_sign_in_turned_on = Двухфакторный вход включён
+# Email address changed
+msg-email_address_changed = Адрес эл. почты изменён
+# Passkey added
+msg-passkey_added = Добавлен ключ доступа
+# Password changed
+msg-password_changed = Пароль изменён
+# Linked sign-in removed
+msg-linked_sign_in_removed = Связанный вход удалён
+# Announcement added
+msg-announcement_added = Объявление добавлено
+# Announcement changed
+msg-announcement_changed = Объявление изменено
+# Announcement deleted
+msg-announcement_deleted = Объявление удалено
+# Backup made
+msg-backup_made = Резервная копия создана
+# Backup deleted
+msg-backup_deleted = Резервная копия удалена
+# Backup downloaded
+msg-backup_downloaded = Резервная копия скачана
+# Backup download link sent
+msg-backup_download_link_sent = Отправлена ссылка на копию
+# Backup restored
+msg-backup_restored = Резервная копия восстановлена
+# Ban added
+msg-ban_added = Блокировка добавлена
+# Ban lifted
+msg-ban_lifted = Блокировка снята
+# Flagged chat message kept
+msg-flagged_chat_message_kept = Отмеченное сообщение чата оставлено
+# Flagged chat message removed
+msg-flagged_chat_message_removed = Отмеченное сообщение чата удалено
+# Club deleted
+msg-club_deleted = Клуб удалён
+# Colour scheme added
+msg-colour_scheme_added = Цветовая схема добавлена
+# Colour scheme changed
+msg-colour_scheme_changed = Цветовая схема изменена
+# Colour scheme deleted
+msg-colour_scheme_deleted = Цветовая схема удалена
+# Reported conversation read
+msg-reported_conversation_read = Прочитана беседа с жалобой
+# Blocked-content list cleared
+msg-blocked_content_list_cleared = Список заблокированного содержимого очищен
+# Appeal decided
+msg-appeal_decided = Апелляция рассмотрена
+# Illegal-content notice decided
+msg-illegal_content_notice_decided = Уведомление о незаконном контенте рассмотрено
+# Emoji saved
+msg-emoji_saved = Эмодзи сохранено
+# Emoji deleted
+msg-emoji_deleted = Эмодзи удалено
+# Data query run
+msg-data_query_run = Выполнен запрос к данным
+# Data query saved
+msg-data_query_saved = Запрос к данным сохранён
+# Data query changed
+msg-data_query_changed = Запрос к данным изменён
+# Data query deleted
+msg-data_query_deleted = Запрос к данным удалён
+# Group created
+msg-group_created = Группа создана
+# Group changed
+msg-group_changed = Группа изменена
+# Group deleted
+msg-group_deleted = Группа удалена
+# Group limits changed
+msg-group_limits_changed = Ограничения группы изменены
+# Two-factor requirement changed
+msg-two_factor_requirement_changed = Требование двухфакторного входа изменено
+# Held content approved
+msg-held_content_approved = Задержанный материал одобрен
+# Held content rejected
+msg-held_content_rejected = Задержанный материал отклонён
+# Action taken while signed in as a member
+msg-action_taken_while_signed_in_as_a_member = Действие под учётной записью участника
+# Invite created
+msg-invite_created = Приглашение создано
+# Invite deleted
+msg-invite_deleted = Приглашение удалено
+# Legal text published
+msg-legal_text_published = Опубликован правовой текст
+# Signed in
+msg-signed_in = Вход
+# Mass message sent
+msg-mass_message_sent = Отправлена массовая рассылка
+# Counts recalculated
+msg-counts_recalculated = Счётчики пересчитаны
+# Posts queued for rebuilding
+msg-posts_queued_for_rebuilding = Сообщения поставлены в очередь на пересборку
+# Search index rebuilt
+msg-search_index_rebuilt = Поисковый индекс перестроен
+# Housekeeping run
+msg-housekeeping_run = Выполнена очистка
+# Caches cleared
+msg-caches_cleared = Кэш очищен
+# Change made through MCP
+msg-change_made_through_mcp = Изменение через MCP
+# Report on a member closed
+msg-report_on_a_member_closed = Жалоба на участника закрыта
+# Member silenced
+msg-member_silenced = Участник лишён голоса
+# Member suspended
+msg-member_suspended = Участник заблокирован
+# Restrictions lifted
+msg-restrictions_lifted = Ограничения сняты
+# Spammer cleaned up
+msg-spammer_cleaned_up = Спамер вычищен
+# Saved moderator action added
+msg-saved_moderator_action_added = Добавлено сохранённое действие модератора
+# Saved moderator action changed
+msg-saved_moderator_action_changed = Изменено сохранённое действие модератора
+# Saved moderator action deleted
+msg-saved_moderator_action_deleted = Удалено сохранённое действие модератора
+# Forum created
+msg-forum_created = Форум создан
+# Forum changed
+msg-forum_changed = Форум изменён
+# Forum deleted
+msg-forum_deleted = Форум удалён
+# Forums reordered
+msg-forums_reordered = Порядок форумов изменён
+# Forum permissions changed
+msg-forum_permissions_changed = Права форума изменены
+# Forum permissions copied
+msg-forum_permissions_copied = Права форума скопированы
+# Forum moderators changed
+msg-forum_moderators_changed = Модераторы форума изменены
+# Page created
+msg-page_created = Страница создана
+# Page changed
+msg-page_changed = Страница изменена
+# Page deleted
+msg-page_deleted = Страница удалена
+# Redirect added
+msg-redirect_added = Перенаправление добавлено
+# Redirect changed
+msg-redirect_changed = Перенаправление изменено
+# Redirect deleted
+msg-redirect_deleted = Перенаправление удалено
+# Posted anonymously
+msg-posted_anonymously = Опубликовано анонимно
+# Post deleted
+msg-post_deleted = Сообщение удалено
+# Post restored
+msg-post_restored = Сообщение восстановлено
+# Post hidden
+msg-post_hidden = Сообщение скрыто
+# Post shown again
+msg-post_shown_again = Сообщение снова показано
+# Post editing locked
+msg-post_editing_locked = Редактирование сообщения закрыто
+# Post editing unlocked
+msg-post_editing_unlocked = Редактирование сообщения открыто
+# Staff note added to a post
+msg-staff_note_added_to_a_post = К сообщению добавлена заметка команды
+# Staff note removed from a post
+msg-staff_note_removed_from_a_post = Из сообщения удалена заметка команды
+# Reviewed post kept
+msg-reviewed_post_kept = Проверенное сообщение оставлено
+# Reviewed post removed
+msg-reviewed_post_removed = Проверенное сообщение удалено
+# Report dismissed
+msg-report_dismissed = Жалоба отклонена
+# Earlier version of a post hidden
+msg-earlier_version_of_a_post_hidden = Прежняя версия сообщения скрыта
+# Earlier version of a post shown
+msg-earlier_version_of_a_post_shown = Прежняя версия сообщения показана
+# Earlier version of a post deleted
+msg-earlier_version_of_a_post_deleted = Прежняя версия сообщения удалена
+# Encryption secrets rotated
+msg-encryption_secrets_rotated = Секреты шифрования обновлены
+# Setting changed
+msg-setting_changed = Настройка изменена
+# Settings imported
+msg-settings_imported = Настройки импортированы
+# Site data exported
+msg-site_data_exported = Данные сайта экспортированы
+# Site text changed
+msg-site_text_changed = Текст сайта изменён
+# Site text reset
+msg-site_text_reset = Текст сайта сброшен
+# Theme saved
+msg-theme_saved = Тема сохранена
+# Theme changed
+msg-theme_changed = Тема изменена
+# Theme deleted
+msg-theme_deleted = Тема удалена
+# Saved moderator action run
+msg-saved_moderator_action_run = Выполнено сохранённое действие модератора
+# Topic assigned
+msg-topic_assigned = Тема назначена
+# Topic author changed
+msg-topic_author_changed = Автор темы изменён
+# Topic copied
+msg-topic_copied = Тема скопирована
+# Topic date changed
+msg-topic_date_changed = Дата темы изменена
+# Topic deleted
+msg-topic_deleted = Тема удалена
+# Topic deleted for good
+msg-topic_deleted_for_good = Тема удалена навсегда
+# Post deleted for good
+msg-post_deleted_for_good = Сообщение удалено навсегда
+# Member invited to a topic
+msg-member_invited_to_a_topic = Участник приглашён в тему
+# Topics merged
+msg-topics_merged = Темы объединены
+# Topic split
+msg-topic_split = Тема разделена
+# Topic moved
+msg-topic_moved = Тема перемещена
+# Topic locked
+msg-topic_locked = Тема закрыта
+# Topic unlocked
+msg-topic_unlocked = Тема открыта
+# Topic pinned
+msg-topic_pinned = Тема закреплена
+# Topic unpinned
+msg-topic_unpinned = Тема откреплена
+# Topic listed
+msg-topic_listed = Тема показана в списках
+# Topic unlisted
+msg-topic_unlisted = Тема убрана из списков
+# Topic archived
+msg-topic_archived = Тема отправлена в архив
+# Topic taken out of the archive
+msg-topic_taken_out_of_the_archive = Тема возвращена из архива
+# Topic featured
+msg-topic_featured = Тема отмечена как избранная
+# Topic no longer featured
+msg-topic_no_longer_featured = Тема больше не избранная
+# Upload matched the known-image list
+msg-upload_matched_the_known_image_list = Загрузка совпала со списком известных изображений
+# Account anonymised
+msg-account_anonymised = Учётная запись обезличена
+# Account approved
+msg-account_approved = Учётная запись одобрена
+# Account rejected
+msg-account_rejected = Учётная запись отклонена
+# Profile cleared
+msg-profile_cleared = Профиль очищен
+# API key created
+msg-api_key_created = Ключ API создан
+# API key revoked
+msg-api_key_revoked = Ключ API отозван
+# Account deleted
+msg-account_deleted = Учётная запись удалена
+# Display name changed
+msg-display_name_changed = Отображаемое имя изменено
+# Username changed
+msg-username_changed = Имя пользователя изменено
+# Member data exported
+msg-member_data_exported = Данные участника экспортированы
+# Signed in as this member
+msg-signed_in_as_this_member = Вход под этим участником
+# Identity confirmed while signed in as a member
+msg-identity_confirmed_while_signed_in_as_a_member = Личность подтверждена под записью участника
+# Signed out everywhere
+msg-signed_out_everywhere = Выход выполнен везде
+# Accounts merged
+msg-accounts_merged = Учётные записи объединены
+# Staff note deleted
+msg-staff_note_deleted = Заметка команды удалена
+# Password reset link sent
+msg-password_reset_link_sent = Отправлена ссылка для сброса пароля
+# Two-factor sign-in reset
+msg-two_factor_sign_in_reset = Двухфакторный вход сброшен
+# Account changed
+msg-account_changed = Учётная запись изменена
+# Warning given
+msg-warning_given = Предупреждение вынесено
+# Watched word added
+msg-watched_word_added = Добавлено отслеживаемое слово
+# Watched word removed
+msg-watched_word_removed = Удалено отслеживаемое слово
+# Watched words imported
+msg-watched_words_imported = Импортированы отслеживаемые слова
+# Report reason added
+msg-report_reason_added = Добавлена причина жалобы
+# Report reason changed
+msg-report_reason_changed = Причина жалобы изменена
+# Report reason deleted
+msg-report_reason_deleted = Причина жалобы удалена
+# Webhook added
+msg-webhook_added = Вебхук добавлен
+# Webhook deleted
+msg-webhook_deleted = Вебхук удалён
+# Webhook tested
+msg-webhook_tested = Вебхук проверен
+# Webhook delivery sent again
+msg-webhook_delivery_sent_again = Доставка вебхука отправлена повторно
+# Widget added
+msg-widget_added = Виджет добавлен
+# Widget changed
+msg-widget_changed = Виджет изменён
+# Widget deleted
+msg-widget_deleted = Виджет удалён
+# Widgets rearranged
+msg-widgets_rearranged = Виджеты переставлены
+# Plugin turned on
+msg-plugin_turned_on = Плагин включён
+# Action: {action}
+msg-action_action = Действие: { $action }
+# Reason
+msg-reason = Причина
+# Topics
+msg-topics = Темы
+# Posts
+msg-posts = Сообщения
+# Points
+msg-points = Баллы
+# Total points
+msg-total_points = Всего баллов
+# Days
+msg-days = Дней
+# Hours
+msg-hours = Часы
+# Minutes
+msg-minutes = Минуты
+# From
+msg-from = Откуда
+# To
+msg-to = К
+# Into
+msg-into = В
+# New topic
+msg-new_topic = Новая тема
+# Copy
+msg-copy = Копировать
+# Change
+msg-change = Изменение
+# New value
+msg-new_value = Новое значение
+# Name
+msg-name = Название
+# Title
+msg-title = Название
+# Address
+msg-address = Адрес
+# Kind
+msg-kind = Вид
+# Note
+msg-note = Заметка
+# Text
+msg-text = Текст
+# Size in bytes
+msg-size_in_bytes = Размер в байтах
+# Started by
+msg-started_by = Запущено
+# Recipients
+msg-recipients = Получатели
+# Fields
+msg-fields = Поля
+# Key
+msg-key = Ключ
+# Settings
+msg-settings = Настройки
+# Provider
+msg-provider = Поставщик
+# Scope
+msg-scope = Объём доступа
+# Access
+msg-access = Доступ
+# Version
+msg-version = Версия
+# Post number
+msg-post_number = Номер сообщения
+# Query
+msg-query = Запрос
+# Time in milliseconds
+msg-time_in_milliseconds = Время в миллисекундах
+# Method
+msg-method = Метод
+# Status
+msg-status = Состояние
+# Enabled
+msg-enabled = Включено
+# Required
+msg-required = Обязательное
+# Published
+msg-published = Опубликовано
+# Visibility
+msg-visibility = Видимость
+# Template
+msg-template = Шаблон
+# Starts
+msg-starts = Начало
+# Ends
+msg-ends = Конец
+# Expires
+msg-expires = Действует до
+# New date
+msg-new_date = Новая дата
+# Suspended until
+msg-suspended_until = Заблокирован до
+# Silenced until
+msg-silenced_until = Без права писать до
+# Primary group
+msg-primary_group = Основная группа
+# Other groups
+msg-other_groups = Другие группы
+# New order
+msg-new_order = Новый порядок
+# Posts deleted too
+msg-posts_deleted_too = Сообщения тоже удалены
+# Email address banned
+msg-email_address_banned = Адрес эл. почты заблокирован
+# Members moved
+msg-members_moved = Перемещённые участники
+# Deleted topics removed
+msg-deleted_topics_removed = Убраны удалённые темы
+# Area
+msg-area = Область
+# Word
+msg-word = Слово
+# Action
+msg-action = Действие
+# Added
+msg-added = Добавлен
+# Already there
+msg-already_there = Уже были
+# Skipped
+msg-skipped = Пропущено
+# Colour
+msg-colour = Цвет
+# Image
+msg-image = Изображение
+# Match
+msg-match = Совпадение
+# Difference
+msg-difference = Различие
+# Decision
+msg-decision = Решение
+# Outcome
+msg-outcome = Итог
+# Automatic
+msg-automatic = Автоматический
+# changed (hidden)
+msg-changed_hidden = изменено (скрыто)
+# Schedule
+msg-schedule = Расписание
+# A person
+msg-a_person = Человек
+# Setting
+msg-setting = Настройка
+# Subject
+msg-subject = Тема письма
+# Redirect
+msg-redirect = Перенаправление
+# Topic
+msg-topic = Тема
+# Post
+msg-post = сообщение
+# Forum
+msg-forum = Форум
+# Group
+msg-group = Группа
+# Held content
+msg-held_content = Задержанный материал
+# Report
+msg-report = Жалоба
+# Ban
+msg-ban = Заблокировать
+# Announcement
+msg-announcement = Объявление
+# Page
+msg-page = Страница
+# Widget
+msg-widget = Виджет
+# Theme
+msg-theme = Тема оформления
+# Colour scheme
+msg-colour_scheme = Цветовая схема
+# Invite
+msg-invite = Пригласить
+# Webhook
+msg-webhook = Вебхук
+# Emoji
+msg-emoji = Эмодзи
+# Document
+msg-document = Документ
+# Chat message
+msg-chat_message = сообщение чата
+# Club
+msg-club = клуб
+# Watched word
+msg-watched_word = Отслеживаемое слово
+# Saved action
+msg-saved_action = Сохранённое действие
+# Report reason
+msg-report_reason = Причина жалобы
+# Conversation
+msg-conversation = Беседа
+# Target
+msg-target = Цель
+# Yes
+msg-yes = Да
+# No
+msg-no = Нет
+# , 
+msg-text_89d000f1 = ,
 # New topics since your last digest:
 msg-new_topics_since_your_last_digest = Новые темы с прошлого дайджеста:
 # You have {count} unread notifications.
@@ -3114,8 +3620,6 @@ msg-that_block_does_not_work_on_this_page = Этот блок не работа�
 msg-unknown_area = Неизвестная область.
 # Home page
 msg-home_page = Главная страница
-# Forum
-msg-forum = Форум
 # Forum pages
 msg-forum_pages = Страницы форумов
 # Topic pages
@@ -3226,8 +3730,6 @@ msg-give_the_key_a_name_and_choose_read_or_write = Назовите ключ и 
 msg-that_sign_in_could_not_be_verified_please_try_again = Не удалось проверить этот вход. Попробуйте ещё раз.
 # Authorize application
 msg-authorize_application = Авторизовать приложение
-# API key created
-msg-api_key_created = Ключ API создан
 # Copy this key now; it is not shown again: {token}
 msg-copy_this_key_now_it_is_not_shown_again_token = Скопируйте ключ сейчас; он больше не будет показан: { $token }
 # Log in
@@ -3546,8 +4048,6 @@ msg-waiting_to_join = Ждут вступления
 msg-remove_this_member_from_the_club = Удалить этого участника из клуба?
 # Remove
 msg-remove = Удалить
-# Ban
-msg-ban = Заблокировать
 # Hand this club over? You will no longer run it.
 msg-hand_this_club_over_you_will_no_longer_run_it = Передать клуб? Вы больше не будете им руководить.
 # Delete this club for good?
@@ -3566,8 +4066,6 @@ msg-delete_club = Удалить клуб
 msg-manage = Управление
 # Invite by username
 msg-invite_by_username = Пригласить по имени пользователя
-# Invite
-msg-invite = Пригласить
 # What the club is about
 msg-what_the_club_is_about = О чём клуб
 # Save description
@@ -3965,8 +4463,6 @@ msg-choose_at_most_n_options = Выберите не больше вариант
 msg-a_topic_with_this_title_already_exists = Тема с таким названием уже есть.
 # post #{n}
 msg-post_n = сообщение №{ $n }
-# New topic
-msg-new_topic = Новая тема
 # Reply
 msg-reply = Ответить
 # A group rule needs a name, at least one condition and a group (not a staff group). Trust levels are set in Settings.
@@ -3981,8 +4477,6 @@ msg-your_link = Ваша ссылка
 msg-share_this_anyone_who_signs_up_within_30_days_of = Поделитесь ею. Каждый, кто зарегистрируется в течение 30 дней после открытия, засчитывается вам.
 # Your referral link
 msg-your_referral_link = Ваша реферальная ссылка
-# Copy
-msg-copy = Копировать
 # Counts
 msg-counts = Засчитан
 # Once they reach trust level 1
@@ -4135,8 +4629,6 @@ msg-this_post_was_deleted_on_the_server_it_came_from = Это сообщение
 msg-turn_federation_on_first = Сначала включите федерацию.
 # Fediverse
 msg-fediverse = Федиверс
-# Settings
-msg-settings = Настройки
 # This account has moved to {account}.
 msg-this_account_has_moved_to_account = Эта учётная запись переехала на { $account }.
 # Your fediverse address
@@ -4352,8 +4844,6 @@ msg-translated_automatically_show_the_original = Переведено автом
 msg-translated_by_name_show_the_original = Перевод: { $name }. Показать оригинал
 # Translated. Show the original
 msg-translated_show_the_original = Переведено. Показать оригинал
-# Automatic
-msg-automatic = Автоматический
 # Delete this version?
 msg-delete_this_version = Удалить эту версию?
 # Delete
@@ -4372,8 +4862,6 @@ msg-no_description = Без описания.
 msg-versions = Версии
 # Links to {domain} are not allowed here.
 msg-links_to_domain_are_not_allowed_here = Ссылки на { $domain } здесь не разрешены.
-# Title
-msg-title = Название
 # Text (Markdown)
 msg-text_markdown = Текст (Markdown)
 # You cannot link to a file you are not allowed to open.
@@ -4745,7 +5233,7 @@ msg-private_message = личное сообщение
 # private message reply
 msg-private_message_reply = ответ на личное сообщение
 # chat message
-msg-chat_message = сообщение чата
+msg-chat_message_2 = сообщение чата
 # chat message edit
 msg-chat_message_edit = правка сообщения чата
 # status update
@@ -4759,11 +5247,11 @@ msg-signature = подпись
 # topic title
 msg-topic_title = название темы
 # club
-msg-club = клуб
+msg-club_2 = клуб
 # chat channel
 msg-chat_channel = канал чата
 # post
-msg-post = сообщение
+msg-post_2 = сообщение
 # A moderator rejected this text as against the site's terms and guidelines.
 msg-a_moderator_rejected_this_text_as_against_the_site_s = Модератор отклонил этот текст, так как он нарушает условия и правила сайта.
 # This {what} can no longer be published: {e}
@@ -4778,102 +5266,6 @@ msg-you_cannot_delete_your_own_account_here = Здесь нельзя удали
 msg-the_last_administrator_cannot_be_deleted = Последнего администратора удалить нельзя.
 # That is not an IP address.
 msg-that_is_not_an_ip_address = Это не IP-адрес.
-# hid a post
-msg-hid_a_post = скрывает сообщение
-# showed a hidden post again
-msg-showed_a_hidden_post_again = снова показывает скрытое сообщение
-# restored a deleted post
-msg-restored_a_deleted_post = восстанавливает удалённое сообщение
-# deleted a post
-msg-deleted_a_post = удаляет сообщение
-# kept a reviewed post
-msg-kept_a_reviewed_post = оставляет проверенное сообщение
-# removed a reviewed post
-msg-removed_a_reviewed_post = убирает проверенное сообщение
-# dismissed a report on
-msg-dismissed_a_report_on = отклоняет жалобу на
-# approved held content
-msg-approved_held_content = одобряет задержанный материал
-# rejected held content
-msg-rejected_held_content = отклоняет задержанный материал
-# ran a moderator action on
-msg-ran_a_moderator_action_on = выполняет действие модератора над
-# locked
-msg-locked = замыкает
-# unlocked
-msg-unlocked = отмыкает
-# merged
-msg-merged = объединяет
-# moved
-msg-moved = перемещает
-# assigned
-msg-assigned = назначает
-# copied
-msg-copied = копирует
-# changed the author of
-msg-changed_the_author_of = меняет автора
-# changed the date of
-msg-changed_the_date_of = меняет дату
-# locked the editing of a post
-msg-locked_the_editing_of_a_post = запрещает редактирование сообщения
-# allowed editing a post again
-msg-allowed_editing_a_post_again = снова разрешает редактировать сообщение
-# posted anonymously in
-msg-posted_anonymously_in = пишет анонимно в
-# hid an earlier version of a post
-msg-hid_an_earlier_version_of_a_post = скрывает раннюю версию сообщения
-# showed an earlier version of a post again
-msg-showed_an_earlier_version_of_a_post_again = снова показывает раннюю версию сообщения
-# deleted an earlier version of a post
-msg-deleted_an_earlier_version_of_a_post = удаляет раннюю версию сообщения
-# suspended an account after an upload matched the known-image list:
-msg-suspended_an_account_after_an_upload_matched_the_known = блокирует учётную запись, так как загрузка совпала со списком известных изображений:
-# reset the two-factor sign-in of
-msg-reset_the_two_factor_sign_in_of = сбрасывает двухфакторный вход у
-# deleted the account of
-msg-deleted_the_account_of = удаляет учётную запись
-# removed a ban:
-msg-removed_a_ban = снимает запрет:
-# created a saved moderator action:
-msg-created_a_saved_moderator_action = создаёт сохранённое действие модератора:
-# changed a saved moderator action:
-msg-changed_a_saved_moderator_action = изменяет сохранённое действие модератора:
-# deleted a saved moderator action:
-msg-deleted_a_saved_moderator_action = удаляет сохранённое действие модератора:
-# created a report reason:
-msg-created_a_report_reason = создаёт причину жалобы:
-# changed a report reason:
-msg-changed_a_report_reason = изменяет причину жалобы:
-# deleted a report reason:
-msg-deleted_a_report_reason = удаляет причину жалобы:
-# decided an appeal against
-msg-decided_an_appeal_against = решает апелляцию против
-# added a ban:
-msg-added_a_ban = добавляет запрет:
-# silenced
-msg-silenced_2 = запрещает писать:
-# suspended
-msg-suspended_2 = блокирует:
-# lifted the restrictions of
-msg-lifted_the_restrictions_of = снимает ограничения с
-# lifted a ban:
-msg-lifted_a_ban = снимает запрет:
-# cleaned up after the spammer
-msg-cleaned_up_after_the_spammer = убирает за спамером
-# warned
-msg-warned = предупреждает:
-# approved the account of
-msg-approved_the_account_of = одобряет учётную запись
-# rejected the account of
-msg-rejected_the_account_of = отклоняет учётную запись
-# closed a report on a member:
-msg-closed_a_report_on_a_member = закрывает жалобу на участника:
-# did {action} on
-msg-did_action_on = выполняет { $action } над
-# member #{n}
-msg-member_n = участник №{ $n }
-# topic #{n}
-msg-topic_n = тема №{ $n }
 # Overview
 msg-overview = Обзор
 # Bans
@@ -5066,14 +5458,10 @@ msg-new_replies_in_topics_you_watch = Новые ответы в темах, з�
 msg-new_members_this_month_count = Новые участники в этом месяце: { $count }
 # Unsubscribe from digests: {link}
 msg-unsubscribe_from_digests_link = Отписаться от дайджестов: { $link }
-# Topic
-msg-topic = Тема
 # Tag
 msg-tag = Метка
 # Profile
 msg-profile = Профиль
-# Page
-msg-page = Страница
 # How do I share a link that looks good everywhere?
 msg-how_do_i_share_a_link_that_looks_good_everywhere = Как поделиться ссылкой, которая везде хорошо выглядит?
 # A short summary of the page appears here, under the title, the way people see it in a chat or a feed.
@@ -5505,8 +5893,6 @@ msg-a_few_quick_steps_will_get_your_account_set_up = Несколько быст
 msg-open_the_checklist = Открыть список
 # Dismiss
 msg-dismiss = Скрыть
-# Announcement
-msg-announcement = Объявление
 # Powered by
 msg-powered_by = Работает на
 # oldest
@@ -5551,8 +5937,6 @@ msg-find = Найти
 msg-joined = Присоединился
 # Last seen
 msg-last_seen = Последний визит
-# Posts
-msg-posts = Сообщения
 # Warning points
 msg-warning_points = Баллы предупреждений
 # Actions
@@ -5603,22 +5987,12 @@ msg-ip_address_or_network = IP-адрес или сеть
 msg-email_address_or_domain = Адрес почты или @домен
 # Never ban this address (allow list)
 msg-never_ban_this_address_allow_list = Никогда не блокировать этот адрес (список разрешённых)
-# Kind
-msg-kind = Вид
-# Address
-msg-address = Адрес
-# Reason
-msg-reason = Причина
 # Lasts (days, empty: until lifted)
 msg-lasts_days_empty_until_lifted = Длится (дней; пусто — пока не снимут)
 # Visitors using it are refused until the ban is lifted.
 msg-visitors_using_it_are_refused_until_the_ban_is_lifted = Посетителей с ним не пускают, пока запрет не снят.
 # A network can be at most a /24 (IPv4) or /48 (IPv6). Wider bans are for administrators.
 msg-a_network_can_be_at_most_a_24_ipv4_or_48_ipv6_wider = Сеть может быть не больше /24 (IPv4) или /48 (IPv6). Более широкие запреты — для администраторов.
-# Added
-msg-added = Добавлен
-# Expires
-msg-expires = Действует до
 # Never
 msg-never = Никогда
 # Lift
@@ -5629,8 +6003,6 @@ msg-visitors_using_it_are_let_in_again = Посетителей с ним сно
 msg-no_bans = Запретов нет.
 # Moderator log
 msg-moderator_log = Журнал модерации
-# Points
-msg-points = Баллы
 # Given by
 msg-given_by = Вынес
 # Given
@@ -5639,12 +6011,8 @@ msg-given = Вынесено
 msg-you_have_no_notifications = У вас нет уведомлений.
 # Username history
 msg-username_history = История имён пользователя
-# Suspended until
-msg-suspended_until = Заблокирован до
 # Suspended permanently
 msg-suspended_permanently = Заблокирован навсегда
-# Silenced until
-msg-silenced_until = Без права писать до
 # Silenced permanently
 msg-silenced_permanently = Навсегда без права писать
 # Manage in admin panel
@@ -6649,6 +7017,10 @@ admin-remove = Убрать
 admin-a_square_png_jpeg_webp_or_gif_works_best = Лучше всего подходит квадратный PNG, JPEG, WebP или GIF.
 # Save icon
 admin-save_icon = Сохранить значок
+# System
+admin-system = Система
+# Show
+admin-show = Показать
 # Reply in a topic
 admin-reply_in_a_topic = Ответ в теме
 # Digest
@@ -7649,8 +8021,6 @@ admin-widgets = Виджеты
 admin-advertisements = Реклама
 # Navigation
 admin-navigation = Навигация
-# System
-admin-system = Система
 # Backups
 admin-backups = Резервные копии
 # Plugins
@@ -8013,24 +8383,34 @@ admin-edit = Редактировать
 admin-no_personas_yet = Персон пока нет.
 # Turn on “Personas answer when mentioned” in the settings, then add one.
 admin-turn_on_personas_answer_when_mentioned_in_the_settings = Включите «Персоны отвечают на упоминания» в настройках, а затем добавьте персону.
+# Everything
+admin-everything = Всё
+# Members and accounts
+admin-members_and_accounts = Участники и учётные записи
+# Sign-ins
+admin-sign_ins = Входы
+# Topics and posts
+admin-topics_and_posts = Темы и сообщения
+# Moderation
+admin-moderation = Модерация
+# Forums and groups
+admin-forums_and_groups = Форумы и группы
+# Look and content
+admin-look_and_content = Оформление и содержимое
+# Settings and system
+admin-settings_and_system = Настройки и система
 # Staff action log
 admin-staff_action_log = Журнал действий команды
-# Filter
-admin-filter = Фильтровать
-# Action prefix, e.g. topic.
-admin-action_prefix_e_g_topic = Префикс действия, например topic.
+# Type of action
+admin-type_of_action = Тип действия
 # Staff member
 admin-staff_member = Член команды
 # Type a name
 admin-type_a_name = Введите имя
-# Who
-admin-who = Кто
-# Action
-admin-action = Действие
-# Target
-admin-target = Цель
-# No entries.
-admin-no_entries = Записей нет.
+# Clear filters
+admin-clear_filters = Сбросить фильтры
+# No entries match these filters.
+admin-no_entries_match_these_filters = Нет записей, подходящих под фильтры.
 # Staff actions are recorded here as they happen.
 admin-staff_actions_are_recorded_here_as_they_happen = Действия команды записываются сюда по мере выполнения.
 # Older
@@ -8283,6 +8663,8 @@ admin-no_groups = Ни одной группы
 admin-add_everyone_every_member_joins_this_channel_and_so = Добавить всех: каждый участник вступает в этот канал, и каждая новая учётная запись тоже
 # Service
 admin-service = Сервис
+# Filter
+admin-filter = Фильтровать
 # watch
 admin-watch = наблюдать
 # follow
@@ -8849,38 +9231,42 @@ admin-document_text = Текст документа
 admin-clear_the_list_of_blocked_content = Очистить список заблокированного содержимого?
 # Cleared.
 admin-cleared = Очищено.
-# Server errors
-admin-server_errors = Ошибки сервера
-# Request
-admin-request = Запрос
+# Housekeeping run
+admin-housekeeping_run = Выполнена очистка
+# Old revisions removed
+admin-old_revisions_removed = Удалены старые версии
+# Files deleted
+admin-files_deleted = Удалено файлов
+# Deleted posts purged
+admin-deleted_posts_purged = Окончательно удалены сообщения
+# Addresses cleared from the staff log
+admin-addresses_cleared_from_the_staff_log = Адреса, стёртые из журнала команды
+# Addresses cleared from posts and sessions
+admin-addresses_cleared_from_posts_and_sessions = Адреса, стёртые из сообщений и сеансов
+# Staff log entries removed
+admin-staff_log_entries_removed = Удалены записи журнала команды
 # Request ID
 admin-request_id = ID запроса
-# None.
-admin-none_2 = Нет.
-# Blocked by the security policy
-admin-blocked_by_the_security_policy = Заблокировано политикой безопасности
+# Blocked
+admin-blocked = Заблокировано
+# Source
+admin-source = Источник
+# Times
+admin-times = Раз
+# IP
+admin-ip = IP
+# Server errors
+admin-server_errors = Ошибки сервера
+# Blocked content
+admin-blocked_content = Заблокированное содержимое
+# Scheduled tasks
+admin-scheduled_tasks = Запланированные задачи
 # What browsers refused to load or run on your pages, as they reported it (CSP). A host you trust can be allowed in Settings, under Custom code, Allowed hosts. Anyone can send a report, so do not allow a host you do not know.
 admin-what_browsers_refused_to_load_or_run_on_your_pages_as = Что браузеры отказались загрузить или выполнить на ваших страницах, по их отчётам (CSP). Надёжный хост можно разрешить в настройках: «Свой код», «Разрешённые хосты». Отчёт может прислать кто угодно, поэтому не разрешайте незнакомый хост.
 # Clear the list
 admin-clear_the_list = Очистить список
-# Last seen
-admin-last_seen = Последний раз
-# Blocked
-admin-blocked = Заблокировано
-# Times
-admin-times = Раз
-# Scheduled tasks
-admin-scheduled_tasks = Запланированные задачи
-# Task
-admin-task = Задача
-# Result
-admin-result = Результат
-# None yet.
-admin-none_yet_2 = Пока нет.
-# Login
-admin-login = Логин
-# IP
-admin-ip = IP
+# None.
+admin-none_2 = Нет.
 # Mail
 admin-mail = Почта
 # Outgoing email, newest first. Failed messages are tried again for about two days.
@@ -9467,8 +9853,6 @@ admin-to_see_it_without_themes = , чтобы увидеть его без те�
 admin-add_a_theme = Добавить тему оформления
 # Install
 admin-install = Установить
-# Source
-admin-source = Источник
 # Start a new one
 admin-start_a_new_one = Создать новую
 # Upload a zip
@@ -9615,6 +9999,8 @@ admin-search_members = Искать участников
 admin-username_or_email = Имя пользователя или почта
 # Sort by
 admin-sort_by = Сортировать по
+# Last seen
+admin-last_seen = Последний раз
 # Trust
 admin-trust = Доверие
 # Joined
@@ -9679,8 +10065,6 @@ admin-trust_level = Уровень доверия
 admin-warning_points = Баллы предупреждений
 # Activity
 admin-activity = Активность
-# Moderation
-admin-moderation = Модерация
 # Security
 admin-security = Безопасность
 # Set by hand, so automatic promotion and demotion skip this member
@@ -9857,6 +10241,8 @@ admin-event = Событие
 admin-attempts = Попытки
 # Last result
 admin-last_result = Последний результат
+# None yet.
+admin-none_yet_2 = Пока нет.
 # Deliveries are listed here once a webhook fires.
 admin-deliveries_are_listed_here_once_a_webhook_fires = Доставки появятся здесь, когда сработает вебхук.
 # Other apps can sign members in through this forum:
@@ -10009,6 +10395,8 @@ admin-choose_a_file = Выберите файл
 admin-name_n_words_found = { $name }: найдено слов: { $n }
 # No file chosen.
 admin-no_file_chosen = Файл не выбран.
+# Action
+admin-action = Действие
 # Word
 admin-word = Слово
 # No watched words.

@@ -1,6 +1,7 @@
 //! The admin dashboard: error, task and security-policy logs, version check, test mail, style guide.
 
 use crate::admin::api::{Admin, AdminRead, AdminWrite};
+use crate::admin::history::{self, Line};
 use crate::http::render::DbResult;
 use crate::http::viewer::Viewer;
 use crate::state::AppState;
@@ -118,7 +119,18 @@ async fn dashboard(State(state): State<AppState>, Admin(_, v): AdminRead) -> Res
         };
         problems.push(json!({ "text": text, "link": r.advisory, "security": r.security }));
     }
-    let actions = maintenance::latest_staff_actions(pool).await.db()?;
+    let rows = maintenance::latest_staff_actions(pool).await.db()?;
+    let lines: Vec<_> =
+        rows.iter().map(|r| Line { action: &r.action, target: r.target.as_deref(), details: &r.details }).collect();
+    let actions: Vec<_> = rows
+        .iter()
+        .zip(history::entries(pool, &t, &lines).await.db()?)
+        .map(|(r, e)| {
+            // The dashboard is a glance: the facts are in the log.
+            json!({ "actor": r.actor, "created_at": r.created_at, "title": e.title, "icon": e.icon, "tone": e.tone,
+                "on": e.on, "facts": [] })
+        })
+        .collect();
     Ok(Json(json!({ "version": current, "latest": latest, "problems": problems, "actions": actions })).into_response())
 }
 

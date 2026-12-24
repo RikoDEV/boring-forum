@@ -154,6 +154,7 @@ pub struct StaffAction {
     pub action: String,
     pub target: Option<String>,
     pub actor: Option<String>,
+    pub details: serde_json::Value,
     pub created_at: Timestamp,
 }
 
@@ -260,13 +261,14 @@ pub async fn accounts_on_ip(pool: &PgPool, ip: &str) -> Result<Vec<(i64, String,
 pub struct HistoryRow {
     pub actor: Option<String>,
     pub action: String,
+    pub target: Option<String>,
     pub details: serde_json::Value,
     pub created_at: Timestamp,
 }
 
 pub async fn member_history(pool: &PgPool, user: i64) -> Result<Vec<HistoryRow>, Error> {
     sqlx::query_as(
-        "SELECT u.username AS actor, a.action, a.details, a.created_at FROM audit_log a
+        "SELECT u.username AS actor, a.action, a.target, a.details, a.created_at FROM audit_log a
          LEFT JOIN users u ON u.id = a.actor_id WHERE a.target IN ($1, 'user:' || $1) AND a.action LIKE ANY (ARRAY['user.%', 'account.%'])
          ORDER BY a.id DESC LIMIT 200",
     )
@@ -374,15 +376,14 @@ pub struct ModLogEntry {
     pub actor: Option<String>,
     /// The member an action was about, when it was about one.
     pub target_name: Option<String>,
-    /// The reason a moderator gave, when they gave one.
-    pub note: Option<String>,
+    pub details: serde_json::Value,
     pub created_at: Timestamp,
 }
 
 /// What moderators did, newest first: hiding, review decisions, warnings, topic tools, bans.
 pub async fn mod_log(pool: &PgPool, limit: i64, offset: i64) -> Result<Vec<ModLogEntry>, Error> {
     sqlx::query_as(
-        "SELECT a.action, a.target, u.username AS actor, tu.username AS target_name, a.details ->> 'reason' AS note, a.created_at FROM audit_log a
+        "SELECT a.action, a.target, u.username AS actor, tu.username AS target_name, a.details, a.created_at FROM audit_log a
          LEFT JOIN users u ON u.id = a.actor_id
          LEFT JOIN users tu ON (a.action LIKE 'user.%' OR a.action LIKE 'mod.%') AND tu.id::text = regexp_replace(coalesce(a.target, ''), '^user:', '')
          WHERE a.action LIKE 'post.%' OR a.action LIKE 'review.%' OR a.action LIKE 'held.%' OR (a.action LIKE 'topic.%' AND a.action <> 'topic.invite')

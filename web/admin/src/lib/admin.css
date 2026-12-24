@@ -1061,6 +1061,10 @@ main td button.link:hover {
 .acp-form .acp-wide {
   grid-column: 1 / -1;
 }
+/* Filters at the top of a list's box. */
+.acp-toolbar {
+  border-block-end: 1px solid var(--bf-color-border);
+}
 .acp-form label.acp-check {
   display: flex;
   align-items: center;
@@ -1085,6 +1089,11 @@ main td button.link:hover {
 }
 .acp-actions .acp-end {
   margin-inline-start: auto;
+}
+/* A toolbar's button sits beside its fields, not on a row of its own. */
+.acp-toolbar .acp-actions {
+  grid-column: auto;
+  min-height: var(--bf-control-height);
 }
 .acp-card-list {
   display: grid;
@@ -2130,6 +2139,20 @@ tr.is-drop-after > td {
 }
 .acp-form-flat {
   padding: 0;
+}
+/* One step of a list edited in a dialog: its fields one under another, remove beside the first. */
+.acp-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--bf-space-3) var(--bf-space-2);
+  margin-block-end: var(--bf-space-3);
+}
+.acp-step > .bf-field {
+  grid-column: 1;
+}
+.acp-step > .acp-icon-btn {
+  grid-area: 1 / 2;
 }
 .acp-colors,
 .acp-sp-chips {

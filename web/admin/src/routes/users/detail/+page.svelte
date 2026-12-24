@@ -14,6 +14,7 @@
   import Moderation from "#lib/member/Moderation.svelte";
   import Security from "#lib/member/Security.svelte";
   import When from "#lib/When.svelte";
+  import History from "#lib/History.svelte";
 
   const id = $derived(Number(page.url.searchParams.get("id")));
   let u = $state(null);
@@ -36,7 +37,6 @@
   const active = (iso) => iso && new Date(iso) > new Date();
   const days = (n) => new Date(Date.now() + n * 86400e3).toISOString();
   const rows = (v) => (Array.isArray(v) ? v : []);
-  const show = (v) => (typeof v === "object" && v !== null ? JSON.stringify(v) : String(v ?? ""));
 
   async function load() {
     try {
@@ -487,11 +487,7 @@
 
     <section class="acp-box">
       <div class="acp-box-head"><h2>{tr("History")}</h2></div>
-      {#if history.length}<ul class="acp-rows">
-          {#each history as row}<li>
-              <small class="acp-wrap">{Object.values(row).map(show).join(" · ")}</small>
-            </li>{/each}
-        </ul>{:else}<p class="acp-empty">{tr("Nothing yet.")}</p>{/if}
+      {#if history.length}<History rows={history} />{:else}<p class="acp-empty">{tr("Nothing yet.")}</p>{/if}
     </section>
   {/if}
 

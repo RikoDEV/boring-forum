@@ -122,11 +122,44 @@ pub struct ModWarning {
 
 pub struct ModLogRow {
     pub actor: String,
-    pub what: String,
-    pub note: String,
-    /// Where it happened, as a link when there is one: (url, text).
-    pub target: (String, String),
+    pub entry: LogEntry,
     pub when: crate::ago::Ago,
+}
+
+/// One line of the staff log, worded for its reader.
+#[derive(Debug, Clone, Default, serde::Serialize)]
+pub struct LogEntry {
+    pub title: String,
+    /// An icon of the site's sprite.
+    pub icon: &'static str,
+    /// `ok`, `warn`, `bad` or empty.
+    pub tone: &'static str,
+    /// What it was done to.
+    pub on: Option<LogLink>,
+    pub facts: Vec<LogFact>,
+}
+
+#[derive(Debug, Clone, Default, serde::Serialize)]
+pub struct LogLink {
+    pub label: String,
+    pub text: String,
+    /// Empty when there is nowhere to go.
+    pub url: String,
+    /// `text` is a username.
+    pub user: bool,
+}
+
+#[derive(Debug, Clone, Default, serde::Serialize)]
+pub struct LogFact {
+    pub key: String,
+    pub label: String,
+    pub value: String,
+    pub url: String,
+    pub user: bool,
+    /// Long text, shown folded away.
+    pub block: bool,
+    /// The moment `value` names, when it is one.
+    pub at: String,
 }
 
 // EU Digital Services Act pages.

@@ -11,6 +11,7 @@
 @import url("components/disclosure.css") layer(app);
 @import url("components/fields.css") layer(app);
 @import url("components/lists.css") layer(app);
+@import url("components/history.css") layer(app);
 @import url("components/modal.css") layer(app);
 @import url("components/pager.css") layer(app);
 @import url("components/toasts.css") layer(app);
