@@ -484,43 +484,54 @@ jobs:
             coverage-summary.txt
           if-no-files-found: ignore
 
-  # A short pass of every fuzz target, from one build, when a crate they exercise changed. The long
-  # nightly pass is in nightly.yml and keeps the corpus; this one starts from a sample of it.
+  # A short pass of every fuzz target, a job each, when a crate they exercise changed. Without
+  # AddressSanitizer, which makes them three times slower; the nightly pass (nightly.yml) has it.
+  # The nightly pass also keeps the corpus, one per target, that these runs start from.
   fuzz:
     needs: changes
     if: needs.changes.outputs.fuzz == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every [[bin]] of fuzz/Cargo.toml; the step "The matrix lists every target" holds it to that.
+        target: [bbcode, cook, hidden, redact, sanitize, search_query]
     env:
-      # rust-toolchain.toml pins stable for the workspace; sanitizers (-Zsanitizer) need nightly.
-      RUSTUP_TOOLCHAIN: nightly
+      # rust-toolchain.toml pins stable for the workspace; sanitizers and coverage instrumentation
+      # need nightly. A fixed date: a new compiler every day would start each build from nothing.
+      RUSTUP_TOOLCHAIN: nightly-2026-12-23
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
+      - name: The matrix lists every target
+        run: |
+          listed='bbcode cook hidden redact sanitize search_query'
+          actual=$(sed -n '/^\[\[bin\]\]/{n;s/^name = "\(.*\)"/\1/p}' fuzz/Cargo.toml | sort | xargs)
+          [ "$actual" = "$listed" ] || { echo "::error::fuzz/Cargo.toml has: $actual"; exit 1; }
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
-        with: { toolchain: nightly }
+        with: { toolchain: nightly-2026-12-23 }
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with: { workspaces: fuzz, shared-key: fuzz, save-if: "${{ github.ref == 'refs/heads/main' }}" }
+        with: { workspaces: fuzz, shared-key: "fuzz-push-${{ matrix.target }}", save-if: "${{ github.ref == 'refs/heads/main' }}" }
       - name: Install cargo-fuzz
         # rust-cache keeps ~/.cargo/bin, so this compiles only when the cache is cold.
         run: cargo install cargo-fuzz --locked
-      # Read only: the nightly pass keeps the corpus, and a trimmed one must not replace it.
+      # One saved corpus per target; the last key is the single corpus all targets once shared. Read
+      # only: a fuzzer that sees a quarter of the corpus saves finds the other quarters already
+      # hold, so the nightly pass, which removes such repeats, is the one that writes it.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: fuzz/corpus
-          key: fuzz-corpus-${{ github.run_id }}
-          restore-keys: fuzz-corpus-
-      # libFuzzer runs every saved input before it fuzzes, whatever the time budget says: tens of
-      # thousands took 7 minutes a target and left no time to fuzz. The smallest 2000 are kept.
-      - name: Trim the corpus
-        run: |
-          for dir in fuzz/corpus/*/; do
-            [ -d "$dir" ] || continue
-            (cd "$dir" && ls -S | head -n -2000 | xargs -r rm -f --)
-          done
-      - name: Every target for 60 seconds
-        run: bash scripts/fuzz-all.sh 60
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: |
+            fuzz-corpus-${{ matrix.target }}-
+            fuzz-corpus-
+      # Replaying the saved inputs comes out of these 90 seconds; the rest is new fuzzing.
+      - name: Fuzz for 90 seconds
+        run: bash scripts/fuzz-all.sh 90 ${{ matrix.target }}
+        env:
+          FUZZ_SANITIZER: none
       - name: Upload any crash
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: fuzz-artifacts, path: fuzz/artifacts, if-no-files-found: ignore }
+        with: { name: "fuzz-artifacts-${{ matrix.target }}", path: fuzz/artifacts, if-no-files-found: ignore }

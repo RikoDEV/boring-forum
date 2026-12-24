@@ -46,33 +46,54 @@ jobs:
         run: cargo run --locked --release -p bf-bench
 
   fuzz:
-    # Every target for 15 minutes, from one build, continuing the corpus the CI passes add to.
+    # Every target for 15 minutes with AddressSanitizer, a job each, continuing the corpus the CI
+    # passes add to.
     if: github.event.schedule != '17 3 * * 1'
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every [[bin]] of fuzz/Cargo.toml; the step "The matrix lists every target" holds it to that.
+        target: [bbcode, cook, hidden, redact, sanitize, search_query]
     env:
-      RUSTUP_TOOLCHAIN: nightly
+      # rust-toolchain.toml pins stable for the workspace; sanitizers and coverage instrumentation
+      # need nightly. A fixed date: a new compiler every day would start each build from nothing.
+      RUSTUP_TOOLCHAIN: nightly-2026-12-23
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
+      - name: The matrix lists every target
+        run: |
+          listed='bbcode cook hidden redact sanitize search_query'
+          actual=$(sed -n '/^\[\[bin\]\]/{n;s/^name = "\(.*\)"/\1/p}' fuzz/Cargo.toml | sort | xargs)
+          [ "$actual" = "$listed" ] || { echo "::error::fuzz/Cargo.toml has: $actual"; exit 1; }
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
-        with: { toolchain: nightly }
+        with: { toolchain: nightly-2026-12-23 }
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with: { workspaces: fuzz, shared-key: fuzz }
+        with: { workspaces: fuzz, shared-key: "fuzz-nightly-${{ matrix.target }}" }
       - name: Install cargo-fuzz
         # rust-cache keeps ~/.cargo/bin, so this compiles only when the cache is cold.
         run: cargo install cargo-fuzz --locked
+      # One saved corpus per target. The last key is the single corpus all targets once shared.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: fuzz/corpus
-          key: fuzz-corpus-${{ github.run_id }}
-          restore-keys: fuzz-corpus-
-      - name: Every target for 15 minutes
-        run: bash scripts/fuzz-all.sh 900
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: |
+            fuzz-corpus-${{ matrix.target }}-
+            fuzz-corpus-
+      - name: Fuzz for 15 minutes
+        run: |
+          # Only this target's inputs are saved under its key.
+          find fuzz/corpus -mindepth 1 -maxdepth 1 ! -name "${{ matrix.target }}" -exec rm -rf {} + 2>/dev/null || true
+          bash scripts/fuzz-all.sh 900 ${{ matrix.target }}
+      - name: Drop the saved inputs that add no coverage
+        run: cargo fuzz cmin --fuzz-dir fuzz --all-features ${{ matrix.target }}
       - name: Upload any crash
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: fuzz-artifacts, path: fuzz/artifacts, if-no-files-found: ignore }
+        with: { name: "fuzz-artifacts-${{ matrix.target }}", path: fuzz/artifacts, if-no-files-found: ignore }
 
   backup-drill:
     # Backs up a real, migrated database, changes it, restores the backup and compares every

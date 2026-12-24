@@ -15,7 +15,11 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4"
 bf-cook = { path = "../crates/bf-cook" }
-bf-core = { path = "../crates/bf-core" }
+# Optional: it brings the database and web stack, some 200 crates, and only two targets use it.
+bf-core = { path = "../crates/bf-core", optional = true }
+
+[features]
+core = ["dep:bf-core"]
 
 [[bin]]
 name = "cook"
@@ -41,6 +45,7 @@ bench = false
 [[bin]]
 name = "search_query"
 path = "fuzz_targets/search_query.rs"
+required-features = ["core"]
 test = false
 doc = false
 bench = false
@@ -55,6 +60,7 @@ bench = false
 [[bin]]
 name = "redact"
 path = "fuzz_targets/redact.rs"
+required-features = ["core"]
 test = false
 doc = false
 bench = false

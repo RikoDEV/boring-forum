@@ -24,9 +24,11 @@ rustup toolchain install nightly
 
 # Run from the repository root. One target, until you stop it.
 cargo +nightly fuzz run --fuzz-dir fuzz cook
+# redact and search_query test bf-core, which is behind a feature.
+cargo +nightly fuzz run --fuzz-dir fuzz --features core redact
 
-# A fixed budget, as CI runs it.
-cargo +nightly fuzz run --fuzz-dir fuzz cook -- -max_total_time=300
+# A fixed budget on every core, as CI runs it (leave the target out for all of them).
+bash scripts/fuzz-all.sh 90 cook
 
 # Re-check a crash that was found.
 cargo +nightly fuzz run --fuzz-dir fuzz cook fuzz/artifacts/cook/crash-<hash>
