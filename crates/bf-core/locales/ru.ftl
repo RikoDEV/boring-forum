@@ -5639,6 +5639,16 @@ msg-given = Вынесено
 msg-you_have_no_notifications = У вас нет уведомлений.
 # Username history
 msg-username_history = История имён пользователя
+# Suspended until
+msg-suspended_until = Заблокирован до
+# Suspended permanently
+msg-suspended_permanently = Заблокирован навсегда
+# Silenced until
+msg-silenced_until = Без права писать до
+# Silenced permanently
+msg-silenced_permanently = Навсегда без права писать
+# Manage in admin panel
+msg-manage_in_admin_panel = Управлять в админ-панели
 # Trust level {n}
 msg-trust_level_n = Уровень доверия { $n }
 # staff
@@ -8789,6 +8799,8 @@ admin-no_colour = Без цвета
 admin-none_click_the_circle_to_choose_one = Нет: щёлкните круг, чтобы выбрать.
 # Looks like
 admin-looks_like = Выглядит так
+# Custom CSS can style the names of its members: {selector}
+admin-custom_css_can_style_the_names_of_its_members_selector = Свой CSS может оформлять имена участников группы: { $selector }
 # Badge picture
 admin-badge_picture = Картинка значка
 # Shown in place of the icon.
@@ -9645,6 +9657,8 @@ admin-location = Место
 admin-website = Сайт
 # Groups changed
 admin-groups_changed = Группы изменены
+# Suspended permanently
+admin-suspended_permanently = Заблокирован навсегда
 # Suspended until {n}
 admin-suspended_until_n = Заблокирован до { $n }
 # Silenced until {n}

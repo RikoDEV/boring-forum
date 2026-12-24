@@ -3,8 +3,10 @@
 {% block content %}
 <header class="bf-box bf-page-head"><h1>{{ layout.t.t("footer.groups") }}</h1></header>
 <div class="bf-card-grid">
-  {% for (name, slug, members) in groups %}
-  <a class="bf-box bf-card" href="/g/{{ slug }}">{{ layout.icon("users")|safe }}<div><strong>{{ name }}</strong><span class="small muted">{{ layout.t.n("count.members", members) }}</span></div></a>
+  {% for g in groups %}
+  <a class="bf-box bf-card bf-group-card" href="/g/{{ g.slug }}"{% if let Some(c) = g.style.colour %} data-group-colour="{{ c }}"{% endif %}>
+    {%- if let Some(src) = g.style.image %}<img class="bf-group-image" src="{{ src }}" alt="" width="24" height="24" loading="lazy">{% else if let Some(i) = g.style.icon %}{{ layout.icon(i)|safe }}{% else %}{{ layout.icon("users")|safe }}{% endif -%}
+    <div><strong>{{ g.name }}</strong><span class="small muted">{{ layout.t.n("count.members", g.members) }}</span></div></a>
   {% else %}
   <div class="bf-box"><div class="bf-empty-state"><span class="bf-empty-icon" aria-hidden="true">{{ layout.icon("users")|safe }}</span><p>{{ layout.t.t("groups.none") }}</p></div></div>
   {% endfor %}

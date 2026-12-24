@@ -5742,6 +5742,16 @@ msg-given = Wydano
 msg-you_have_no_notifications = Nie masz powiadomień.
 # Username history
 msg-username_history = Historia zmian nazwy użytkownika
+# Suspended until
+msg-suspended_until = Zawieszony do
+# Suspended permanently
+msg-suspended_permanently = Zawieszono na stałe
+# Silenced until
+msg-silenced_until = Wyciszony do
+# Silenced permanently
+msg-silenced_permanently = Wyciszony na stałe
+# Manage in admin panel
+msg-manage_in_admin_panel = Zarządzaj w panelu administracyjnym
 # Trust level {n}
 msg-trust_level_n = Poziom zaufania { $n }
 # staff
@@ -8924,6 +8934,8 @@ admin-no_colour = Bez koloru
 admin-none_click_the_circle_to_choose_one = Brak: kliknij kółko, aby wybrać.
 # Looks like
 admin-looks_like = Wygląda tak
+# Custom CSS can style the names of its members: {selector}
+admin-custom_css_can_style_the_names_of_its_members_selector = Własny CSS może stylować nazwy członków tej grupy: { $selector }
 # Badge picture
 admin-badge_picture = Obraz odznaki
 # Shown in place of the icon.
@@ -9808,6 +9820,8 @@ admin-location = Lokalizacja
 admin-website = Strona internetowa
 # Groups changed
 admin-groups_changed = Grupy zmienione
+# Suspended permanently
+admin-suspended_permanently = Zawieszono na stałe
 # Suspended until {n}
 admin-suspended_until_n = Zawieszony do { $n }
 # Silenced until {n}

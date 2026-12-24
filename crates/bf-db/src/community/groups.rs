@@ -14,6 +14,22 @@ pub enum Grant {
     Staff,
 }
 
+/// (username in lower case, its group slugs with the primary one first) of everyone in a group
+/// beyond the default one. A club is not a group to show.
+pub async fn name_groups(pool: &PgPool) -> Result<Vec<(String, String)>, Error> {
+    sqlx::query_as(
+        "WITH m AS (SELECT id AS user_id, primary_group_id AS group_id FROM users WHERE primary_group_id > 2
+                    UNION SELECT user_id, group_id FROM user_secondary_groups WHERE group_id > 2)
+         SELECT u.username_lower,
+                string_agg(g.slug, ' ' ORDER BY (g.id = u.primary_group_id) DESC, g.is_admin DESC, g.is_moderator DESC, g.slug)
+         FROM m JOIN users u ON u.id = m.user_id JOIN groups g ON g.id = m.group_id
+         WHERE NOT EXISTS (SELECT 1 FROM clubs c WHERE c.group_id = g.id)
+         GROUP BY u.id, u.username_lower",
+    )
+    .fetch_all(pool)
+    .await
+}
+
 /// The one place members are put in a group. Runs in the caller's transaction and returns who
 /// was newly added (someone already in the group is left alone).
 pub async fn add_members(tx: &mut PgConnection, users: &[i64], group: i64, grant: Grant) -> Result<Vec<i64>, Error> {
@@ -119,14 +135,23 @@ pub async fn secondary_groups(pool: &PgPool, user: i64) -> Result<Vec<(String, O
     .await
 }
 
+/// A group's name and its own style (ACP → Groups).
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct GroupLook {
+    pub name: String,
+    pub colour: Option<String>,
+    pub icon: Option<String>,
+    pub image: Option<String>,
+}
+
 /// The group of a closed club is shown to that club's members only (`viewer`), as its forum is.
 pub async fn group_page(
     pool: &PgPool,
     slug: &str,
     viewer: Option<i64>,
-) -> Result<Option<(String, Vec<String>)>, Error> {
-    let Some(name) = sqlx::query_scalar::<_, String>(
-        "SELECT g.name FROM groups g WHERE lower(g.slug) = lower($1) AND g.id <> 1
+) -> Result<Option<(GroupLook, Vec<String>)>, Error> {
+    let Some(look) = sqlx::query_as::<_, GroupLook>(
+        "SELECT g.name, g.colour, g.icon, g.image FROM groups g WHERE lower(g.slug) = lower($1) AND g.id <> 1
            AND NOT EXISTS (SELECT 1 FROM clubs c WHERE c.group_id = g.id AND NOT c.open
                  AND NOT EXISTS (SELECT 1 FROM user_secondary_groups m
                                  WHERE m.group_id = g.id AND m.user_id = $2::bigint))",
@@ -146,7 +171,7 @@ pub async fn group_page(
     .bind(slug)
     .fetch_all(pool)
     .await?;
-    Ok(Some((name, members)))
+    Ok(Some((look, members)))
 }
 
 pub async fn group_name(pool: &PgPool, group: i64) -> Result<Option<String>, Error> {

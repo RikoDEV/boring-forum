@@ -8,6 +8,7 @@ use askama::Template;
 pub struct GroupPage {
     pub layout: Layout,
     pub name: String,
+    pub style: GroupStyle,
     pub members: Vec<String>,
 }
 
@@ -33,8 +34,22 @@ pub struct UsersPage {
 #[template(path = "groups.html")]
 pub struct GroupsPage {
     pub layout: Layout,
-    /// (name, slug, members).
-    pub groups: Vec<(String, String, i64)>,
+    pub groups: Vec<GroupCard>,
+}
+
+/// A group's own style (ACP → Groups), already checked for use in a page.
+#[derive(Default)]
+pub struct GroupStyle {
+    pub colour: Option<String>,
+    pub icon: Option<String>,
+    pub image: Option<String>,
+}
+
+pub struct GroupCard {
+    pub name: String,
+    pub slug: String,
+    pub style: GroupStyle,
+    pub members: i64,
 }
 
 /// One badge in the list, in the columns `bf_db::community::badges` returns.

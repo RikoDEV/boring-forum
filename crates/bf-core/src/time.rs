@@ -13,7 +13,7 @@ use jiff::tz::TimeZone;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use sqlx::encode::IsNull;
 use sqlx::error::BoxDynError;
-use sqlx::postgres::{PgArgumentBuffer, PgHasArrayType, PgTypeInfo, PgValueRef, Postgres};
+use sqlx::postgres::{PgArgumentBuffer, PgHasArrayType, PgTypeInfo, PgValueFormat, PgValueRef, Postgres};
 use sqlx::{Decode, Encode, Type};
 
 /// A text that is not the date or time it should be.
@@ -295,6 +295,24 @@ impl Encode<'_, Postgres> for Timestamp {
 
 impl<'r> Decode<'r, Postgres> for Timestamp {
     fn decode(value: PgValueRef<'r>) -> Result<Self, BoxDynError> {
+        // Postgres's `infinity` (a suspension with no end) and `-infinity` are outside the
+        // calendar: they read as its last and first moment, not as an error.
+        let endless = match value.format() {
+            PgValueFormat::Binary => <[u8; 8]>::try_from(value.as_bytes()?).ok().map(i64::from_be_bytes),
+            PgValueFormat::Text => match value.as_str()? {
+                "infinity" => Some(i64::MAX),
+                "-infinity" => Some(i64::MIN),
+                _ => None,
+            },
+        };
+        let end = match endless {
+            Some(i64::MAX) => Some(jiff::Timestamp::MAX),
+            Some(i64::MIN) => Some(jiff::Timestamp::MIN),
+            _ => None,
+        };
+        if let Some(end) = end {
+            return Ok(Self(jiff::Timestamp::from_second(end.as_second())?));
+        }
         Ok(Self(<jiff_sqlx::Timestamp as Decode<Postgres>>::decode(value)?.to_jiff()))
     }
 }

@@ -53,9 +53,20 @@ pub async fn leaderboard(pool: &PgPool, limit: i64) -> Result<Vec<(String, i64, 
 }
 
 /// (name, slug, members) of the groups worth listing: not guests, and not the private group of a club.
-pub async fn groups(pool: &PgPool) -> Result<Vec<(String, String, i64)>, Error> {
+/// A public group as the groups page lists it, with its own style (ACP → Groups).
+#[derive(Debug, Clone, FromRow)]
+pub struct GroupRow {
+    pub name: String,
+    pub slug: String,
+    pub colour: Option<String>,
+    pub icon: Option<String>,
+    pub image: Option<String>,
+    pub members: i64,
+}
+
+pub async fn groups(pool: &PgPool) -> Result<Vec<GroupRow>, Error> {
     sqlx::query_as(
-        "SELECT g.name, g.slug,
+        "SELECT g.name, g.slug, g.colour, g.icon, g.image,
                 (SELECT count(*) FROM users WHERE primary_group_id = g.id)
                   + (SELECT count(*) FROM user_secondary_groups WHERE group_id = g.id) AS members
          FROM groups g

@@ -13,7 +13,9 @@ use axum::routing::get;
 use bf_core::AppError;
 use bf_core::html::esc;
 use bf_db::community::{directory, members};
-use bf_web::pages::{AboutPage, BadgePage, BadgesPage, GroupsPage, LeaderboardPage, UsersPage, render};
+use bf_web::pages::{
+    AboutPage, BadgePage, BadgesPage, GroupCard, GroupStyle, GroupsPage, Layout, LeaderboardPage, UsersPage, render,
+};
 use serde::Deserialize;
 
 pub fn router() -> Router<AppState> {
@@ -26,6 +28,23 @@ pub fn router() -> Router<AppState> {
         .route("/about", get(about))
         .route("/staff", get(staff))
         .route("/online", get(online))
+}
+
+/// Tells search engines where a page sits (`(name, site path)` from the top), as its title does.
+pub(crate) fn crumb_data(state: &AppState, l: &mut Layout, trail: &[(&str, &str)]) {
+    let base = &state.config.base_url;
+    let full: Vec<(&str, String)> = trail.iter().map(|(name, path)| (*name, format!("{base}{path}"))).collect();
+    let items: Vec<(&str, &str)> = full.iter().map(|(name, url)| (*name, url.as_str())).collect();
+    l.json_ld.push(bf_seo::json_ld_script(&bf_seo::breadcrumbs(&items)));
+}
+
+/// A group's stored style, kept only where it is safe to draw.
+pub(crate) fn group_style(colour: Option<String>, icon: Option<String>, image: Option<String>) -> GroupStyle {
+    GroupStyle {
+        colour: colour.and_then(crate::community::profiles::safe_colour),
+        icon: icon.filter(|i| !i.is_empty()),
+        image: image.filter(|i| bf_core::settings::upload_path_ok(i)),
+    }
 }
 
 const USERS_PER_PAGE: i64 = 50;
@@ -129,7 +148,12 @@ async fn groups(
         .await
         .db()?
         .into_iter()
-        .map(|(name, slug, members)| (t.group_name(&name), slug, members))
+        .map(|g| GroupCard {
+            name: t.group_name(&g.name),
+            slug: g.slug,
+            style: group_style(g.colour, g.icon, g.image),
+            members: g.members,
+        })
         .collect();
     let (mut l, set) = layout(&state, &v, Some(&v.t().t("footer.groups")));
     l.area = crate::admin::themes::page_area(&state, &v, "groups", edit).await;
@@ -195,7 +219,9 @@ async fn badge(
     let holders = directory::badge_holders(pool, id, 200).await.db()?;
     let t = v.t();
     let (name, description) = (t.msg(&b.name), t.msg(&b.description));
-    let (mut l, set) = layout(&state, &v, Some(&name));
+    let section = t.t("footer.badges");
+    let (mut l, set) = layout(&state, &v, Some(&format!("{name} - {section}")));
+    crumb_data(&state, &mut l, &[(&section, "/badges"), (&name, &format!("/badges/{id}"))]);
     l.area = crate::admin::themes::page_area(&state, &v, "badges", edit).await;
     let p = BadgePage {
         tier: b.tier,

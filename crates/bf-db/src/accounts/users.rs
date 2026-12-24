@@ -274,6 +274,14 @@ pub async fn user_by_login(pool: &PgPool, login: &str) -> Result<Option<User>, E
     .await
 }
 
+/// Until when a member is suspended and silenced (in the past or `None`: not at all).
+pub async fn restrictions(pool: &PgPool, id: UserId) -> Result<(Option<Timestamp>, Option<Timestamp>), Error> {
+    sqlx::query_as("SELECT suspended_until, silenced_until FROM users WHERE id = $1")
+        .bind(id.get())
+        .fetch_one(pool)
+        .await
+}
+
 #[derive(Debug, Clone, FromRow)]
 pub struct Profile {
     pub id: UserId,

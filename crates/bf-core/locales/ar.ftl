@@ -6066,6 +6066,16 @@ msg-given = تاريخ الإصدار
 msg-you_have_no_notifications = ليس لديك إشعارات.
 # Username history
 msg-username_history = سجل أسماء المستخدم
+# Suspended until
+msg-suspended_until = موقوف حتى
+# Suspended permanently
+msg-suspended_permanently = موقوف نهائيًا
+# Silenced until
+msg-silenced_until = مكتوم حتى
+# Silenced permanently
+msg-silenced_permanently = مكتوم نهائيًا
+# Manage in admin panel
+msg-manage_in_admin_panel = إدارة في لوحة التحكم
 # Trust level {n}
 msg-trust_level_n = مستوى الثقة { $n }
 # staff
@@ -9236,6 +9246,8 @@ admin-no_colour = بلا لون
 admin-none_click_the_circle_to_choose_one = لا شيء: انقر الدائرة لاختيار لون.
 # Looks like
 admin-looks_like = يبدو هكذا
+# Custom CSS can style the names of its members: {selector}
+admin-custom_css_can_style_the_names_of_its_members_selector = يمكن لملف CSS المخصص تنسيق أسماء أعضائها: { $selector }
 # Badge picture
 admin-badge_picture = صورة الشارة
 # Shown in place of the icon.
@@ -10104,6 +10116,8 @@ admin-location = الموقع
 admin-website = الموقع الإلكتروني
 # Groups changed
 admin-groups_changed = تغيّرت المجموعات
+# Suspended permanently
+admin-suspended_permanently = موقوف نهائيًا
 # Suspended until {n}
 admin-suspended_until_n = موقوف حتى { $n }
 # Silenced until {n}

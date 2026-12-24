@@ -143,7 +143,9 @@
       <div class="muted"><small>{u.email}{u.title ? ` · ${u.title}` : ""}</small></div>
       <div class="acp-chips">
         {#if !u.approved}<span class="acp-pill is-warn">{tr("Awaiting approval")}</span>{/if}
-        {#if active(u.suspended_until)}
+        {#if active(u.suspended_until) && new Date(u.suspended_until).getUTCFullYear() >= 9999}
+          <span class="acp-pill is-danger">{tr("Suspended permanently")}</span>
+        {:else if active(u.suspended_until)}
           {@const [before, after] = tr("Suspended until {n}", { n: "" }).split("")}
           <span class="acp-pill is-danger">{before}<When iso={u.suspended_until} />{after}</span>
         {/if}

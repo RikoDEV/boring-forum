@@ -29,6 +29,7 @@ pub fn cached_pages() -> Router<AppState> {
         .route("/u/{name}", get(profile))
         .route("/g/{slug}", get(group_page))
         .route("/api/v1/users/{name}/card", get(user_card))
+        .route("/api/v1/name-groups", get(name_groups))
 }
 
 pub fn router() -> Router<AppState> {
@@ -160,7 +161,10 @@ async fn profile(
         (vec![], 0)
     };
     let drafts = if tab == "drafts" { draft_rows(pool, &v.t(), id.get()).await? } else { vec![] };
-    let (mut l, set) = layout(&state, &v, Some(&p.username));
+    let section = v.t().t("footer.members");
+    let (mut l, set) = layout(&state, &v, Some(&format!("{} - {section}", p.username)));
+    let own_path = profile_path(p.id.get(), &p.username);
+    crate::community::directory::crumb_data(&state, &mut l, &[(&section, "/u"), (&p.username, &own_path)]);
     l.canonical = Some(format!("{}{}", state.config.base_url, profile_path(p.id.get(), &p.username)));
     // Profiles without posts are thin content.
     l.noindex = p.post_count == 0 || p.profile_visibility != "everyone";
@@ -199,7 +203,17 @@ async fn profile(
         None
     };
     let lock_avatar = own && crate::auth::external::managed(&state, id, crate::auth::external::Managed::Avatar).await?;
+    // What keeps this member from posting: for the staff and for themselves, not for everyone.
+    let (suspended, silenced) =
+        if own || is_staff(&v) { users::restrictions(pool, id).await.db()? } else { (None, None) };
+    let in_force = |until: Option<bf_core::time::Timestamp>| {
+        until
+            .filter(|t| *t > bf_core::time::Utc::now())
+            .map(|t| (t.format("%Y").to_string() != "9999").then(|| bf_web::ago::Ago::day(t)))
+    };
     let page_body = ProfilePage {
+        suspended: in_force(suspended),
+        silenced: in_force(silenced),
         lock_avatar,
         layout: l,
         profile_views: p.profile_views,
@@ -415,7 +429,7 @@ async fn draft_rows(
 }
 
 /// A colour only when it is a safe hex value.
-fn safe_colour(c: String) -> Option<String> {
+pub(crate) fn safe_colour(c: String) -> Option<String> {
     (c.len() <= 7 && c.starts_with('#') && c[1..].bytes().all(|b| b.is_ascii_hexdigit())).then_some(c)
 }
 
@@ -459,11 +473,29 @@ async fn group_page(
     crate::http::ui::EditLayout(edit): crate::http::ui::EditLayout,
 ) -> Result<Response, AppError> {
     let viewer = v.user.as_ref().map(|u| u.id.get());
-    let (name, members) = groups::group_page(state.db()?, &slug, viewer).await.db()?.ok_or(AppError::NotFound)?;
-    let name = v.t().group_name(&name);
-    let (mut l, set) = layout(&state, &v, Some(&name));
+    let (look, members) = groups::group_page(state.db()?, &slug, viewer).await.db()?.ok_or(AppError::NotFound)?;
+    let t = v.t();
+    let name = t.group_name(&look.name);
+    let section = t.t("footer.groups");
+    let (mut l, set) = layout(&state, &v, Some(&format!("{name} - {section}")));
+    crate::community::directory::crumb_data(&state, &mut l, &[(&section, "/g"), (&name, &format!("/g/{slug}"))]);
+    let style = crate::community::directory::group_style(look.colour, look.icon, look.image);
     l.area = crate::admin::themes::page_area(&state, &v, "groups", edit).await;
-    Ok(page(render(&GroupPage { layout: l, name, members }), set, v.user.is_none()))
+    Ok(page(render(&GroupPage { layout: l, name, style, members }), set, v.user.is_none()))
+}
+
+#[derive(Deserialize)]
+struct Names {
+    #[serde(default)]
+    names: String,
+}
+
+/// `GET /api/v1/name-groups?names=a,b`: the groups of the names a script is about to show, so
+/// they are marked like the server's own links.
+async fn name_groups(Query(q): Query<Names>) -> Response {
+    let found: std::collections::BTreeMap<&str, String> =
+        q.names.split(',').take(100).filter_map(|n| Some((n, bf_web::names::groups_of(n)?))).collect();
+    Json(found).into_response()
 }
 
 /// `GET /api/v1/users/{name}/card` for hover cards.

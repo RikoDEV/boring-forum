@@ -313,7 +313,14 @@ async fn forum(
     let has_next = topics.len() as i64 > per_page;
     let base = forum_path(id, &node.slug);
     let filters = forum_filters(&q);
-    let (mut l, set) = layout(&state, &v, Some(node.seo_title.as_deref().unwrap_or(&node.title)));
+    // The forums above, so a search result says where this one sits. A chosen SEO title stays.
+    let heading = node.seo_title.clone().unwrap_or_else(|| {
+        let mut parts = vec![node.title.clone()];
+        parts.extend(tree.crumbs(&v.t(), node).into_iter().rev().map(|(name, _)| name));
+        parts.push(v.t().t("nav.forums"));
+        parts.join(" - ")
+    });
+    let (mut l, set) = layout(&state, &v, Some(&heading));
     l.browsing = crate::community::browsing::visit(&state, &v, &headers, &format!("forum:{id}"));
     l.feed = tree.readable(&guest()).contains(&id).then(|| format!("/c/{id}/feed.rss"));
     if let Some(d) = &node.seo_description {

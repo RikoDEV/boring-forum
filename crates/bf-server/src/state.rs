@@ -248,6 +248,17 @@ impl AppState {
             crate::platform::imap_in::spawn(self.clone());
             crate::federation::spawn_worker(self.clone());
             crate::platform::builtin_plugins::register(self);
+            let names = pool.clone();
+            tokio::spawn(async move {
+                let mut tick = tokio::time::interval(bf_core::scaled(Duration::from_secs(30)));
+                loop {
+                    tick.tick().await;
+                    match bf_db::community::groups::name_groups(&names).await {
+                        Ok(rows) => bf_web::names::set_groups(rows.into_iter().collect()),
+                        Err(e) => tracing::warn!(error = %e, "name groups load failed"),
+                    }
+                }
+            });
             let views = self.views.clone();
             tokio::spawn(async move {
                 let mut tick = tokio::time::interval(bf_core::scaled(Duration::from_secs(5)));

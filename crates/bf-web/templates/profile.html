@@ -43,6 +43,8 @@
         {%- if let Some(src) = group_image %}<img class="bf-group-image" src="{{ src }}" alt="" width="20" height="20">{% else if let Some(i) = group_icon %}{{ layout.icon(i)|safe }}{% endif %}{{ group -}}
       </span>
       {%- for (name, colour, slug) in extra_groups %}<a class="bf-badge" href="/g/{{ slug }}"{% if let Some(c) = colour %} data-group-colour="{{ c }}"{% endif %}>{{ name }}</a>{% endfor %}
+      {%- if let Some(until) = suspended %} <span class="bf-badge is-bad">{% if let Some(u) = until %}{{ layout.t.msg("Suspended until") }} {{ u }}{% else %}{{ layout.t.msg("Suspended permanently") }}{% endif %}</span>{% endif %}
+      {%- if let Some(until) = silenced %} <span class="bf-badge is-warn">{% if let Some(u) = until %}{{ layout.t.msg("Silenced until") }} {{ u }}{% else %}{{ layout.t.msg("Silenced permanently") }}{% endif %}</span>{% endif %}
       {%- if let Some(t) = title %} <span class="muted small">· {{ t }}</span>{% endif %}
       {%- if let Some(st) = status_text %}<a class="bf-status-line" href="?tab=status">{{ layout.icon("message-square")|safe }} {{ st }}</a>{% endif %}
     </div>
@@ -50,19 +52,42 @@
       <div><dt>{{ layout.t.t("profile.joined") }}</dt><dd>{{ joined }}</dd></div>
       {% if let Some(s) = last_seen %}<div><dt>{{ layout.t.t("profile.last_seen") }}</dt><dd>{{ s }}</dd></div>{% endif %}
     </dl>
-    <div class="bf-head-actions">
-      {% if let Some(ignored) = ignore %}
-      <form method="post" action="/u/{{ id }}/ignore" class="inline">
-        <input type="hidden" name="csrf" value="{{ layout.csrf }}">
-        <input type="hidden" name="on" value="{% if *ignored %}0{% else %}1{% endif %}">
-        <button class="btn">{% if *ignored %}{{ layout.t.t("profile.stop_ignoring") }}{% else %}{{ layout.t.t("profile.ignore") }}{% endif %}</button>
-      </form>
-      <form method="post" action="/u/{{ id }}/follow" class="inline">
-        <input type="hidden" name="csrf" value="{{ layout.csrf }}">
-        <button class="btn{% if following != Some(true) %} primary{% endif %}">{% if following == Some(true) %}{{ layout.t.t("profile.unfollow") }}{% else %}{{ layout.t.t("profile.follow") }}{% endif %}</button>
-      </form>
-      <a class="btn" href="/messages?to={{ username }}">{{ layout.t.t("profile.message") }}</a>
-      <button type="button" class="btn" data-dialog="report-member" aria-label="{{ layout.t.t("post.report") }}">{{ layout.icon("flag")|safe }} <span class="bf-btn-label">{{ layout.t.t("post.report") }}</span></button>
+    {#- Follow and message side by side; everything else in one menu. #}
+    <div class="bf-head-actions bf-profile-actions">
+      {% if ignore.is_some() %}
+      <div class="bf-btn-group">
+        <form method="post" action="/u/{{ id }}/follow">
+          <input type="hidden" name="csrf" value="{{ layout.csrf }}">
+          <button class="btn{% if following != Some(true) %} primary{% endif %}">{% if following == Some(true) %}{{ layout.t.t("profile.unfollow") }}{% else %}{{ layout.t.t("profile.follow") }}{% endif %}</button>
+        </form>
+        <a class="btn" href="/messages?to={{ username }}">{{ layout.icon("message-square")|safe }} {{ layout.t.t("profile.message") }}</a>
+      </div>
+      {% endif %}
+      {% if ignore.is_some() || staff_notes.is_some() %}
+      <details class="bf-menu">
+        <summary class="btn" aria-label="{{ layout.t.t("post.more") }}">{{ layout.icon("ellipsis")|safe }}{% if let Some(notes) = staff_notes %}{% if !notes.is_empty() %} <span class="bf-badge is-warn">{{ notes.len() }}</span>{% endif %}{% endif %}</summary>
+        <div class="bf-menu-body">
+          <a href="?tab=summary">{{ layout.icon("file-text")|safe }} {{ layout.t.t("profile.summary") }}</a>
+          {% if let Some(ignored) = ignore %}
+          <form method="post" action="/u/{{ id }}/ignore">
+            <input type="hidden" name="csrf" value="{{ layout.csrf }}">
+            <input type="hidden" name="on" value="{% if *ignored %}0{% else %}1{% endif %}">
+            <button>{{ layout.icon("eye-off")|safe }} {% if *ignored %}{{ layout.t.t("profile.stop_ignoring") }}{% else %}{{ layout.t.t("profile.ignore") }}{% endif %}</button>
+          </form>
+          <button type="button" data-dialog="report-member">{{ layout.icon("flag")|safe }} {{ layout.t.t("post.report") }}</button>
+          {% endif %}
+          {% if let Some(notes) = staff_notes %}
+          <div class="bf-menu-sep"></div>
+          <button type="button" data-dialog="staff-notes">{{ layout.icon("shield")|safe }} {{ layout.t.t("profile.staff_notes") }}{% if !notes.is_empty() %} <span class="bf-badge">{{ notes.len() }}</span>{% endif %}</button>
+          {% if layout.admin %}<a href="/admin/users/detail?id={{ id }}">{{ layout.icon("wrench")|safe }} {{ layout.t.msg("Manage in admin panel") }}</a>{% endif %}
+          {% endif %}
+        </div>
+      </details>
+      {% else %}
+      <a class="btn" href="?tab=summary">{{ layout.t.t("profile.summary") }}</a>
+      {% endif %}
+
+      {% if ignore.is_some() %}
       <dialog class="bf-dialog" id="report-member" aria-labelledby="report-member-title">
         <header class="bf-dialog-head">
           <h2 id="report-member-title">{{ layout.t.f("profile.report_title", [("name", username.as_str())]) }}</h2>
@@ -78,10 +103,8 @@
         </div>
       </dialog>
       {% endif %}
-
       {#- Staff only: notes about the member, and warnings. #}
       {% if let Some(notes) = staff_notes %}
-      <button type="button" class="btn" data-dialog="staff-notes">{{ layout.icon("shield")|safe }} {{ layout.t.t("profile.staff_notes") }}{% if !notes.is_empty() %} <span class="bf-badge">{{ notes.len() }}</span>{% endif %}</button>
       <dialog class="bf-dialog is-wide" id="staff-notes" aria-labelledby="notes-title">
         <header class="bf-dialog-head">
           <h2 id="notes-title">{{ layout.t.t("profile.staff_notes") }} <span class="small muted">{{ layout.t.t("profile.staff_only") }}</span></h2>
@@ -113,7 +136,6 @@
         <div class="bf-dialog-actions"><a class="btn" href="/u/{{ id }}/warnings">{{ layout.t.t("profile.warning_history") }}</a><button type="button" class="btn" data-dialog-close>{{ layout.t.t("common.close") }}</button></div>
       </dialog>
       {% endif %}
-      <a class="btn" href="?tab=summary">{{ layout.t.t("profile.summary") }}</a>
     </div>
   </div>
 </section>

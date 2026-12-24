@@ -86,7 +86,10 @@ pub(crate) fn begin(state: &AppState, v: &Viewer) -> Ctx {
 
 pub(crate) fn finish(state: &AppState, v: &Viewer, ctx: Ctx, shell: Shell, html: String) -> Response {
     let mut l = ctx.layout;
-    l.title = format!("{} - {}", shell.title, l.site_name);
+    // The page, then what is above it (as its breadcrumbs show), then the site.
+    let above = shell.crumbs.iter().rev().map(|(_, name)| name.as_str());
+    let path: Vec<&str> = std::iter::once(shell.title.as_str()).chain(above).collect();
+    l.title = format!("{} - {}", path.join(" - "), l.site_name);
     if let Some(c) = shell.canonical {
         l.canonical = Some(format!("{}{c}", state.config.base_url));
     }
@@ -184,9 +187,7 @@ impl PageQuery {
 /// (`None` or the stored stand-in "deleted") is the translated words "deleted member", unlinked.
 pub(crate) fn user_link(name: Option<&str>) -> String {
     match name.filter(|n| !n.is_empty() && *n != "deleted") {
-        Some(n) => {
-            format!("<a class=\"bf-user-link\" href=\"{}\">{}</a>", esc(&bf_core::slug::profile_path(0, n)), esc(n))
-        }
+        Some(n) => bf_web::names::link(n),
         None => crate::http::i18n::trh("deleted member"),
     }
 }

@@ -212,6 +212,13 @@
           </button>{:else}<span class="muted">{tr("None: click the circle to choose one.")}</span>{/if}
         <span class="muted">{tr("Looks like")}</span>{@render label(draft)}
       </div>
+      {#if draft.id > 2 && draft.was?.slug}
+        <p class="muted">
+          {tr("Custom CSS can style the names of its members: {selector}", {
+            selector: `.bf-user-link[data-group~="${draft.was.slug}"]`,
+          })}
+        </p>
+      {/if}
     </fieldset>
     <fieldset class="acp-picker">
       <legend>{tr("Badge picture")}</legend>

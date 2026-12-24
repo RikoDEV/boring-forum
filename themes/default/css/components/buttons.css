@@ -310,3 +310,22 @@ summary.link {
     align-items: center;
   }
 }
+
+/* The same style on the groups pages: a card's icon and name, and a group's own heading. */
+.bf-group-card[data-group-colour] > :is(.bf-icon, div > strong),
+.bf-group-title[data-group-colour] {
+  color: var(--bf-group-ink, var(--bf-color-text));
+}
+
+.bf-group-card > .bf-group-image {
+  height: 2rem;
+  max-width: 4rem;
+  margin: 0;
+}
+
+.bf-group-title > .bf-icon {
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 0.3em;
+  vertical-align: -0.125em;
+}

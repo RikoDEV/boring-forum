@@ -353,10 +353,11 @@ fn top_posters_html(rows: &[(String, i32)]) -> String {
             format!(
                 "<li class=\"bf-top-row\"><span class=\"bf-top-rank{medal}\">{rank}</span>\
                  <img class=\"avatar bf-top-avatar\" src=\"/avatar/{n}.svg\" width=\"36\" height=\"36\" alt=\"\" loading=\"lazy\">\
-                 <div class=\"bf-top-who\"><a class=\"bf-user-link\" href=\"/u/{n}\">{n}</a>\
+                 <div class=\"bf-top-who\">{link}\
                  <span class=\"bf-top-bar bf-w-{step}\" aria-hidden=\"true\"></span></div>\
                  <span class=\"bf-top-count\" data-tip=\"{tip}\" data-tip-side=\"below\">{posts}</span></li>",
                 rank = i + 1,
+                link = bf_web::names::link(name),
                 tip = esc(&t.n("count.posts", i64::from(*posts))),
             )
         })

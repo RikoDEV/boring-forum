@@ -377,6 +377,11 @@ pub(super) fn docs() -> Vec<Value> {
             "response": user_card(),
         }),
         json!({
+            "method": "get", "path": "/api/v1/name-groups", "auth": "anyone",
+            "query": [q("names", false, "Comma-separated usernames, at most 100. Default empty.", s())],
+            "response": d(json!({ "type": "object", "additionalProperties": s() }), "Each given username that is in a group other than the default one, with the slugs of its groups, space-separated, the primary one first."),
+        }),
+        json!({
             "method": "get", "path": "/api/v1/online", "auth": "anyone",
             "query": [q("names", false, "Comma-separated usernames, at most 100. Default empty.", s())],
             "response": d(arr(s()), "The usernames among those given who were seen in the last 15 minutes and do not hide their last-seen time."),

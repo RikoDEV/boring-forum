@@ -253,7 +253,38 @@ export function when(text, iso, attrs = {}) {
 /** @param {string | null | undefined} name @param {Record<string, string>} [attrs] @returns {Node} */
 export function userLink(name, attrs = {}) {
   if (!name || name === "deleted") return document.createTextNode(name || "deleted");
-  return el("a", { class: "bf-user-link", ...attrs, href: `/u/${encodeURIComponent(name.toLowerCase())}` }, name);
+  const link = el("a", { class: "bf-user-link", ...attrs, href: `/u/${encodeURIComponent(name.toLowerCase())}` }, name);
+  markGroups(name, link);
+  return link;
+}
+
+// `data-group` on the names the islands show, as on the server's (a theme styles names by group).
+// Names asked for in one turn go in one request.
+const groupsOfName = new Map();
+const namesWanted = [];
+/** @param {string} name @param {HTMLElement} link */
+function markGroups(name, link) {
+  const key = name.toLowerCase();
+  if (!groupsOfName.has(key)) {
+    if (!namesWanted.length) queueMicrotask(askGroups);
+    namesWanted.push(key);
+    let done;
+    const asked = new Promise((resolve) => (done = resolve));
+    groupsOfName.set(key, Object.assign(asked, { done }));
+  }
+  groupsOfName.get(key).then((groups) => groups && link.setAttribute("data-group", groups));
+}
+
+async function askGroups() {
+  const names = namesWanted.splice(0);
+  let found = {};
+  try {
+    const res = await fetch(`/api/v1/name-groups?names=${names.map(encodeURIComponent).join(",")}`);
+    if (res.ok) found = await res.json();
+  } catch {
+    // Without them the names are just unstyled.
+  }
+  for (const key of names) groupsOfName.get(key).done(found[key]);
 }
 
 const SVG = "http://www.w3.org/2000/svg";

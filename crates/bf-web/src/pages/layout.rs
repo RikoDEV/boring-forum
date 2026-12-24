@@ -293,12 +293,10 @@ impl Layout {
             // The stored stand-in for a removed account, shown in the reader's language.
             return bf_core::html::esc(&self.t.msg("deleted member"));
         }
-        let shown = bf_core::html::esc(name);
         if name.is_empty() {
-            return shown;
+            return String::new();
         }
-        let href = bf_core::html::esc(&bf_core::slug::profile_path(0, name));
-        format!(r#"<a class="bf-user-link" href="{href}">{shown}</a>"#)
+        crate::names::link(name)
     }
 
     /// The address of a member's profile, escaped for an attribute (for an avatar that links there

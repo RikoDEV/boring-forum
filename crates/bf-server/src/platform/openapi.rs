@@ -142,6 +142,7 @@ const ROUTES: &[Row] = &[
     ("get", "/api/v1/emoji", "posts", "The emoji set, with custom emoji", V, N),
     ("get", "/api/v1/quotes/deleted", "posts", "Which quoted posts have since been deleted", V, N),
     ("get", "/api/v1/users/{name}/card", "users", "Hover card of a member", V, N),
+    ("get", "/api/v1/name-groups", "users", "The groups of some usernames (query: `names`, comma separated)", V, N),
     ("get", "/api/v1/online", "users", "Members online now", V, N),
     ("get", "/api/v1/csrf", "me", "The CSRF token, for scripts that cannot read its HttpOnly cookie", V, N),
     ("get", "/api/v1/live", "me", "Server-sent events: new posts, notifications, presence", V, N),

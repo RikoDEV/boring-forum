@@ -98,6 +98,9 @@ pub struct ProfilePage {
     pub own: bool,
     /// Drafts tab: (label, url, when).
     pub drafts: Vec<(String, String, crate::ago::Ago)>,
+    /// A restriction in force, shown to staff and the member: `Some(None)` has no end.
+    pub suspended: Option<Option<crate::ago::Ago>>,
+    pub silenced: Option<Option<crate::ago::Ago>>,
     /// Staff only: (author, when, text).
     pub staff_notes: Option<Vec<(String, crate::ago::Ago, String)>>,
     /// Public custom fields, in the admin's order.
@@ -164,6 +167,8 @@ mod profile_render_tests {
             layout: Layout::new(&Settings::default(), None),
             id: 2,
             fields: vec![],
+            suspended: None,
+            silenced: None,
             staff_notes: None,
             display_name: None,
             cover_url: None,

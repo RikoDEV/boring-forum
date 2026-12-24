@@ -5639,6 +5639,16 @@ msg-given = Винесено
 msg-you_have_no_notifications = У вас немає сповіщень.
 # Username history
 msg-username_history = Історія імен користувача
+# Suspended until
+msg-suspended_until = Заблоковано до
+# Suspended permanently
+msg-suspended_permanently = Заблоковано назавжди
+# Silenced until
+msg-silenced_until = Вимкнено можливість писати до
+# Silenced permanently
+msg-silenced_permanently = Назавжди без права писати
+# Manage in admin panel
+msg-manage_in_admin_panel = Керувати в адмінпанелі
 # Trust level {n}
 msg-trust_level_n = Рівень довіри { $n }
 # staff
@@ -8789,6 +8799,8 @@ admin-no_colour = Без кольору
 admin-none_click_the_circle_to_choose_one = Немає: клацніть коло, щоб вибрати.
 # Looks like
 admin-looks_like = Виглядає так
+# Custom CSS can style the names of its members: {selector}
+admin-custom_css_can_style_the_names_of_its_members_selector = Власний CSS може оформлювати імена учасників групи: { $selector }
 # Badge picture
 admin-badge_picture = Зображення відзнаки
 # Shown in place of the icon.
@@ -9645,6 +9657,8 @@ admin-location = Місце
 admin-website = Вебсайт
 # Groups changed
 admin-groups_changed = Групи змінено
+# Suspended permanently
+admin-suspended_permanently = Заблоковано назавжди
 # Suspended until {n}
 admin-suspended_until_n = Заблоковано до { $n }
 # Silenced until {n}
