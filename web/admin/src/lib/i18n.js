@@ -105,7 +105,7 @@ const slug = (text) => {
 const textKey = (text) => `admin.${KEYS.texts.admin?.[text] ?? slug(text)}`;
 
 // English source text with `{name}` placeholders, as a compiled message (the fallback when the catalog has no entry).
-const source = (text) => text.split(/{(w+)}/).map((s, i) => (i % 2 ? { v: s } : s));
+const source = (text) => text.split(/{(\w+)}/).map((s, i) => (i % 2 ? { v: s } : s));
 
 /** Text written in English, in the admin's language: `tr(english, { name })`.
  *  scripts/i18n.py collects the literal first argument of every call into the catalogs, so the argument must be a literal. */

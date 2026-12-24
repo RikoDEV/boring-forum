@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { fmt } = await import("../src/lib/i18n.js");
+const { fmt, tr } = await import("../src/lib/i18n.js");
 
 const topics = (one, few, other) => [{ sel: "n", cases: { one: [one], few: [few], other: [other] }, def: "other" }];
 const plural = [{ sel: "n", cases: { one: ["1 topic"], other: [{ v: "n", num: true }, " topics"] }, def: "other" }];
@@ -64,4 +64,8 @@ test("a count formatted into digits still picks its form", () => {
   const m = [{ sel: "n", cases: { one: ["post"], other: ["posts"] }, def: "other" }];
   assert.equal(fmt(m, { n: "1" }, "en"), "post");
   assert.equal(fmt(m, { n: "1,200" }, "en"), "posts");
+});
+test("text with no catalog entry still gets its values", () => {
+  assert.equal(tr("Block {name}?", { name: "GPTBot" }), "Block GPTBot?");
+  assert.equal(tr("{added} added, {total_count} in all", { added: 2, total_count: 9 }), "2 added, 9 in all");
 });
