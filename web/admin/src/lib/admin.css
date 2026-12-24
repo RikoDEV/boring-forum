@@ -1681,13 +1681,18 @@ iframe.acp-preview {
   border-block-end: 1px solid var(--bf-color-border);
 }
 h2.acp-token-group {
-  margin: var(--bf-space-3) 0 0;
-  padding-inline: var(--bf-space-4);
+  margin: 0;
+  padding: var(--bf-space-3) var(--bf-space-4);
+  border-block: 1px solid var(--bf-color-border);
+  background: var(--bf-color-bg);
   color: var(--bf-color-muted);
   font-size: var(--bf-text-xs);
   font-weight: 650;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+h2.acp-token-group:first-child {
+  border-block-start: 0;
 }
 @media (max-width: 640px) {
   .acp-tokens {
@@ -3331,4 +3336,63 @@ a.acp-linkbtn:hover {
 .acp-stack-title button {
   white-space: normal;
   text-align: start;
+}
+
+/* Where one section of a box ends and the next begins: a headed band between the rows of a list
+   (`tr.acp-section-row`), a rule between stacked <Section>s. */
+.acp-section-row {
+  background: var(--bf-color-bg);
+}
+/* A band in the last row must not paint over the card's rounded corners. */
+.acp-shell table:has(.acp-section-row) {
+  overflow: clip;
+}
+.acp-shell .acp-section-row > td {
+  padding-block: var(--bf-space-4);
+  border-block-start: 1px solid var(--bf-color-border);
+}
+.acp-box > .acp-picker {
+  padding-block-start: var(--bf-space-4);
+}
+.acp-box > .acp-picker + .acp-picker {
+  border-block-start: 1px solid var(--bf-color-border);
+}
+/* A legend would sit on the fieldset's top border, cutting the rule and leaving the padding under
+   it: floated, it is an ordinary first line. */
+.acp-box > .acp-picker > legend {
+  float: inline-start;
+  inline-size: 100%;
+}
+.acp-box > .acp-picker > legend + * {
+  clear: both;
+}
+.acp-box > .acp-picker + .acp-actions {
+  padding-block-start: 0;
+}
+@media (max-width: 600px) {
+  .acp-stack .acp-section-row {
+    padding-block: var(--bf-space-3);
+    border-block: 1px solid var(--bf-color-border);
+  }
+  :where(.acp-shell) .acp-stack .acp-section-row > td {
+    border: 0;
+  }
+}
+
+/* A section heading that folds its rows away: it reads as the heading, the arrow turns. */
+.acp-shell button.acp-fold {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bf-space-2);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.acp-fold[aria-expanded="false"] .bf-icon {
+  rotate: -90deg;
+}
+[dir="rtl"] .acp-fold[aria-expanded="false"] .bf-icon {
+  rotate: 90deg;
 }

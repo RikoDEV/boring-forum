@@ -5,6 +5,7 @@ use crate::state::AppState;
 use axum::Router;
 
 pub mod api;
+pub mod bots;
 pub mod csp;
 pub mod i18n;
 pub mod middleware;

@@ -48,7 +48,12 @@ pub(super) fn defs() -> Vec<SettingDef> {
         },
         SettingDef {
             default: json!("allow"),
-            ..def("ai_crawlers", String, false, en("AI training crawlers in robots.txt: allow or block"))
+            ..def("bot_policy", String, false, en("Crawlers without a rule of their own: allow or block"))
+        },
+        SettingDef { default: json!(""), ..def("bot_rules", String, false, en("Rules for single crawlers")) },
+        SettingDef {
+            default: json!(true),
+            ..def("bot_refuse", Bool, false, en("Refuse blocked crawlers, not only ask them in robots.txt"))
         },
         SettingDef {
             default: json!(
@@ -58,9 +63,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
                 "robots_txt",
                 String,
                 false,
-                en(
-                    "robots.txt rules, one per line. The AI-crawler block (when on) and the sitemap line are added after them",
-                ),
+                en("robots.txt rules, one per line. The blocked crawlers and the sitemap line are added to them"),
             )
         },
         SettingDef {

@@ -36,6 +36,7 @@ pub(super) const ROUTES: &[(&str, &str, &str)] = &[
     ("GET", "/api/v1/admin/bans", "list_bans"),
     ("POST", "/api/v1/admin/bans", "add_ban"),
     ("DELETE", "/api/v1/admin/bans/{id}", "remove_ban"),
+    ("GET", "/api/v1/admin/bots", "list_bots"),
     ("POST", "/api/v1/admin/bulk-group", "bulk_group"),
     ("GET", "/api/v1/admin/chat/channels", "admin_channels"),
     ("POST", "/api/v1/admin/chat/channels", "add_channel"),

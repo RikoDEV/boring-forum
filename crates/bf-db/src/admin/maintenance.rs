@@ -103,6 +103,7 @@ pub async fn purge_operational(pool: &PgPool, operational_days: i64, notificatio
         "DELETE FROM failed_logins WHERE created_at < now() - interval '90 days'",
         "DELETE FROM search_logs WHERE created_at < now() - interval '90 days'",
         "DELETE FROM csp_reports WHERE last_seen < now() - interval '90 days'",
+        "DELETE FROM bot_visits WHERE day < current_date - 180",
         // 90 days of charts, and the 90 before them to compare with.
         "DELETE FROM page_views WHERE at < now() - interval '180 days'",
         "DELETE FROM error_log WHERE created_at < now() - interval '90 days'",

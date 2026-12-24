@@ -175,7 +175,7 @@ describe("discovery and feeds", () => {
   it("llms.txt and AI crawler rules", async () => {
     expect((await guest.get("/llms.txt")).text).toContain("Open Talk");
     expect((await guest.get("/robots.txt")).text).not.toContain("GPTBot");
-    await setting("ai_crawlers", "block");
+    await setting("bot_rules", JSON.stringify({ gptbot: "block" }));
     expect((await guest.get("/robots.txt")).text).toContain("User-agent: GPTBot");
   });
 });

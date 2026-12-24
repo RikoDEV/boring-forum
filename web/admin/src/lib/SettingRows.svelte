@@ -290,16 +290,6 @@
               autocomplete="off"
               use:code={{ lang: CODE_LANG[s.key], value: s.draft }}
               bind:value={s.draft}></textarea>
-            {#if s.key === "robots_txt"}
-              <div class="acp-code-actions">
-                <a class="btn secondary" href="/robots.txt" target="_blank" rel="noopener">
-                  {tr("View live file")}
-                </a>
-                <button type="button" class="secondary" onclick={() => (s.draft = s.default)}>
-                  {tr("Reset to default")}
-                </button>
-              </div>
-            {/if}
           </div>
         {:else if isSecret(s)}
           <div class="acp-secret-set">

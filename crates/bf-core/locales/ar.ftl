@@ -2745,10 +2745,14 @@ msg-security_txt_contact_a_mailto_or_https_address_for = security.txt Contact: �
 msg-security_txt_policy_the_url_of_the_vulnerability = security.txt Policy: رابط سياسة الإفصاح عن الثغرات
 # Allow letters from any script in usernames (normalized, single-script, confusables refused)
 msg-allow_letters_from_any_script_in_usernames_normalized = السماح بأحرف من أي نظام كتابة في أسماء المستخدمين (مُوحّدة، نظام كتابة واحد، ورفض الأحرف المتشابهة)
-# AI training crawlers in robots.txt: allow or block
-msg-ai_training_crawlers_in_robots_txt_allow_or_block = زواحف تدريب الذكاء الاصطناعي في robots.txt: السماح أو الحظر
-# robots.txt rules, one per line. The AI-crawler block (when on) and the sitemap line are added after them
-msg-robots_txt_rules_one_per_line_the_ai_crawler_block_when = قواعد robots.txt، قاعدة في كل سطر. يُضاف بعدها حظر زواحف الذكاء الاصطناعي (عند تفعيله) وسطر خريطة الموقع
+# Crawlers without a rule of their own: allow or block
+msg-crawlers_without_a_rule_of_their_own_allow_or_block = الزواحف التي ليس لها قاعدة خاصة: السماح أو الحظر
+# Rules for single crawlers
+msg-rules_for_single_crawlers = قواعد لزواحف محددة
+# Refuse blocked crawlers, not only ask them in robots.txt
+msg-refuse_blocked_crawlers_not_only_ask_them_in_robots_txt = رفض الزواحف المحظورة، لا الاكتفاء بطلب ذلك في robots.txt
+# robots.txt rules, one per line. The blocked crawlers and the sitemap line are added to them
+msg-robots_txt_rules_one_per_line_the_blocked_crawlers_and = قواعد robots.txt، قاعدة في كل سطر. تُضاف إليها الزواحف المحظورة وسطر خريطة الموقع
 # IndexNow: tell search engines about new public topics right away (sends their addresses to api.indexnow.org; needs an https address)
 msg-indexnow_tell_search_engines_about_new_public_topics = IndexNow: إبلاغ محركات البحث فورًا بالمواضيع العامة الجديدة (يرسل عناوينها إلى api.indexnow.org؛ يتطلب عنوان https)
 # IndexNow key (8 to 128 letters, digits and dashes); empty uses a key made from the site address
@@ -3665,6 +3669,8 @@ msg-the_site_s_default_colour_scheme_cannot_be_deleted = لا يمكن حذف ن
 msg-a_theme_uses_this_colour_scheme_choose_another_for_it = هناك سمة تستخدم نظام الألوان هذا: اختر لها نظامًا آخر أولًا.
 # The site needs a name.
 msg-the_site_needs_a_name = يحتاج الموقع إلى اسم.
+# These crawler rules cannot be read.
+msg-these_crawler_rules_cannot_be_read = تتعذر قراءة قواعد الزواحف هذه.
 # Choose an enabled theme as the site's default before turning the built-in look off.
 msg-choose_an_enabled_theme_as_the_site_s_default_before = اختر سمة مفعّلة كسمة افتراضية للموقع قبل إيقاف المظهر المدمج.
 # Pick a known language and text.
@@ -5421,6 +5427,8 @@ msg-bad_click = نقرة غير صالحة
 msg-idempotency_key_must_be_1_to_255_visible_ascii = يجب أن يكون Idempotency-Key من 1 إلى 255 حرف ASCII مرئيًا.
 # The request body could not be read.
 msg-the_request_body_could_not_be_read = تعذّرت قراءة محتوى الطلب.
+# Scripts and tools
+msg-scripts_and_tools = البرامج النصية والأدوات
 # English
 msg-english = الإنجليزية
 # That page does not exist, or you cannot see it.
@@ -7642,10 +7650,6 @@ admin-upload = رفع
 admin-choose_a_colour = اختر لونًا
 # No gradient
 admin-no_gradient = بدون تدرج
-# View live file
-admin-view_live_file = عرض الملف الحالي
-# Reset to default
-admin-reset_to_default = استعادة الافتراضي
 # Removed when you save
 admin-removed_when_you_save = سيُحذف عند الحفظ
 # Saved; type to replace
@@ -7810,8 +7814,8 @@ admin-spam_defences = حماية إضافية
 admin-silencing_link_lists_sign_up_and_duplicate_limits_the = الإسكات وقوائم الروابط وحدود التسجيل والتكرار. الأساسيات في قسمي التسجيل والحماية من السبام
 # Search engines
 admin-search_engines = محركات البحث
-# How search engines and crawlers find the forum. robots.txt itself is under Custom code
-admin-how_search_engines_and_crawlers_find_the_forum_robots = كيف تعثر محركات البحث والزواحف على المنتدى. ملف robots.txt نفسه ضمن الشيفرة المخصصة
+# How search engines find the forum. Which crawlers may come in is on the Bots page
+admin-how_search_engines_find_the_forum_which_crawlers_may = كيف تعثر محركات البحث على المنتدى. أما الزواحف المسموح لها بالدخول ففي صفحة الروبوتات
 # Privacy and legal
 admin-privacy_and_legal = الخصوصية والشؤون القانونية
 # How long records are kept, and who to contact about the law and security
@@ -8190,6 +8194,12 @@ admin-html_in_head = HTML في <head>
 admin-html_after_the_footer = HTML بعد التذييل
 # Allowed hosts
 admin-allowed_hosts = المضيفون المسموح بهم
+# Bots without a choice of their own
+admin-bots_without_a_choice_of_their_own = الروبوتات التي لم يُحدَّد لها خيار
+# Choices for single bots
+admin-choices_for_single_bots = خيارات لروبوتات محددة
+# Refuse blocked bots
+admin-refuse_blocked_bots = رفض الروبوتات المحظورة
 # Require login to view
 admin-require_login_to_view = اشتراط تسجيل الدخول للعرض
 # From plugin {plugin}
@@ -8466,6 +8476,8 @@ admin-navigation = التنقل
 admin-backups = النسخ الاحتياطية
 # Plugins
 admin-plugins = الإضافات
+# Bots
+admin-bots = الروبوتات
 # Federation
 admin-federation = الاتحاد
 # AI
@@ -9080,6 +9092,84 @@ admin-find_a_badge = ابحث عن شارة
 admin-no_badges_match = لا توجد شارات مطابقة.
 # Use New badge above to add one.
 admin-use_new_badge_above_to_add_one = استخدم زر شارة جديدة أعلاه لإضافة شارة.
+# Blocked search engines drop the forum from their results.
+admin-blocked_search_engines_drop_the_forum_from_their_results = محركات البحث المحظورة تحذف المنتدى من نتائجها.
+# AI training
+admin-ai_training = تدريب الذكاء الاصطناعي
+# They collect text to train AI models.
+admin-they_collect_text_to_train_ai_models = تجمع النصوص لتدريب نماذج الذكاء الاصطناعي.
+# AI assistants and AI search
+admin-ai_assistants_and_ai_search = مساعدو الذكاء الاصطناعي والبحث به
+# They fetch pages to answer a person's question.
+admin-they_fetch_pages_to_answer_a_person_s_question = تجلب الصفحات للإجابة عن سؤال شخص ما.
+# SEO tools
+admin-seo_tools = أدوات تحسين محركات البحث
+# They analyse links for marketing services.
+admin-they_analyse_links_for_marketing_services = تحلل الروابط لخدمات التسويق.
+# A blocked one shows links to the forum without a card.
+admin-a_blocked_one_shows_links_to_the_forum_without_a_card = عند حظر أحدها تظهر روابط المنتدى دون بطاقة معاينة.
+# Archivers
+admin-archivers = أدوات الأرشفة
+# Uptime monitors
+admin-uptime_monitors = مراقبو توفر الموقع
+# “Block all” leaves these alone.
+admin-block_all_leaves_these_alone = لا يشملها خيار «حظر الكل».
+# Other crawlers
+admin-other_crawlers = زواحف أخرى
+# Not on the forum's list, known by the name they give.
+admin-not_on_the_forum_s_list_known_by_the_name_they_give = ليست في قائمة المنتدى، وتُعرف بالاسم الذي تقدمه.
+# Block {name}?
+admin-block_name = حظر { $name }؟
+# Block all crawlers?
+admin-block_all_crawlers = حظر كل الزواحف؟
+# Search engines included: the forum drops out of their results, except for the ones you then allow. Allow them first if you want to keep them.
+admin-search_engines_included_the_forum_drops_out_of_their = يشمل ذلك محركات البحث: سيختفي المنتدى من نتائجها عدا التي تسمح بها بعد ذلك. اسمح بها أولًا إن أردت الاحتفاظ بها.
+# Which crawlers may read the forum, and how often they come. Members and federated servers are never blocked.
+admin-which_crawlers_may_read_the_forum_and_how_often_they = أي الزواحف يمكنها قراءة المنتدى، وكم مرة تزوره. لا يُحظر الأعضاء ولا خوادم الاتحاد أبدًا.
+# View robots.txt
+admin-view_robots_txt = عرض robots.txt
+# Access
+admin-access = الوصول
+# Allow all
+admin-allow_all = السماح للكل
+# Block all
+admin-block_all = حظر الكل
+# robots.txt only asks, and some bots ignore it. This answers them with an error.
+admin-robots_txt_only_asks_and_some_bots_ignore_it_this = ملف robots.txt يطلب فقط، وبعض الروبوتات تتجاهله. هذا الخيار يرد عليها بخطأ.
+# Clear all choices
+admin-clear_all_choices = مسح كل الخيارات
+# Bot
+admin-bot = الروبوت
+# Visits, 7 days
+admin-visits_7_days = الزيارات، 7 أيام
+# Visits, 30 days
+admin-visits_30_days = الزيارات، 30 يومًا
+# Refused, 30 days
+admin-refused_30_days = المرفوضة، 30 يومًا
+# Last seen
+admin-last_seen = آخر ظهور
+# Allowed
+admin-allowed = مسموح
+# {allowed} of {total} allowed
+admin-allowed_of_total_allowed = المسموح: { $allowed } من { $total }
+# Allow all: {name}
+admin-allow_all_name = السماح للكل: { $name }
+# A name for robots.txt only: it has no visits of its own.
+admin-a_name_for_robots_txt_only_it_has_no_visits_of_its_own = اسم خاص بملف robots.txt فقط: ليست له زيارات خاصة.
+# Allow {name}
+admin-allow_name = السماح لـ { $name }
+# Visits are pages read. Scripts and tools, not listed above, read {n} in 30 days.
+admin-visits_are_pages_read_scripts_and_tools_not_listed = الزيارات هي الصفحات المقروءة. البرامج النصية والأدوات غير المدرجة أعلاه قرأت خلال 30 يومًا: { $n }.
+# Your rules
+admin-your_rules = قواعدك
+# The blocked bots and the sitemap line are added to these.
+admin-the_blocked_bots_and_the_sitemap_line_are_added_to_these = تُضاف إليها الروبوتات المحظورة وسطر خريطة الموقع.
+# The file as served
+admin-the_file_as_served = الملف كما يُقدَّم
+# Reset to default
+admin-reset_to_default = استعادة الافتراضي
+# Block
+admin-block = حظر
 # All members
 admin-all_members = كل الأعضاء
 # Chosen groups
@@ -10458,8 +10548,6 @@ admin-search_members = البحث في الأعضاء
 admin-username_or_email = اسم المستخدم أو البريد
 # Sort by
 admin-sort_by = الترتيب حسب
-# Last seen
-admin-last_seen = آخر ظهور
 # Trust
 admin-trust = الثقة
 # Joined
@@ -11102,8 +11190,6 @@ admin-security_contact = جهة اتصال الأمان
 admin-security_policy_url = رابط سياسة الأمان
 # Unicode usernames
 admin-unicode_usernames = أسماء مستخدمين بـ Unicode
-# Ai crawlers
-admin-ai_crawlers = زواحف الذكاء الاصطناعي
 # Robots txt
 admin-robots_txt = robots.txt
 # Indexnow enabled

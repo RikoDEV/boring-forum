@@ -1,6 +1,7 @@
 //! Domain core: configuration, the error model and the site settings registry.
 
 pub mod auth;
+pub mod bots;
 pub mod bounce;
 pub mod config;
 pub mod diff;

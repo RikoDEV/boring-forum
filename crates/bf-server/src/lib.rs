@@ -75,6 +75,7 @@ fn routes(state: AppState) -> Router {
         .layer(middleware::from_fn_with_state(state.clone(), http::middleware::login_gate))
         .layer(middleware::from_fn_with_state(state.clone(), http::middleware::impersonation_trail))
         .layer(middleware::from_fn_with_state(state.clone(), http::middleware::offline_gate))
+        .layer(middleware::from_fn_with_state(state.clone(), http::bots::gate))
         .layer(middleware::from_fn_with_state(state.clone(), http::middleware::ip_ban_gate))
         .layer(middleware::from_fn_with_state(state.clone(), http::middleware::error_logger))
         // Errors a browser navigates into become pages; the API keeps problem+json.

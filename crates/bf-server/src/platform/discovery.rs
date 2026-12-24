@@ -83,7 +83,7 @@ async fn passkey_endpoints() -> Response {
 }
 
 /// llmstxt.org: a short Markdown map of the site for language-model tools. Only what guests can
-/// read is listed. Published whatever `ai_crawlers` says: it is a description of public pages,
+/// read is listed. Published whatever the crawler rules say: it is a description of public pages,
 /// and robots.txt is what grants or refuses crawling.
 async fn llms_txt(State(state): State<AppState>) -> Result<Response, AppError> {
     let pool = state.db()?;

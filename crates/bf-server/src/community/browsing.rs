@@ -5,6 +5,7 @@
 use crate::http::viewer::Viewer;
 use crate::state::AppState;
 use axum::http::{HeaderMap, header};
+use bf_core::bots::Visitor;
 use bf_web::pages::Browsing;
 use std::collections::HashMap;
 use std::collections::hash_map::DefaultHasher;
@@ -30,62 +31,14 @@ pub struct Seen {
 
 pub type Visitors = Arc<Mutex<Seen>>;
 
-/// Crawlers known by name: what their user agent contains (lowercase), and what to call them.
-const KNOWN: &[(&str, &str)] = &[
-    ("googlebot", "Googlebot"),
-    ("google-inspectiontool", "Google Inspection"),
-    ("adsbot-google", "AdsBot"),
-    ("bingbot", "Bingbot"),
-    ("duckduckbot", "DuckDuckBot"),
-    ("baiduspider", "Baiduspider"),
-    ("yandex", "YandexBot"),
-    ("applebot", "Applebot"),
-    ("gptbot", "GPTBot"),
-    ("chatgpt-user", "ChatGPT-User"),
-    ("oai-searchbot", "OAI-SearchBot"),
-    ("claudebot", "ClaudeBot"),
-    ("claude-web", "Claude-Web"),
-    ("perplexitybot", "PerplexityBot"),
-    ("ccbot", "CCBot"),
-    ("amazonbot", "Amazonbot"),
-    ("bytespider", "Bytespider"),
-    ("petalbot", "PetalBot"),
-    ("semrushbot", "SemrushBot"),
-    ("ahrefsbot", "AhrefsBot"),
-    ("mj12bot", "MJ12bot"),
-    ("facebookexternalhit", "Facebook"),
-    ("twitterbot", "Twitterbot"),
-    ("slackbot", "Slackbot"),
-    ("discordbot", "Discordbot"),
-    ("telegrambot", "TelegramBot"),
-    ("whatsapp", "WhatsApp"),
-    ("linkedinbot", "LinkedInBot"),
-];
-
 /// The crawler behind a user agent, or `None` for a browser. An empty agent and plain tools count
 /// as crawlers too, as they do for view counting.
 pub(crate) fn bot_name(user_agent: &str) -> Option<String> {
-    let ua = user_agent.to_ascii_lowercase();
-    if let Some((_, name)) = KNOWN.iter().find(|(needle, _)| ua.contains(needle)) {
-        return Some((*name).to_owned());
-    }
-    // An unlisted crawler names itself in a token such as "FooBot/1.0".
-    if ["bot", "crawl", "spider", "slurp"].iter().any(|b| ua.contains(b)) {
-        let token = user_agent
-            .split(|c: char| c.is_whitespace() || matches!(c, ';' | '(' | ')' | ',' | '/'))
-            .find(|t| {
-                let t = t.to_ascii_lowercase();
-                ["bot", "crawl", "spider", "slurp"].iter().any(|b| t.contains(b))
-            })
-            .unwrap_or("");
-        let clean: String =
-            token.chars().filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.')).take(24).collect();
-        return Some(if clean.is_empty() { bf_core::i18n::en("Other bot").to_owned() } else { clean });
-    }
-    if ua.is_empty() || ["curl", "wget", "python", "headless"].iter().any(|b| ua.contains(b)) {
-        return Some(bf_core::i18n::en("Other bot").to_owned());
-    }
-    None
+    Some(match bf_core::bots::identify(user_agent)? {
+        Visitor::Known(bot) => bot.name.to_owned(),
+        Visitor::Unlisted(name) => name,
+        Visitor::Tool => bf_core::i18n::en("Other bot").to_owned(),
+    })
 }
 
 impl Seen {
@@ -104,7 +57,7 @@ impl Seen {
 const SITE: &str = "site";
 
 /// A path that is a page rather than a file, an API call, a picture or the admin panel.
-fn is_page_view(path: &str) -> bool {
+pub(crate) fn is_page_view(path: &str) -> bool {
     !["/api/", "/assets/", "/avatar/", "/admin", "/uploads/", "/img/"].iter().any(|p| path.starts_with(p))
         && !path.rsplit('/').next().unwrap_or("").contains('.')
 }

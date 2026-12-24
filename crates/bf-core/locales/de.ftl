@@ -2485,10 +2485,14 @@ msg-security_txt_contact_a_mailto_or_https_address_for = security.txt Contact: e
 msg-security_txt_policy_the_url_of_the_vulnerability = security.txt Policy: die URL der Richtlinie zur Offenlegung von Schwachstellen
 # Allow letters from any script in usernames (normalized, single-script, confusables refused)
 msg-allow_letters_from_any_script_in_usernames_normalized = Buchstaben jeder Schrift in Benutzernamen erlauben (normalisiert, eine Schrift, verwechselbare abgelehnt)
-# AI training crawlers in robots.txt: allow or block
-msg-ai_training_crawlers_in_robots_txt_allow_or_block = KI-Trainings-Crawler in robots.txt: allow oder block
-# robots.txt rules, one per line. The AI-crawler block (when on) and the sitemap line are added after them
-msg-robots_txt_rules_one_per_line_the_ai_crawler_block_when = robots.txt-Regeln, eine pro Zeile. Der KI-Crawler-Block (falls aktiv) und die Sitemap-Zeile werden danach ergänzt
+# Crawlers without a rule of their own: allow or block
+msg-crawlers_without_a_rule_of_their_own_allow_or_block = Crawler ohne eigene Regel: zulassen oder blockieren
+# Rules for single crawlers
+msg-rules_for_single_crawlers = Regeln für einzelne Crawler
+# Refuse blocked crawlers, not only ask them in robots.txt
+msg-refuse_blocked_crawlers_not_only_ask_them_in_robots_txt = Blockierte Crawler abweisen, nicht nur in robots.txt bitten
+# robots.txt rules, one per line. The blocked crawlers and the sitemap line are added to them
+msg-robots_txt_rules_one_per_line_the_blocked_crawlers_and = robots.txt-Regeln, eine pro Zeile. Blockierte Crawler und die Sitemap-Zeile werden ergänzt
 # IndexNow: tell search engines about new public topics right away (sends their addresses to api.indexnow.org; needs an https address)
 msg-indexnow_tell_search_engines_about_new_public_topics = IndexNow: Suchmaschinen sofort über neue öffentliche Themen informieren (sendet deren Adressen an api.indexnow.org; benötigt eine https-Adresse)
 # IndexNow key (8 to 128 letters, digits and dashes); empty uses a key made from the site address
@@ -3393,6 +3397,8 @@ msg-the_site_s_default_colour_scheme_cannot_be_deleted = Das Standard-Farbschema
 msg-a_theme_uses_this_colour_scheme_choose_another_for_it = Ein Design nutzt dieses Farbschema: wähle dafür zuerst ein anderes.
 # The site needs a name.
 msg-the_site_needs_a_name = Die Website braucht einen Namen.
+# These crawler rules cannot be read.
+msg-these_crawler_rules_cannot_be_read = Diese Crawler-Regeln sind nicht lesbar.
 # Choose an enabled theme as the site's default before turning the built-in look off.
 msg-choose_an_enabled_theme_as_the_site_s_default_before = Wähle ein aktiviertes Design als Standard, bevor du das eingebaute Aussehen abschaltest.
 # Pick a known language and text.
@@ -4993,6 +4999,8 @@ msg-bad_click = ungültiger Klick
 msg-idempotency_key_must_be_1_to_255_visible_ascii = Idempotency-Key muss 1 bis 255 sichtbare ASCII-Zeichen haben.
 # The request body could not be read.
 msg-the_request_body_could_not_be_read = Der Anfrageinhalt konnte nicht gelesen werden.
+# Scripts and tools
+msg-scripts_and_tools = Skripte und Werkzeuge
 # English
 msg-english = Englisch
 # That page does not exist, or you cannot see it.
@@ -7211,10 +7219,6 @@ admin-upload = Hochladen
 admin-choose_a_colour = Farbe wählen
 # No gradient
 admin-no_gradient = Kein Verlauf
-# View live file
-admin-view_live_file = Aktive Datei ansehen
-# Reset to default
-admin-reset_to_default = Auf Standard zurücksetzen
 # Removed when you save
 admin-removed_when_you_save = Wird beim Speichern entfernt
 # Saved; type to replace
@@ -7376,8 +7380,8 @@ admin-spam_defences = Spamabwehr
 admin-silencing_link_lists_sign_up_and_duplicate_limits_the = Stummschalten, Linklisten, Registrierungs- und Duplikatgrenzen. Die Grundlagen stehen unter „Registrierung“ und „Spamschutz“
 # Search engines
 admin-search_engines = Suchmaschinen
-# How search engines and crawlers find the forum. robots.txt itself is under Custom code
-admin-how_search_engines_and_crawlers_find_the_forum_robots = Wie Suchmaschinen und Crawler das Forum finden. robots.txt selbst steht unter „Eigener Code“
+# How search engines find the forum. Which crawlers may come in is on the Bots page
+admin-how_search_engines_find_the_forum_which_crawlers_may = Wie Suchmaschinen das Forum finden. Welche Crawler hereindürfen, steht auf der Seite „Bots“
 # Privacy and legal
 admin-privacy_and_legal = Datenschutz und Rechtliches
 # How long records are kept, and who to contact about the law and security
@@ -7756,6 +7760,12 @@ admin-html_in_head = HTML im <head>
 admin-html_after_the_footer = HTML nach der Fußzeile
 # Allowed hosts
 admin-allowed_hosts = Erlaubte Hosts
+# Bots without a choice of their own
+admin-bots_without_a_choice_of_their_own = Bots ohne eigene Auswahl
+# Choices for single bots
+admin-choices_for_single_bots = Auswahl für einzelne Bots
+# Refuse blocked bots
+admin-refuse_blocked_bots = Blockierte Bots abweisen
 # Require login to view
 admin-require_login_to_view = Anmeldung zum Ansehen verlangen
 # From plugin {plugin}
@@ -8032,6 +8042,8 @@ admin-navigation = Navigation
 admin-backups = Sicherungen
 # Plugins
 admin-plugins = Plugins
+# Bots
+admin-bots = Bots
 # Federation
 admin-federation = Föderation
 # AI
@@ -8646,6 +8658,84 @@ admin-find_a_badge = Abzeichen suchen
 admin-no_badges_match = Keine passenden Abzeichen.
 # Use New badge above to add one.
 admin-use_new_badge_above_to_add_one = Nutze oben „Neues Abzeichen“, um eines hinzuzufügen.
+# Blocked search engines drop the forum from their results.
+admin-blocked_search_engines_drop_the_forum_from_their_results = Blockierte Suchmaschinen nehmen das Forum aus ihren Ergebnissen.
+# AI training
+admin-ai_training = KI-Training
+# They collect text to train AI models.
+admin-they_collect_text_to_train_ai_models = Sie sammeln Texte, um KI-Modelle zu trainieren.
+# AI assistants and AI search
+admin-ai_assistants_and_ai_search = KI-Assistenten und KI-Suche
+# They fetch pages to answer a person's question.
+admin-they_fetch_pages_to_answer_a_person_s_question = Sie rufen Seiten ab, um die Frage einer Person zu beantworten.
+# SEO tools
+admin-seo_tools = SEO-Werkzeuge
+# They analyse links for marketing services.
+admin-they_analyse_links_for_marketing_services = Sie analysieren Links für Marketingdienste.
+# A blocked one shows links to the forum without a card.
+admin-a_blocked_one_shows_links_to_the_forum_without_a_card = Ein blockierter zeigt Links zum Forum ohne Vorschaukarte.
+# Archivers
+admin-archivers = Archivierer
+# Uptime monitors
+admin-uptime_monitors = Verfügbarkeitsmonitore
+# “Block all” leaves these alone.
+admin-block_all_leaves_these_alone = „Alle blockieren“ lässt diese in Ruhe.
+# Other crawlers
+admin-other_crawlers = Andere Crawler
+# Not on the forum's list, known by the name they give.
+admin-not_on_the_forum_s_list_known_by_the_name_they_give = Nicht auf der Liste des Forums, bekannt unter dem selbst genannten Namen.
+# Block {name}?
+admin-block_name = { $name } blockieren?
+# Block all crawlers?
+admin-block_all_crawlers = Alle Crawler blockieren?
+# Search engines included: the forum drops out of their results, except for the ones you then allow. Allow them first if you want to keep them.
+admin-search_engines_included_the_forum_drops_out_of_their = Auch Suchmaschinen: Das Forum verschwindet aus ihren Ergebnissen, außer bei denen, die du danach zulässt. Lass sie zuerst zu, wenn du sie behalten willst.
+# Which crawlers may read the forum, and how often they come. Members and federated servers are never blocked.
+admin-which_crawlers_may_read_the_forum_and_how_often_they = Welche Crawler das Forum lesen dürfen und wie oft sie kommen. Mitglieder und föderierte Server werden nie blockiert.
+# View robots.txt
+admin-view_robots_txt = robots.txt ansehen
+# Access
+admin-access = Zugriff
+# Allow all
+admin-allow_all = Alle zulassen
+# Block all
+admin-block_all = Alle blockieren
+# robots.txt only asks, and some bots ignore it. This answers them with an error.
+admin-robots_txt_only_asks_and_some_bots_ignore_it_this = robots.txt bittet nur, und manche Bots ignorieren das. Hiermit erhalten sie einen Fehler.
+# Clear all choices
+admin-clear_all_choices = Alle Auswahlen löschen
+# Bot
+admin-bot = Bot
+# Visits, 7 days
+admin-visits_7_days = Besuche, 7 Tage
+# Visits, 30 days
+admin-visits_30_days = Besuche, 30 Tage
+# Refused, 30 days
+admin-refused_30_days = Abgewiesen, 30 Tage
+# Last seen
+admin-last_seen = Zuletzt gesehen
+# Allowed
+admin-allowed = Zugelassen
+# {allowed} of {total} allowed
+admin-allowed_of_total_allowed = { $allowed } von { $total } zugelassen
+# Allow all: {name}
+admin-allow_all_name = Alle zulassen: { $name }
+# A name for robots.txt only: it has no visits of its own.
+admin-a_name_for_robots_txt_only_it_has_no_visits_of_its_own = Nur ein Name für robots.txt: Er hat keine eigenen Besuche.
+# Allow {name}
+admin-allow_name = { $name } zulassen
+# Visits are pages read. Scripts and tools, not listed above, read {n} in 30 days.
+admin-visits_are_pages_read_scripts_and_tools_not_listed = Besuche sind gelesene Seiten. Skripte und Werkzeuge, oben nicht aufgeführt, lasen in 30 Tagen: { $n }.
+# Your rules
+admin-your_rules = Deine Regeln
+# The blocked bots and the sitemap line are added to these.
+admin-the_blocked_bots_and_the_sitemap_line_are_added_to_these = Blockierte Bots und die Sitemap-Zeile werden ergänzt.
+# The file as served
+admin-the_file_as_served = Die ausgelieferte Datei
+# Reset to default
+admin-reset_to_default = Auf Standard zurücksetzen
+# Block
+admin-block = Blockieren
 # All members
 admin-all_members = Alle Mitglieder
 # Chosen groups
@@ -10033,8 +10123,6 @@ admin-search_members = Mitglieder suchen
 admin-username_or_email = Benutzername oder E-Mail
 # Sort by
 admin-sort_by = Sortieren nach
-# Last seen
-admin-last_seen = Zuletzt gesehen
 # Trust
 admin-trust = Vertrauen
 # Joined
@@ -10680,8 +10768,6 @@ admin-security_contact = Sicherheitskontakt
 admin-security_policy_url = URL der Sicherheitsrichtlinie
 # Unicode usernames
 admin-unicode_usernames = Unicode-Benutzernamen
-# Ai crawlers
-admin-ai_crawlers = KI-Crawler
 # Robots txt
 admin-robots_txt = robots.txt
 # Indexnow enabled

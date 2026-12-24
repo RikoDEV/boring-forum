@@ -150,56 +150,103 @@ pub fn json_feed(title: &str, link: &str, self_link: &str, description: &str, it
     })
 }
 
-/// Crawlers that collect text for AI models rather than for a search index. Ordinary
-/// search crawlers are unaffected; `Google-Extended` and `Applebot-Extended` are the AI opt-out
-/// tokens of those two companies.
-pub const AI_CRAWLERS: &[&str] = &[
-    "GPTBot",
-    "ChatGPT-User",
-    "OAI-SearchBot",
-    "ClaudeBot",
-    "Claude-User",
-    "Claude-SearchBot",
-    "anthropic-ai",
-    "Google-Extended",
-    "Applebot-Extended",
-    "CCBot",
-    "PerplexityBot",
-    "Perplexity-User",
-    "Bytespider",
-    "Meta-ExternalAgent",
-    "Amazonbot",
-    "cohere-ai",
-    "Diffbot",
-    "DuckAssistBot",
-    "MistralAI-User",
-];
-
 /// The rules robots.txt starts with: the setting's default, and what an empty setting serves.
 pub const ROBOTS_RULES: &str =
     "User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /search\nDisallow: /login\nDisallow: /register";
 
 pub fn robots_txt(base_url: &str) -> String {
-    robots_txt_with(base_url, false)
+    robots_txt_custom(base_url, "", false, &[], &[])
 }
 
-pub fn robots_txt_with(base_url: &str, block_ai: bool) -> String {
-    robots_txt_custom(base_url, "", block_ai)
-}
+/// The agents one group of a robots.txt names, and its rule lines.
+type Group<'a> = (Vec<&'a str>, Vec<&'a str>);
 
-/// The admin's rules (the built-in ones when empty), then the AI-crawler block when it is on, then
-/// the sitemap line, which is always there.
-pub fn robots_txt_custom(base_url: &str, rules: &str, block_ai: bool) -> String {
-    let rules = rules.trim();
-    let mut s = if rules.is_empty() { ROBOTS_RULES.to_owned() } else { rules.replace("\r\n", "\n") };
-    s.push('\n');
-    if block_ai {
-        s.push('\n');
-        for bot in AI_CRAWLERS {
-            s.push_str(&format!("User-agent: {bot}\n"));
+/// The `User-agent` and rule lines of one group of a robots.txt, and everything outside groups.
+fn groups(rules: &str) -> (Vec<Group<'_>>, Vec<&str>) {
+    let mut groups: Vec<Group<'_>> = Vec::new();
+    let mut outside = Vec::new();
+    let mut naming = false;
+    for line in rules.lines().map(str::trim).filter(|l| !l.is_empty()) {
+        let (field, value) = line.split_once(':').unwrap_or((line, ""));
+        let field = field.trim().to_ascii_lowercase();
+        if field == "user-agent" {
+            if !naming {
+                groups.push((Vec::new(), Vec::new()));
+            }
+            naming = true;
+            if let Some(group) = groups.last_mut() {
+                group.0.push(value.trim());
+            }
+        } else if matches!(field.as_str(), "allow" | "disallow" | "crawl-delay") && !groups.is_empty() {
+            naming = false;
+            if let Some(group) = groups.last_mut() {
+                group.1.push(line);
+            }
+        } else {
+            outside.push(line);
         }
-        s.push_str("Disallow: /\n");
     }
+    (groups, outside)
+}
+
+fn push_group<'a>(s: &mut String, agents: impl IntoIterator<Item = &'a str>, rules: &[&str]) {
+    if !s.is_empty() {
+        s.push('\n');
+    }
+    for agent in agents {
+        s.push_str(&format!("User-agent: {agent}\n"));
+    }
+    for rule in rules {
+        s.push_str(&format!("{rule}\n"));
+    }
+}
+
+/// The admin's rules (the built-in ones when empty), adjusted to the choice of crawlers, then the
+/// sitemap line, which is always there.
+///
+/// With everything allowed, the `blocked` crawlers get a group of their own that shuts them out.
+/// With `block_by_default`, `User-agent: *` shuts everyone out and the `allowed` crawlers get the
+/// rules that `*` had. A group of the admin's that names a listed crawler gives way to the choice.
+pub fn robots_txt_custom(
+    base_url: &str,
+    rules: &str,
+    block_by_default: bool,
+    allowed: &[&str],
+    blocked: &[&str],
+) -> String {
+    let rules = rules.trim();
+    let rules = if rules.is_empty() { ROBOTS_RULES.to_owned() } else { rules.replace("\r\n", "\n") };
+    let mut s = if !block_by_default && blocked.is_empty() {
+        format!("{rules}\n")
+    } else {
+        let listed = |agent: &str| {
+            blocked.iter().chain(if block_by_default { allowed } else { &[] }).any(|b| b.eq_ignore_ascii_case(agent))
+        };
+        let (groups, outside) = groups(&rules);
+        let star: Vec<&str> = groups.iter().filter(|g| g.0.contains(&"*")).flat_map(|g| g.1.iter().copied()).collect();
+        let mut s = String::new();
+        for (agents, rules) in &groups {
+            let kept: Vec<&str> =
+                agents.iter().copied().filter(|a| !listed(a) && !(block_by_default && *a == "*")).collect();
+            if !kept.is_empty() {
+                push_group(&mut s, kept, rules);
+            }
+        }
+        if block_by_default {
+            push_group(&mut s, ["*"], &["Disallow: /"]);
+            if !allowed.is_empty() {
+                let rules: &[&str] = if star.is_empty() { &["Disallow:"] } else { &star };
+                push_group(&mut s, allowed.iter().copied(), rules);
+            }
+        }
+        if !blocked.is_empty() {
+            push_group(&mut s, blocked.iter().copied(), &["Disallow: /"]);
+        }
+        for line in outside {
+            s.push_str(&format!("\n{line}\n"));
+        }
+        s
+    };
     let sitemap = format!("Sitemap: {}/sitemap.xml", base_url.trim_end_matches('/'));
     if !s.lines().any(|l| l.trim() == sitemap) {
         s.push_str(&format!("\n{sitemap}\n"));
@@ -528,24 +575,32 @@ mod tests {
     }
 
     #[test]
-    fn custom_robots_rules_keep_the_sitemap_and_the_ai_block() {
-        let own = robots_txt_custom("https://f.test/", "User-agent: *\r\nDisallow: /x", false);
+    fn custom_robots_rules_keep_the_sitemap() {
+        let own = robots_txt_custom("https://f.test/", "User-agent: *\r\nDisallow: /x", false, &[], &[]);
         assert_eq!(own, "User-agent: *\nDisallow: /x\n\nSitemap: https://f.test/sitemap.xml\n");
-        // Another sitemap line does not stand in for this site's.
-        let other = robots_txt_custom("https://f.test", "Sitemap: https://o.test/s.xml", true);
-        assert!(other.contains("GPTBot") && other.ends_with("Sitemap: https://f.test/sitemap.xml\n"));
-        // Its own line is not repeated.
-        let same = robots_txt_custom("https://f.test", "Sitemap: https://f.test/sitemap.xml", false);
+        let same = robots_txt_custom("https://f.test", "Sitemap: https://f.test/sitemap.xml", false, &[], &[]);
         assert_eq!(same.matches("Sitemap:").count(), 1);
-        assert_eq!(robots_txt_custom("https://f.test", "  ", false), robots_txt("https://f.test"));
+        assert_eq!(robots_txt_custom("https://f.test", "  ", false, &[], &[]), robots_txt("https://f.test"));
+    }
+
+    #[test]
+    fn chosen_crawlers_are_shut_out_or_let_in() {
+        let rules = "User-agent: *\nDisallow: /admin\n\nUser-agent: GPTBot\nDisallow: /x";
+        let blocked = robots_txt_custom("https://f.test", rules, false, &[], &["GPTBot", "CCBot"]);
+        assert_eq!(
+            blocked,
+            "User-agent: *\nDisallow: /admin\n\nUser-agent: GPTBot\nUser-agent: CCBot\nDisallow: /\n\nSitemap: https://f.test/sitemap.xml\n"
+        );
+        let only = robots_txt_custom("https://f.test", rules, true, &["Googlebot"], &[]);
+        assert_eq!(
+            only,
+            "User-agent: GPTBot\nDisallow: /x\n\nUser-agent: *\nDisallow: /\n\nUser-agent: Googlebot\nDisallow: /admin\n\nSitemap: https://f.test/sitemap.xml\n"
+        );
     }
 
     #[test]
     fn robots_points_at_sitemap() {
         assert!(robots_txt("https://f.test/").contains("Sitemap: https://f.test/sitemap.xml"));
-        let blocked = robots_txt_with("https://f.test", true);
-        assert!(blocked.contains("User-agent: GPTBot\n") && blocked.contains("User-agent: ClaudeBot\n"));
-        assert!(!robots_txt("https://f.test").contains("GPTBot"));
     }
 
     #[test]

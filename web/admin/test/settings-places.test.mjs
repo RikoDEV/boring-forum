@@ -54,9 +54,9 @@ test("a setting on a feature's page is found there, and old links lead to it", (
   assert.equal(placeOf("ai_enabled"), "/ai#setting=ai_enabled");
   assert.equal(placeOf("backup_enabled"), "/backups");
   assert.equal(placeOf("plugin:poll:limit"), "/plugins#setting=plugin%3Apoll%3Alimit");
-  // These two only sound like a feature's.
+  // This one only sounds like a feature's.
   assert.equal(placeOf("chat_webhook_url"), "");
-  assert.equal(placeOf("ai_crawlers"), "");
+  assert.equal(placeOf("robots_txt"), "/bots");
   assert.equal(movedGroup("email"), "/mail#tab=settings");
   assert.ok(keysOn("/chat").has("chat_enabled"));
   assert.deepEqual(keysOn("/maintenance").order([{ key: "offline_message" }, { key: "offline" }]), [

@@ -2588,10 +2588,14 @@ msg-security_txt_contact_a_mailto_or_https_address_for = security.txt Contact: �
 msg-security_txt_policy_the_url_of_the_vulnerability = security.txt Policy: URL політики розкриття вразливостей
 # Allow letters from any script in usernames (normalized, single-script, confusables refused)
 msg-allow_letters_from_any_script_in_usernames_normalized = Дозволити в іменах користувачів літери будь-якої писемності (нормалізовані, однієї писемності, схожі підміни відхиляються)
-# AI training crawlers in robots.txt: allow or block
-msg-ai_training_crawlers_in_robots_txt_allow_or_block = Боти навчання ШІ в robots.txt: allow або block
-# robots.txt rules, one per line. The AI-crawler block (when on) and the sitemap line are added after them
-msg-robots_txt_rules_one_per_line_the_ai_crawler_block_when = Правила robots.txt, по одному в рядку. Блокування ботів ШІ (якщо увімкнене) та рядок мапи сайту додаються після них
+# Crawlers without a rule of their own: allow or block
+msg-crawlers_without_a_rule_of_their_own_allow_or_block = Роботи без власного правила: пускати чи блокувати
+# Rules for single crawlers
+msg-rules_for_single_crawlers = Правила для окремих роботів
+# Refuse blocked crawlers, not only ask them in robots.txt
+msg-refuse_blocked_crawlers_not_only_ask_them_in_robots_txt = Відхиляти заблокованих роботів, а не лише просити їх у robots.txt
+# robots.txt rules, one per line. The blocked crawlers and the sitemap line are added to them
+msg-robots_txt_rules_one_per_line_the_blocked_crawlers_and = Правила robots.txt, по одному в рядку. До них додаються заблоковані роботи та рядок карти сайту
 # IndexNow: tell search engines about new public topics right away (sends their addresses to api.indexnow.org; needs an https address)
 msg-indexnow_tell_search_engines_about_new_public_topics = IndexNow: одразу повідомляти пошуковикам про нові відкриті теми (надсилає їхні адреси на api.indexnow.org; потрібна https-адреса)
 # IndexNow key (8 to 128 letters, digits and dashes); empty uses a key made from the site address
@@ -3484,6 +3488,8 @@ msg-the_site_s_default_colour_scheme_cannot_be_deleted = Типову колір
 msg-a_theme_uses_this_colour_scheme_choose_another_for_it = Цю колірну схему використовує тема оформлення: спершу виберіть для неї іншу.
 # The site needs a name.
 msg-the_site_needs_a_name = Сайту потрібна назва.
+# These crawler rules cannot be read.
+msg-these_crawler_rules_cannot_be_read = Не вдається прочитати ці правила для роботів.
 # Choose an enabled theme as the site's default before turning the built-in look off.
 msg-choose_an_enabled_theme_as_the_site_s_default_before = Виберіть увімкнену тему типовою, перш ніж вимикати вбудований вигляд.
 # Pick a known language and text.
@@ -5000,6 +5006,8 @@ msg-bad_click = неправильний клік
 msg-idempotency_key_must_be_1_to_255_visible_ascii = Idempotency-Key має містити від 1 до 255 видимих символів ASCII.
 # The request body could not be read.
 msg-the_request_body_could_not_be_read = Не вдалося прочитати тіло запиту.
+# Scripts and tools
+msg-scripts_and_tools = Скрипти та інструменти
 # English
 msg-english = Англійська
 # That page does not exist, or you cannot see it.
@@ -7213,10 +7221,6 @@ admin-upload = Завантажити
 admin-choose_a_colour = Вибрати колір
 # No gradient
 admin-no_gradient = Без градієнта
-# View live file
-admin-view_live_file = Переглянути чинний файл
-# Reset to default
-admin-reset_to_default = Повернути типове
 # Removed when you save
 admin-removed_when_you_save = Буде прибрано під час збереження
 # Saved; type to replace
@@ -7369,8 +7373,8 @@ admin-spam_defences = Оборона від спаму
 admin-silencing_link_lists_sign_up_and_duplicate_limits_the = Заборона писати, списки посилань, обмеження реєстрації та повторів. Основне — в розділах «Реєстрація» та «Захист від спаму»
 # Search engines
 admin-search_engines = Пошукові системи
-# How search engines and crawlers find the forum. robots.txt itself is under Custom code
-admin-how_search_engines_and_crawlers_find_the_forum_robots = Як пошуковики й роботи знаходять форум. Сам robots.txt — у розділі «Власний код»
+# How search engines find the forum. Which crawlers may come in is on the Bots page
+admin-how_search_engines_find_the_forum_which_crawlers_may = Як пошукові системи знаходять форум. Які роботи можуть заходити, визначається на сторінці «Боти»
 # Privacy and legal
 admin-privacy_and_legal = Приватність і правові питання
 # How long records are kept, and who to contact about the law and security
@@ -7749,6 +7753,12 @@ admin-html_in_head = HTML у <head>
 admin-html_after_the_footer = HTML після підвалу
 # Allowed hosts
 admin-allowed_hosts = Дозволені хости
+# Bots without a choice of their own
+admin-bots_without_a_choice_of_their_own = Боти без власного вибору
+# Choices for single bots
+admin-choices_for_single_bots = Вибір для окремих ботів
+# Refuse blocked bots
+admin-refuse_blocked_bots = Відхиляти заблокованих ботів
 # Require login to view
 admin-require_login_to_view = Вимагати входу для перегляду
 # From plugin {plugin}
@@ -8025,6 +8035,8 @@ admin-navigation = Навігація
 admin-backups = Резервні копії
 # Plugins
 admin-plugins = Плагіни
+# Bots
+admin-bots = Боти
 # Federation
 admin-federation = Федерація
 # AI
@@ -8633,6 +8645,84 @@ admin-find_a_badge = Знайти відзнаку
 admin-no_badges_match = Таких відзнак немає.
 # Use New badge above to add one.
 admin-use_new_badge_above_to_add_one = Додайте її кнопкою «Нова відзнака» вгорі.
+# Blocked search engines drop the forum from their results.
+admin-blocked_search_engines_drop_the_forum_from_their_results = Заблоковані пошукові системи прибирають форум зі своїх результатів.
+# AI training
+admin-ai_training = Навчання ШІ
+# They collect text to train AI models.
+admin-they_collect_text_to_train_ai_models = Збирають тексти для навчання моделей ШІ.
+# AI assistants and AI search
+admin-ai_assistants_and_ai_search = Помічники та пошук зі ШІ
+# They fetch pages to answer a person's question.
+admin-they_fetch_pages_to_answer_a_person_s_question = Завантажують сторінки, щоб відповісти на запитання людини.
+# SEO tools
+admin-seo_tools = Інструменти SEO
+# They analyse links for marketing services.
+admin-they_analyse_links_for_marketing_services = Аналізують посилання для маркетингових сервісів.
+# A blocked one shows links to the forum without a card.
+admin-a_blocked_one_shows_links_to_the_forum_without_a_card = Заблокований показує посилання на форум без картки.
+# Archivers
+admin-archivers = Архіватори
+# Uptime monitors
+admin-uptime_monitors = Монітори доступності
+# “Block all” leaves these alone.
+admin-block_all_leaves_these_alone = «Блокувати всіх» їх не зачіпає.
+# Other crawlers
+admin-other_crawlers = Інші роботи
+# Not on the forum's list, known by the name they give.
+admin-not_on_the_forum_s_list_known_by_the_name_they_give = Немає в списку форуму, відомі за назвою, яку самі вказують.
+# Block {name}?
+admin-block_name = Заблокувати { $name }?
+# Block all crawlers?
+admin-block_all_crawlers = Заблокувати всіх роботів?
+# Search engines included: the forum drops out of their results, except for the ones you then allow. Allow them first if you want to keep them.
+admin-search_engines_included_the_forum_drops_out_of_their = Зокрема пошукові системи: форум зникне з їхніх результатів, крім тих, які ви потім дозволите. Спершу дозвольте їх, якщо хочете зберегти.
+# Which crawlers may read the forum, and how often they come. Members and federated servers are never blocked.
+admin-which_crawlers_may_read_the_forum_and_how_often_they = Які роботи можуть читати форум і як часто вони приходять. Учасників і сервери федерації ніколи не блокують.
+# View robots.txt
+admin-view_robots_txt = Переглянути robots.txt
+# Access
+admin-access = Доступ
+# Allow all
+admin-allow_all = Пускати всіх
+# Block all
+admin-block_all = Блокувати всіх
+# robots.txt only asks, and some bots ignore it. This answers them with an error.
+admin-robots_txt_only_asks_and_some_bots_ignore_it_this = robots.txt лише просить, і деякі боти це ігнорують. Тут вони отримують помилку.
+# Clear all choices
+admin-clear_all_choices = Скинути весь вибір
+# Bot
+admin-bot = Бот
+# Visits, 7 days
+admin-visits_7_days = Візити, 7 днів
+# Visits, 30 days
+admin-visits_30_days = Візити, 30 днів
+# Refused, 30 days
+admin-refused_30_days = Відхилені, 30 днів
+# Last seen
+admin-last_seen = Востаннє
+# Allowed
+admin-allowed = Дозволено
+# {allowed} of {total} allowed
+admin-allowed_of_total_allowed = Дозволено { $allowed } з { $total }
+# Allow all: {name}
+admin-allow_all_name = Пускати всіх: { $name }
+# A name for robots.txt only: it has no visits of its own.
+admin-a_name_for_robots_txt_only_it_has_no_visits_of_its_own = Назва лише для robots.txt: власних візитів не має.
+# Allow {name}
+admin-allow_name = Дозволити { $name }
+# Visits are pages read. Scripts and tools, not listed above, read {n} in 30 days.
+admin-visits_are_pages_read_scripts_and_tools_not_listed = Візити — це прочитані сторінки. Скрипти та інструменти, яких немає вище, прочитали за 30 днів: { $n }.
+# Your rules
+admin-your_rules = Ваші правила
+# The blocked bots and the sitemap line are added to these.
+admin-the_blocked_bots_and_the_sitemap_line_are_added_to_these = До них додаються заблоковані боти та рядок карти сайту.
+# The file as served
+admin-the_file_as_served = Файл у тому вигляді, в якому віддається
+# Reset to default
+admin-reset_to_default = Повернути типове
+# Block
+admin-block = Заблокувати
 # All members
 admin-all_members = Усі учасники
 # Chosen groups
@@ -9999,8 +10089,6 @@ admin-search_members = Шукати учасників
 admin-username_or_email = Ім’я користувача або пошта
 # Sort by
 admin-sort_by = Сортувати за
-# Last seen
-admin-last_seen = Востаннє
 # Trust
 admin-trust = Довіра
 # Joined
@@ -10643,8 +10731,6 @@ admin-security_contact = Контакт із безпеки
 admin-security_policy_url = URL політики безпеки
 # Unicode usernames
 admin-unicode_usernames = Імена користувачів у Unicode
-# Ai crawlers
-admin-ai_crawlers = Роботи ШІ
 # Robots txt
 admin-robots_txt = robots.txt
 # Indexnow enabled

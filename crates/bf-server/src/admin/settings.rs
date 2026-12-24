@@ -123,6 +123,9 @@ pub(crate) fn check_value(key: &str, value: &Value) -> AppResult<()> {
     if key == "site_name" && value.as_str().is_some_and(|s| s.trim().is_empty()) {
         return Err(AppError::Validation("The site needs a name.".into()));
     }
+    if key == "bot_rules" && value.as_str().is_some_and(|s| bf_core::bots::parse_rules(s).is_none()) {
+        return Err(AppError::Validation("These crawler rules cannot be read.".into()));
+    }
     if key == "nav_links"
         && let Some(json) = value.as_str()
     {

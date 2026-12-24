@@ -27,12 +27,15 @@ const ON_PAGES = {
   "/federation": { keys: ["federation_enabled", "federation_*"] },
   "/maintenance": { keys: ["offline", "offline_message"] },
 };
-// Named like a feature's, but not its settings: one posts the forum's news elsewhere, the other
-// is about search engines.
-const NOT_THEIRS = new Set(["chat_webhook_url", "ai_crawlers"]);
+// Named like a feature's, but not its settings: it posts the forum's news elsewhere.
+const NOT_THEIRS = new Set(["chat_webhook_url"]);
 
 /** Settings a page edits with controls of its own, which Settings therefore leaves out. */
 export const OWN_CONTROLS = {
+  bot_policy: "/bots",
+  bot_rules: "/bots",
+  bot_refuse: "/bots",
+  robots_txt: "/bots",
   nav_links: "/navigation",
   ads_txt: "/ads",
   default_theme_id: "/themes",
@@ -99,14 +102,12 @@ export const CODE_LANG = {
   custom_head_html: "html",
   custom_footer_html: "html",
   custom_code_hosts: "hosts",
-  robots_txt: "robots",
 };
 export const CODE = {
   custom_css: 12,
   custom_head_html: 12,
   custom_footer_html: 12,
   custom_code_hosts: 12,
-  robots_txt: 12,
 };
 
 /** The tables are built on first use: their text is translated when it is made, so it has to
@@ -439,8 +440,8 @@ function build() {
     [
       "search",
       tr("Search engines"),
-      tr("How search engines and crawlers find the forum. robots.txt itself is under Custom code"),
-      ["indexnow_enabled", "indexnow_key", "ai_crawlers"],
+      tr("How search engines find the forum. Which crawlers may come in is on the Bots page"),
+      ["indexnow_enabled", "indexnow_key"],
     ],
     [
       "privacy",
@@ -647,6 +648,9 @@ function build() {
     custom_head_html: tr("HTML in <head>"),
     custom_footer_html: tr("HTML after the footer"),
     custom_code_hosts: tr("Allowed hosts"),
+    bot_policy: tr("Bots without a choice of their own"),
+    bot_rules: tr("Choices for single bots"),
+    bot_refuse: tr("Refuse blocked bots"),
     robots_txt: "robots.txt",
     login_required: tr("Require login to view"),
   };

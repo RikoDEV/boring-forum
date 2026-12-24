@@ -84,7 +84,7 @@ pub const CHOICES: [(&str, &[&str]); 12] = [
     ("og_template", &crate::og::TEMPLATES),
     ("edit_history_visible_to", &["everyone", "members", "author", "staff"]),
     ("hotlink_protection", &["off", "files", "all"]),
-    ("ai_crawlers", &["allow", "block"]),
+    ("bot_policy", &["allow", "block"]),
     ("nofollow_links", &["all", "external", "none"]),
     ("ai_spam_action", &["flag", "hold", "hide"]),
     ("post_style", &["classic", "discourse"]),

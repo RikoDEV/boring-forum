@@ -65,6 +65,7 @@
         ["/backups", tr("Backups"), "archive"],
         ["/plugins", tr("Plugins"), "wrench"],
         ["/webhooks", tr("Webhooks"), "zap"],
+        ["/bots", tr("Bots"), "cpu"],
         ["/federation", tr("Federation"), "globe"],
         ["/ai", tr("AI"), "sparkles"],
         ["/automations", tr("Automation"), "rocket"],

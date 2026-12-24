@@ -256,6 +256,7 @@ keeps the data.
 | Uploads no post, avatar or app uses | 7, fixed | |
 | Failed sign-ins, search log, error log | 90, fixed | |
 | CSP reports, counted from the last time one was seen | 90, fixed | |
+| Crawler visit counts (Bots page) | 180, fixed | |
 | Sent mail; webhook deliveries that finished | 30, fixed | |
 | Mail that failed 5 or more times; webhooks still pending | 30, fixed | |
 | Expired sessions (by date); expired API keys | at once; 30, fixed | |

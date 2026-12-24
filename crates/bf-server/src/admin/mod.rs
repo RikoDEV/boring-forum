@@ -7,6 +7,7 @@ use axum::Router;
 pub mod announcements;
 pub mod api;
 pub mod backups;
+pub mod bots;
 pub mod bulk_mail;
 pub mod dashboard;
 pub mod emoji;
@@ -32,6 +33,7 @@ pub fn router() -> Router<AppState> {
         .merge(announcements::router())
         .merge(api::router())
         .merge(backups::router())
+        .merge(bots::router())
         .merge(bulk_mail::router())
         .merge(dashboard::router())
         .merge(suggestions::router())
