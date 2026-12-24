@@ -39,10 +39,10 @@
         <h1>{% if let Some(d) = display_name %}{{ d }} <span class="muted small">@{{ username }}</span>{% else %}{{ username }}{% endif %}</h1>
         {%- if !name_history.is_empty() %}<button type="button" class="bf-icon-btn" data-dialog="name-history" aria-label="{{ layout.t.msg("Username history") }}">{{ layout.icon("history")|safe }}</button>{% endif %}
       </div>
-      <span class="bf-badge"{% if let Some(c) = group_colour %} data-group-colour="{{ c }}"{% endif %}>
+      <span class="bf-badge{% if group_colour.is_none() %} is-accent{% endif %}"{% if let Some(c) = group_colour %} data-group-colour="{{ c }}"{% endif %}>
         {%- if let Some(src) = group_image %}<img class="bf-group-image" src="{{ src }}" alt="" width="20" height="20">{% else if let Some(i) = group_icon %}{{ layout.icon(i)|safe }}{% endif %}{{ group -}}
       </span>
-      {%- for (name, colour, slug) in extra_groups %}<a class="bf-badge" href="/g/{{ slug }}"{% if let Some(c) = colour %} data-group-colour="{{ c }}"{% endif %}>{{ name }}</a>{% endfor %}
+      {%- for (name, colour, slug) in extra_groups %}<a class="bf-badge{% if colour.is_none() %} is-accent{% endif %}" href="/g/{{ slug }}"{% if let Some(c) = colour %} data-group-colour="{{ c }}"{% endif %}>{{ name }}</a>{% endfor %}
       {%- if let Some(until) = suspended %} <span class="bf-badge is-bad">{% if let Some(u) = until %}{{ layout.t.msg("Suspended until") }} {{ u }}{% else %}{{ layout.t.msg("Suspended permanently") }}{% endif %}</span>{% endif %}
       {%- if let Some(until) = silenced %} <span class="bf-badge is-warn">{% if let Some(u) = until %}{{ layout.t.msg("Silenced until") }} {{ u }}{% else %}{{ layout.t.msg("Silenced permanently") }}{% endif %}</span>{% endif %}
       {%- if let Some(t) = title %} <span class="muted small">· {{ t }}</span>{% endif %}

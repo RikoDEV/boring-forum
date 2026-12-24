@@ -82,17 +82,6 @@
   font-size: var(--bf-text-xs);
 }
 
-.bf-hc-group {
-  padding-inline: var(--bf-space-2);
-  border-radius: var(--bf-radius-pill);
-  line-height: 1.25rem;
-  font-weight: 600;
-  --bf-hc-group: var(--bf-color-muted);
-
-  background: color-mix(in srgb, var(--bf-hc-group) 16%, transparent);
-  color: color-mix(in srgb, var(--bf-hc-group) 70%, var(--bf-color-text));
-}
-
 .bf-hc-title {
   margin-block-start: var(--bf-space-0);
   color: var(--bf-color-muted);

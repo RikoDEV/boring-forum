@@ -2,6 +2,7 @@
 // active they are, their latest badges, and Follow / Message / Profile. The card stays while the
 // pointer is on it, so its buttons can be used; Escape or moving away closes it.
 import { announce, countParts, csrf, el, icon, tn, toast, tr, userLink, when } from "./dom.js";
+import { groupColours } from "./ink.js";
 
 /// A badge medal as the profile draws it: a coloured shape for its tier, its icon, and its number.
 function medal({ tier, icon: name, color = 0, level = 0, rare = false, label }) {
@@ -84,8 +85,15 @@ function build(u) {
   who.append(name);
   const line = el("div", { class: "bf-hc-line" });
   if (u.display_name) line.append(el("span", { class: "muted" }, `@${u.username}`));
-  const group = el("span", { class: "bf-hc-group" }, u.group);
-  if (u.group_colour) group.style.setProperty("--bf-hc-group", u.group_colour);
+  // The badge the profile draws: the group's picture or icon, then its name, in its colour, or in the
+  // accent the posts use for a group without one.
+  const group = el("span", { class: "bf-badge" });
+  if (u.group_colour) group.dataset.groupColour = u.group_colour;
+  else group.classList.add("is-accent");
+  if (u.group_image)
+    group.append(el("img", { class: "bf-group-image", src: u.group_image, alt: "", width: 20, height: 20 }));
+  else if (u.group_icon) group.append(icon(u.group_icon));
+  group.append(u.group);
   line.append(group);
   who.append(line);
   if (u.title) who.append(el("div", { class: "bf-hc-title" }, u.title));
@@ -361,6 +369,7 @@ export function hovercards() {
         (e) => !card?.contains(e.relatedTarget) && e.relatedTarget !== anchor && closeSoon(),
       );
       document.body.append(card);
+      groupColours(card); // measured against the card, so only once it is in the page
       place(card, a);
     }, delay);
   };

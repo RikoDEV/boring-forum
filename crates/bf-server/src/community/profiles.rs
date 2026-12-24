@@ -527,7 +527,7 @@ async fn user_card(State(state): State<AppState>, v: Viewer, Path(name): Path<St
             json!({ "name": v.t().msg(&name), "tier": tier, "icon": icon, "color": color, "level": level, "rare": rare })
         })
         .collect();
-    let colour = p.group_colour.and_then(safe_colour);
+    let style = crate::community::directory::group_style(p.group_colour, p.group_icon, p.group_image);
     let step = rank_step(state.settings().str("rank_names"), p.reputation);
     let bio = p.about_html.as_deref().map(|h| bf_seo::excerpt(h, 180)).filter(|b| !b.is_empty());
     let rank = v.t().rank_name(&rank_name(state.settings().str("rank_names"), p.reputation));
@@ -538,7 +538,9 @@ async fn user_card(State(state): State<AppState>, v: Viewer, Path(name): Path<St
         "title": p.title,
         "url": profile_path(p.id.get(), &p.username),
         "group": v.t().group_name(&p.group_name),
-        "group_colour": colour,
+        "group_colour": style.colour,
+        "group_icon": style.icon,
+        "group_image": style.image,
         "groups": extra_groups(pool, &v.t(), p.id.get()).await.unwrap_or_default().into_iter().map(|(name, colour, slug)| json!({ "name": name, "colour": colour, "slug": slug })).collect::<Vec<_>>(),
         "rank": Some(rank).filter(|r| !r.is_empty()),
         "rank_tier": step.2,
