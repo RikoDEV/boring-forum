@@ -485,7 +485,7 @@ jobs:
           if-no-files-found: ignore
 
   # A short pass of every fuzz target, from one build, when a crate they exercise changed. The long
-  # nightly pass is in nightly.yml; both keep one corpus, so each run continues from the last.
+  # nightly pass is in nightly.yml and keeps the corpus; this one starts from a sample of it.
   fuzz:
     needs: changes
     if: needs.changes.outputs.fuzz == 'true'
@@ -504,11 +504,20 @@ jobs:
       - name: Install cargo-fuzz
         # rust-cache keeps ~/.cargo/bin, so this compiles only when the cache is cold.
         run: cargo install cargo-fuzz --locked
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # Read only: the nightly pass keeps the corpus, and a trimmed one must not replace it.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: fuzz/corpus
           key: fuzz-corpus-${{ github.run_id }}
           restore-keys: fuzz-corpus-
+      # libFuzzer runs every saved input before it fuzzes, whatever the time budget says: tens of
+      # thousands took 7 minutes a target and left no time to fuzz. The smallest 2000 are kept.
+      - name: Trim the corpus
+        run: |
+          for dir in fuzz/corpus/*/; do
+            [ -d "$dir" ] || continue
+            (cd "$dir" && ls -S | head -n -2000 | xargs -r rm -f --)
+          done
       - name: Every target for 60 seconds
         run: bash scripts/fuzz-all.sh 60
       - name: Upload any crash
