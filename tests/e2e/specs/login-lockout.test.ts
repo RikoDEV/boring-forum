@@ -109,7 +109,8 @@ describe("account-wide lock from many addresses", () => {
     // the address they registered from.
     const owner = await attempt(forum, "198.51.100.99", "lockwide", PASSWORD);
     expect(owner.signedIn).toBe(true);
-  });
+    // Over thirty password checks, one after another: too slow for the usual limit on a CI runner.
+  }, 120_000);
 });
 
 describe("request rate limit", () => {

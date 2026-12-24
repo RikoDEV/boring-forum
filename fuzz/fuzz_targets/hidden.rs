@@ -19,13 +19,16 @@ fuzz_target!(|data: &[u8]| {
     let (public_source, hidden) = bf_cook::split_hidden(raw);
     let public_html = bf_cook::cook(&public_source).html;
 
+    // Cooking drops NUL characters, so public words split by one come out whole.
+    let written = public_source.replace('\0', "");
+
     // Whatever was hidden must be absent from what everyone can read. Short fragments are
     // skipped: a one-character hidden block legitimately shares characters with normal text.
     // So are blocks whose text the public source also holds outside any block (a post may repeat
     // a sentence both inside and outside a `[hide]`): that copy is public by the writer's choice.
     for block in &hidden {
         let trimmed = block.trim();
-        if trimmed.len() >= 12 && !public_source.contains(trimmed) {
+        if trimmed.len() >= 12 && !written.contains(trimmed) {
             assert!(
                 !public_html.contains(trimmed),
                 "a hidden block leaked into public HTML\n  hidden: {trimmed:?}\n  input:  {raw:?}"
