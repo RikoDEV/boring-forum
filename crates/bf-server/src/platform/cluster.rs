@@ -1,5 +1,5 @@
 //! Several nodes behind one load balancer (`BF_CLUSTER=1`): realtime messages, microcache
-//! clears and announcement and plugin reloads cross over Postgres `LISTEN/NOTIFY`. With one node
+//! clears and reloads of what each node keeps in memory cross over Postgres `LISTEN/NOTIFY`. With one node
 //! nothing here runs: no extra connection, no extra query.
 
 use crate::state::AppState;
@@ -74,8 +74,20 @@ pub fn spawn(state: &AppState) {
 
 static ANNOUNCE: std::sync::OnceLock<(mpsc::UnboundedSender<String>, String)> = std::sync::OnceLock::new();
 
-/// Tells the other nodes that `kind` changed (`announcements`, `forum`, `push_key`, `plugins`); a
-/// no-op on a single node.
+/// After a change in the admin panel: themes and schemes, site texts, emoji, page addresses,
+/// reactions, report reasons and the rest are held in memory, so the other nodes read them again.
+pub async fn after_admin_write(req: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
+    let write = !matches!(*req.method(), axum::http::Method::GET | axum::http::Method::HEAD)
+        && req.uri().path().starts_with("/api/v1/admin/");
+    let res = next.run(req).await;
+    if write && res.status().is_success() {
+        notify("site");
+    }
+    res
+}
+
+/// Tells the other nodes that `kind` changed (`announcements`, `forum`, `push_key`, `plugins`,
+/// `site`); a no-op on a single node.
 pub fn notify(kind: &str) {
     if let Some((tx, node)) = ANNOUNCE.get() {
         let _ = tx.send(json!({ "node": node, "kind": kind }).to_string());
@@ -109,9 +121,7 @@ async fn listen(pool: &sqlx::PgPool, state: &AppState, node: &str, again: bool) 
             state.forum.invalidate_local();
             state.microcache.clear_local();
             state.reload_push_key().await;
-            if let Err(e) = crate::admin::announcements::load_announcements_local(state).await {
-                tracing::warn!(error = ?e, "announcements not reloaded");
-            }
+            state.reload_cached_site_data().await;
             continue;
         };
         let Ok(v) = serde_json::from_str::<Value>(n.payload()) else { continue };
@@ -133,6 +143,7 @@ async fn listen(pool: &sqlx::PgPool, state: &AppState, node: &str, again: bool) 
             }
             Some("push_key") => state.reload_push_key().await,
             Some("plugins") => reload_plugins(state).await,
+            Some("site") => state.reload_cached_site_data().await,
             Some("announcements") => {
                 if let Err(e) = crate::admin::announcements::load_announcements_local(state).await {
                     tracing::warn!(error = ?e, "announcements not reloaded");

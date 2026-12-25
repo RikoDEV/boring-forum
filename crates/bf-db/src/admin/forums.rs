@@ -278,6 +278,16 @@ pub async fn set_node_icon(pool: &PgPool, id: i64, icon: &str, image: &str) -> R
         > 0)
 }
 
+/// Where a link forum leads; other kinds are left alone.
+pub async fn set_link_url(pool: &PgPool, node: i64, url: &str) -> Result<(), Error> {
+    sqlx::query("UPDATE nodes SET redirect_url = $2 WHERE id = $1 AND kind = 'link'")
+        .bind(node)
+        .bind(url)
+        .execute(pool)
+        .await
+        .map(|_| ())
+}
+
 /// Allowed prefixes for a forum, from `nodes.settings->'prefixes'`.
 pub async fn forum_prefixes(pool: &PgPool, node: i64) -> Result<Vec<String>, Error> {
     let v: Option<serde_json::Value> = sqlx::query_scalar("SELECT settings->'prefixes' FROM nodes WHERE id = $1")

@@ -47,7 +47,9 @@ use self::actors::{
 };
 use self::discovery::{host_meta, nodeinfo, nodeinfo_links, webfinger};
 use self::inbox::{create_reply, inbox, local_post_for, local_target};
-use self::manage::{admin_add_mirror, admin_mirrors, admin_remove_mirror, fediverse_page, move_account, save_aliases};
+use self::manage::{
+    admin_add_mirror, admin_mirrors, admin_remove_mirror, cancel_move, fediverse_page, move_account, save_aliases,
+};
 use self::objects::{absolute, actor_uri, audience, federable_post, note_json, note_uri, public_forum, reply_target};
 use self::outbound::{blocked, domain_of, enqueue, fetch, remote_actor, str_of};
 use self::signatures::{key_for, parse_signature, public_key_pem, sign, signing_string, verify_with};
@@ -85,6 +87,7 @@ pub fn router() -> Router<AppState> {
         .route("/settings/fediverse", get(fediverse_page))
         .route("/settings/fediverse/aliases", post(save_aliases))
         .route("/settings/fediverse/move", post(move_account))
+        .route("/settings/fediverse/move/cancel", post(cancel_move))
 }
 
 const AS_PUBLIC: &str = "https://www.w3.org/ns/activitystreams#Public";

@@ -203,6 +203,16 @@ pub async fn delete_reaction(pool: &PgPool, id: i64) -> Result<ReactionDelete, E
         Some((false, Some(_))) => return Ok(ReactionDelete::FromPlugin),
         Some((false, None)) => {}
     }
+    // What each author was given with it comes off their reputation again.
+    sqlx::query(
+        "UPDATE users u SET reputation = u.reputation - s.score
+         FROM (SELECT p.author_id, sum(l.score)::int AS score FROM post_likes l JOIN posts p ON p.id = l.post_id
+               WHERE l.reaction_id = $1 GROUP BY p.author_id) s
+         WHERE u.id = s.author_id",
+    )
+    .bind(id)
+    .execute(&mut *tx)
+    .await?;
     sqlx::query(
         "WITH gone AS (DELETE FROM post_likes WHERE reaction_id = $1 RETURNING post_id),
               per AS (SELECT post_id, count(*)::int AS n FROM gone GROUP BY post_id),

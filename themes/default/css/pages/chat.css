@@ -809,3 +809,8 @@ main:has(> .bf-chat) .bf-browsing {
   display: grid;
   gap: var(--bf-space-0);
 }
+
+/* The message a copied link leads to. */
+.chat-message.is-linked {
+  background: var(--bf-color-accent-soft);
+}

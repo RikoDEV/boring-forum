@@ -541,7 +541,7 @@ pub(super) async fn update_post(
         &raw,
         &cooked.html,
         bf_cook::COOK_VERSION,
-        Some("Edited on the author's server"),
+        Some(bf_core::i18n::en("Edited on the author's server")),
     )
     .await
     .map_err(|e| e.to_string())?;
@@ -651,7 +651,9 @@ async fn handle_flag(state: &AppState, actor: &federation::RemoteActor, a: &Valu
         _ => Vec::new(),
     };
     let note: String = a.get("content").and_then(Value::as_str).unwrap_or_default().chars().take(500).collect();
-    let note = format!("Federated report from {}: {}", actor.domain, note.trim());
+    let from = bf_core::i18n::T::new(bf_core::i18n::site_language(state.settings().str("default_locale")))
+        .msgf("Federated report from {domain}", &[("domain", &actor.domain)]);
+    let note = format!("{from}: {}", note.trim());
     let limit = state.settings().int("federation_posts_per_hour");
     if federation::flags_from_domain_last_hour(pool, &actor.domain).await.map_err(|e| e.to_string())? >= limit {
         return Err("instance over its hourly limit".into());

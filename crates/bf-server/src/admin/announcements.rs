@@ -137,7 +137,9 @@ async fn banner(
         return Err(AppError::Validation("Only a public topic can be a banner.".into()));
     }
     let url = topic_path(t.id, &t.slug);
-    let body = format!("[Read the topic]({url})");
+    let label = bf_core::i18n::T::new(bf_core::i18n::site_language(state.settings().str("default_locale")))
+        .msg("Read the topic");
+    let body = format!("[{label}]({url})");
     let a = bf_db::admin::announcements::Announcement {
         id: 0,
         title: t.title.clone(),

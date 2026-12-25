@@ -524,7 +524,13 @@ async fn callback(
         let access = token["access_token"]
             .as_str()
             .ok_or_else(|| AppError::BadRequest("No access token from provider".into()))?;
-        fetch_user(&c, access).await?
+        let mut ext = fetch_user(&c, access).await?;
+        if c.provider.key == "microsoft" {
+            ext.email_verified = token["id_token"].as_str().is_some_and(|t| {
+                oauth::microsoft_email_verified(t, &c.client_id, bf_core::time::Utc::now().timestamp())
+            });
+        }
+        ext
     };
     let pool = state.db()?;
     let provider = c.provider.key;

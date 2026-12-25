@@ -78,6 +78,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/v1/admin/users/{id}/send-password-reset", axum::routing::post(member::send_reset))
         .route("/api/v1/admin/users/{id}/clear-profile", axum::routing::post(member::clear_profile))
         .route("/api/v1/admin/users/{id}/warn", axum::routing::post(member::warn))
+        .route("/api/v1/admin/users/{id}/warnings/{warning}", axum::routing::delete(member::revoke_warning))
         .route("/api/v1/admin/users/{id}/notes", axum::routing::post(member::add_note))
         .route("/api/v1/admin/users/{id}/notes/{note}", axum::routing::delete(member::delete_note))
         .route("/api/v1/admin/users/{id}/ban", axum::routing::post(member::ban))

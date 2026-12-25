@@ -172,6 +172,14 @@ impl AppState {
     /// Loads everything kept in memory from the database: themes, texts, announcements, reactions,
     /// translations, ads and the rest. At start-up, and again after a restore replaced the data.
     pub async fn reload_site_data(&self) {
+        self.reload_cached_site_data().await;
+        if let Err(e) = crate::platform::plugins::reload(self).await {
+            tracing::warn!(error = %e, "plugin load failed");
+        }
+    }
+
+    /// The same without the plugins, which are compiled again only when they change.
+    pub(crate) async fn reload_cached_site_data(&self) {
         let Some(pool) = &self.pool else { return };
         if let Err(e) = crate::admin::themes::reload(self).await {
             tracing::warn!(error = %e, "theme load failed");
@@ -193,9 +201,6 @@ impl AppState {
         }
         if let Err(e) = crate::moderation::report_reasons::load(self).await {
             tracing::warn!(error = %e, "report reason load failed");
-        }
-        if let Err(e) = crate::platform::plugins::reload(self).await {
-            tracing::warn!(error = %e, "plugin load failed");
         }
         if let Err(e) = crate::admin::text_overrides::load_overrides(pool).await {
             tracing::warn!(error = %e, "text overrides load failed");

@@ -304,8 +304,18 @@ pub(crate) async fn finish(
     {
         return Err(AppError::Forbidden);
     }
+    // Checked again here: several sign-ups can wait at once, and none of them counts until
+    // its link is followed.
+    if let Some(msg) = ip_cap_problem(state, pool, v.ip, &v.t()).await? {
+        return Ok(Some(finish_page(state, v, token, &p.username, Some(msg))));
+    }
+    let (local, domain) = auth::email_alias_key(&p.email);
+    let owner = users::email_alias_owner(pool, &local, &domain).await.db()?;
     if !signups::take(pool, &digest, &p.email).await.db()? {
         return Ok(None);
+    }
+    if let Some(owner_email) = owner {
+        return already_registered(state, v, pool, &owner_email).await.map(Some);
     }
     let new = NewAccount {
         username: p.username,

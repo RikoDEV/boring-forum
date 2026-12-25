@@ -27,6 +27,9 @@ type Times = (Option<Timestamp>, Option<Timestamp>);
 /// Backers listed under an idea before the rest are summarised.
 pub(super) const SHOWN_VOTERS: i64 = 12;
 
+/// How many posts one page of a Q&A topic holds, ranked as they are.
+const QA_PAGE: i64 = 500;
+
 pub(super) async fn render_topic(
     State(state): State<AppState>,
     v: Viewer,
@@ -77,28 +80,32 @@ pub(super) async fn render_topic(
     // The author of a deleted topic sees the topic's first post, greyed, and nothing else of it.
     let own_deleted = !moderator && t.state == "deleted";
     let mode = tree.node(t.node_id).map_or("discussion", |n| n.mode.as_str()).to_owned();
-    // Q&A: one page, the question, the accepted answer, then answers by votes.
+    // Q&A: the question, the accepted answer, then answers by votes, `QA_PAGE` to a page.
     let qa = mode == "qa";
-    if qa && page_n > 1 {
-        return Ok(Redirect::to(&topic_path(id, &t.slug)).into_response());
-    }
     let viewer_id = v.user.as_ref().map(|u| u.id);
     let mut rows = if own_deleted {
         posts::first_post(pool, id, viewer_id.map(bf_core::ids::UserId::get)).await.db()?
     } else if qa {
-        posts::topic_posts_ranked(pool, id, 500, moderator, viewer_id.map(bf_core::ids::UserId::get)).await.db()?
+        let offset = (page_n - 1).max(0).saturating_mul(QA_PAGE);
+        let viewer = viewer_id.map(bf_core::ids::UserId::get);
+        posts::topic_posts_ranked(pool, id, QA_PAGE + 1, offset, moderator, viewer).await.db()?
     } else {
         posts::topic_posts(pool, id, from, per_page + 1, moderator, viewer_id.map(bf_core::ids::UserId::get))
             .await
             .db()?
     };
     // A page is a range of post numbers, so one can be empty when all its posts are hidden.
-    if i64::from(from) > i64::from(t.highest_post_number) && page_n > 1 {
+    if page_n > 1 && (if qa { rows.is_empty() } else { i64::from(from) > i64::from(t.highest_post_number) }) {
         return Err(AppError::NotFound);
     }
-    let has_next = !qa && !own_deleted && i64::from(t.highest_post_number) >= i64::from(from) + per_page;
+    let has_next = !own_deleted
+        && if qa {
+            rows.len() as i64 > QA_PAGE
+        } else {
+            i64::from(t.highest_post_number) >= i64::from(from) + per_page
+        };
     let on_page = if qa {
-        rows.len()
+        rows.len().min(QA_PAGE as usize)
     } else {
         rows.iter().take_while(|p| i64::from(p.post_number) < i64::from(from) + per_page).count()
     };
@@ -552,6 +559,15 @@ pub(super) async fn post_views(
         && !v.actor.silenced
         && tree.node(t.node_id).is_some_and(|n| n.kind != "archive")
         && tree.perms(&v.actor, t.node_id).has(Perms::REPLY);
+    // And within the time their group, or the site, gives for it.
+    let edit_minutes = match &v.user {
+        Some(u) if writes_here && !moderator => {
+            let group = bf_db::accounts::limits::limits(pool, &u.groups).await.db()?;
+            Some(group.edit_minutes.unwrap_or_else(|| state.settings().int("edit_time_limit_minutes")))
+        }
+        _ => None,
+    };
+    let now = bf_core::time::Utc::now();
     let post_ids: Vec<i64> = rows.iter().map(|p| p.id).collect();
     let timeline: std::collections::HashMap<i64, Times> =
         posts::post_timeline(pool, &post_ids).await.db()?.into_iter().map(|(id, a, b)| (id, (a, b))).collect();
@@ -588,7 +604,8 @@ pub(super) async fn post_views(
                 cooked: if p.state == "visible" || p.state == "hidden" || (p.state == "deleted" && see_deleted) {
                     nofollow.apply(&p.cooked, p.author_trust_level.map(i64::from)).into_owned()
                 } else {
-                    format!("<p><em>[{}]</em></p>", p.state)
+                    let word = if p.state == "pending" { t_lang.msg("[pending]") } else { t_lang.msg("[deleted]") };
+                    format!("<p><em>{}</em></p>", bf_core::html::esc(&word))
                 },
                 hidden_reason: (p.state == "hidden").then(|| p.hidden_reason.clone().unwrap_or_default()),
                 reply_to: p.reply_to_number.map(|n| (n, p.reply_to_author.clone().unwrap_or_else(|| "deleted".into()))),
@@ -600,12 +617,18 @@ pub(super) async fn post_views(
                 edited: p.edit_count > 0,
                 can_edit: p.state != "deleted"
                     && (moderator
-                        || (writes_here && uid.is_some() && p.author_id == uid.map(bf_core::ids::UserId::get))
-                        || (writes_here
-                            && p.wiki
-                            && v.user.as_ref().is_some_and(|u| {
-                                i64::from(u.trust_level) >= state.settings().int("wiki_min_trust_level")
-                            }))),
+                        || (p.state == "visible"
+                            && !p.edit_locked
+                            && writes_here
+                            && ((uid.is_some()
+                                && p.author_id == uid.map(bf_core::ids::UserId::get)
+                                && edit_minutes.is_some_and(|limit| {
+                                    crate::forum::posting::within_edit_window(p.created_at, now, limit)
+                                }))
+                                || (p.wiki
+                                    && v.user.as_ref().is_some_and(|u| {
+                                        i64::from(u.trust_level) >= state.settings().int("wiki_min_trust_level")
+                                    }))))),
                 wiki: p.wiki,
                 signature: p.author_signature.clone().filter(|_| state.settings().bool("signatures_enabled")),
                 ignored: p.ignored,

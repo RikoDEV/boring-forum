@@ -779,8 +779,9 @@ async fn mute_topic(State(state): State<AppState>, v: Viewer, Path(token): Path<
 /// A bare confirmation page, for links followed from an email.
 fn done_page(t: &T, title: &str, line: &str) -> Response {
     let html = format!(
-        "<!doctype html><html lang=\"{}\"><title>{}</title><p>{}</p>",
+        "<!doctype html><html lang=\"{}\" dir=\"{}\"><title>{}</title><p>{}</p>",
         t.locale,
+        t.dir(),
         bf_core::html::esc(title),
         bf_core::html::esc(line)
     );

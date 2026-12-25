@@ -1478,6 +1478,24 @@ msg-a_trust_level_requirement_is_out_of_range = Une exigence de niveau de confia
 msg-level_0_is_where_everyone_starts_and_has_no_requirements = Le niveau 0 est le point de départ de tous et n’a aucune exigence.
 # A level can only be earned when the level below it is earned too.
 msg-a_level_can_only_be_earned_when_the_level_below_it_is = Un niveau ne s’obtient que si le niveau inférieur est aussi atteint.
+# the passkey data could not be read
+msg-the_passkey_data_could_not_be_read = les données de la clé d'accès sont illisibles
+# wrong ceremony type
+msg-wrong_ceremony_type = type de cérémonie incorrect
+# challenge mismatch
+msg-challenge_mismatch = le défi ne correspond pas
+# origin mismatch
+msg-origin_mismatch = l'origine ne correspond pas
+# relying party mismatch
+msg-relying_party_mismatch = la partie de confiance ne correspond pas
+# user was not present
+msg-user_was_not_present = l'utilisateur n'était pas présent
+# only ES256 passkeys are supported
+msg-only_es256_passkeys_are_supported = seules les clés d'accès ES256 sont prises en charge
+# bad signature
+msg-bad_signature = signature non valide
+# sign count went backwards; the authenticator may be cloned
+msg-sign_count_went_backwards_the_authenticator_may_be = le compteur de signatures a reculé ; l'authentificateur a peut-être été cloné
 # First Chat
 msg-first_chat = Premier chat
 # Sent a chat message
@@ -2738,6 +2756,8 @@ msg-pick_a_listed_language_a_text_size_from_90_to_125_and_a = Choisissez une lan
 msg-hours_run_from_0_to_23 = Les heures vont de 0 à 23.
 # Choose up to a year.
 msg-choose_up_to_a_year = Choisissez un an au plus.
+# Two-factor setup QR code
+msg-two_factor_setup_qr_code = Code QR de configuration à deux facteurs
 # {browser} on {system}
 msg-browser_on_system = { $browser } sur { $system }
 # Signed out.
@@ -2752,8 +2772,8 @@ msg-your_settings_were_saved = Vos paramètres ont été enregistrés.
 msg-no_expiry = sans expiration
 # expired
 msg-expired = expiré
-# expires {date}
-msg-expires_date = expire le { $date }
+# expires
+msg-expires_2 = expire
 # never
 msg-never_2 = jamais
 # unknown choice
@@ -2782,6 +2802,8 @@ msg-signatures_cannot_contain_images = Les signatures ne peuvent pas contenir d�
 msg-an_announcement_needs_a_title_and_at_most_5000 = Une annonce nécessite un titre et au plus 5000 caractères.
 # Only a public topic can be a banner.
 msg-only_a_public_topic_can_be_a_banner = Seul un sujet public peut être une bannière.
+# Read the topic
+msg-read_the_topic = Lire le sujet
 # Set up two-factor authentication before using the admin panel.
 msg-set_up_two_factor_authentication_before_using_the_admin = Configurez l’authentification à deux facteurs avant d’utiliser l’administration.
 # A backup or restore is already running.
@@ -3135,6 +3157,54 @@ msg-widget_deleted = Widget supprimé
 msg-widgets_rearranged = Widgets réorganisés
 # Plugin turned on
 msg-plugin_turned_on = Extension activée
+# Search index of meanings cleared
+msg-search_index_of_meanings_cleared = Index de recherche sémantique vidé
+# AI persona added
+msg-ai_persona_added = Persona IA ajoutée
+# AI persona changed
+msg-ai_persona_changed = Persona IA modifiée
+# AI persona deleted
+msg-ai_persona_deleted = Persona IA supprimée
+# Forum icon changed
+msg-forum_icon_changed = Icône du forum modifiée
+# Forum prefixes changed
+msg-forum_prefixes_changed = Préfixes du forum modifiés
+# Forum rules changed
+msg-forum_rules_changed = Règles du forum modifiées
+# Forum theme changed
+msg-forum_theme_changed = Thème du forum modifié
+# Bad email address cleared
+msg-bad_email_address_cleared = Adresse e-mail invalide réhabilitée
+# Plugin turned off
+msg-plugin_turned_off = Extension désactivée
+# Plugin installed
+msg-plugin_installed = Extension installée
+# Plugin upgraded
+msg-plugin_upgraded = Extension mise à jour
+# Plugin rolled back
+msg-plugin_rolled_back = Extension revenue à la version précédente
+# Plugin removed
+msg-plugin_removed = Extension supprimée
+# Plugin settings changed
+msg-plugin_settings_changed = Réglages de l'extension modifiés
+# Plugin permission changed
+msg-plugin_permission_changed = Autorisation de l'extension modifiée
+# Profile field added
+msg-profile_field_added = Champ de profil ajouté
+# Profile field changed
+msg-profile_field_changed = Champ de profil modifié
+# Profile fields reordered
+msg-profile_fields_reordered = Champs de profil réordonnés
+# Profile field deleted
+msg-profile_field_deleted = Champ de profil supprimé
+# Tag added
+msg-tag_added = Étiquette ajoutée
+# Tag renamed
+msg-tag_renamed = Étiquette renommée
+# Tag deleted
+msg-tag_deleted = Étiquette supprimée
+# Warning taken back
+msg-warning_taken_back = Avertissement retiré
 # Action: {action}
 msg-action_action = Action : { $action }
 # Reason
@@ -3344,6 +3414,30 @@ msg-you_have_count_unread_notifications = Vous avez { $count ->
     }.
 # The text must contain {name}.
 msg-the_text_must_contain_name = Le texte doit contenir { $name }.
+# See it
+msg-see_it = Le voir
+# Read
+msg-read = Lecture
+# Start topics
+msg-start_topics = Créer des sujets
+# Reply
+msg-reply = Répondre
+# Attach files
+msg-attach_files = Joindre des fichiers
+# Download
+msg-download = Télécharger
+# Moderate
+msg-moderate = Modérer
+# administrator: every permission
+msg-administrator_every_permission = administrateur : toutes les autorisations
+# scoped moderator of this forum
+msg-scoped_moderator_of_this_forum = modérateur de ce forum
+# silenced: read-only
+msg-silenced_read_only = réduit au silence : lecture seule
+# awaiting account approval: read-only
+msg-awaiting_account_approval_read_only = compte en attente d'approbation : lecture seule
+# a parent category is hidden from this member
+msg-a_parent_category_is_hidden_from_this_member = une catégorie parente est masquée pour ce membre
 # An address is up to three parts of lowercase letters, digits and dashes, like /about or /help/rules.
 msg-an_address_is_up_to_three_parts_of_lowercase_letters = Une adresse compte jusqu’à trois parties de minuscules, chiffres et tirets, comme /about ou /help/rules.
 # A page needs a title of up to 150 characters.
@@ -3514,6 +3608,8 @@ msg-too_many_files_in_the_package = Trop de fichiers dans le paquet.
 msg-the_package_is_too_large_when_unpacked = Le paquet est trop volumineux une fois décompressé.
 # The package has no theme.toml.
 msg-the_package_has_no_theme_toml = Le paquet n’a pas de theme.toml.
+# {name} is not text.
+msg-name_is_not_text = { $name } n'est pas du texte.
 # That area is not part of this page's layout.
 msg-that_area_is_not_part_of_this_page_s_layout = Cette zone ne fait pas partie de la mise en page de cette page.
 # That block only works on the home page.
@@ -4178,8 +4274,8 @@ msg-reported_messages = Messages signalés
 msg-reported_conversation = Conversation signalée
 # Report by {name}
 msg-report_by_name = Signalement de { $name }
-# deleted member
-msg-deleted_member = membre supprimé
+# Read the conversation
+msg-read_the_conversation = Lire la conversation
 # Reason: {reason}
 msg-reason_reason = Motif : { $reason }
 # Close report
@@ -4394,8 +4490,6 @@ msg-choose_at_most_n_options = Choisissez au plus { $n ->
 msg-a_topic_with_this_title_already_exists = Un sujet avec ce titre existe déjà.
 # post #{n}
 msg-post_n = message n° { $n }
-# Reply
-msg-reply = Répondre
 # A group rule needs a name, at least one condition and a group (not a staff group). Trust levels are set in Settings.
 msg-a_group_rule_needs_a_name_at_least_one_condition_and_a = Une règle de groupe nécessite un nom, au moins une condition et un groupe (hors équipe). Les niveaux de confiance se règlent dans les paramètres.
 # Referrals
@@ -4535,6 +4629,8 @@ msg-filter_must_be_follow_watch_or_mute = Le filtre doit être follow, watch ou 
 msg-this_provider_needs_its_address_and_token = Ce fournisseur exige son adresse et un jeton.
 # This provider needs a channel.
 msg-this_provider_needs_a_channel = Ce fournisseur exige un salon.
+# Test message from {site}
+msg-test_message_from_site = Message de test de { $site }
 # Chat integration rule {id} ({provider}) failed: {error}
 msg-chat_integration_rule_id_provider_failed_error = La règle d’intégration de chat { $id } ({ $provider }) a échoué : { $error }
 # Provider must be one of {n}.
@@ -4576,6 +4672,10 @@ msg-choose_a_forum_guests_can_read_what_arrives_there_is = Choisissez un forum l
 msg-that_is_a_person_not_a_group_or_community = C’est une personne, pas un groupe ni une communauté.
 # Another forum already mirrors that group.
 msg-another_forum_already_mirrors_that_group = Un autre forum reflète déjà ce groupe.
+# Untitled
+msg-untitled = Sans titre
+# Message from {by}
+msg-message_from_by = Message de { $by }
 # Could not find that group: {e}
 msg-could_not_find_that_group_e = Groupe introuvable : { $e }
 # Could not read the new account: {e}
@@ -4584,12 +4684,20 @@ msg-could_not_read_the_new_account_e = Impossible de lire le nouveau compte : { 
 msg-first_add_me_as_an_alias_also_known_as_on_the_new = Ajoutez d’abord { $me } comme alias (« aussi connu sous ») sur le nouveau compte.
 # This post was deleted on the server it came from.
 msg-this_post_was_deleted_on_the_server_it_came_from = Ce message a été supprimé sur son serveur d’origine.
+# Federated report from {domain}
+msg-federated_report_from_domain = Signalement fédéré de { $domain }
+# Edited on the author's server
+msg-edited_on_the_author_s_server = Modifié sur le serveur de l'auteur
 # Turn federation on first.
 msg-turn_federation_on_first = Activez d’abord la fédération.
 # Fediverse
 msg-fediverse = Fédivers
 # This account has moved to {account}.
 msg-this_account_has_moved_to_account = Ce compte a déménagé vers { $account }.
+# Cancelling shows this account as your own again. Followers who already followed the new one stay there.
+msg-cancelling_shows_this_account_as_your_own_again = En annulant, ce compte s'affiche de nouveau comme le vôtre. Les abonnés déjà passés au nouveau y restent.
+# Cancel the move
+msg-cancel_the_move = Annuler le déménagement
 # Your fediverse address
 msg-your_fediverse_address = Votre adresse dans le fédivers
 # People on Mastodon and other servers can follow you by this name. Your actor is {actor}.
@@ -4630,6 +4738,8 @@ msg-choose_when_to_be_reminded = Choisissez quand être rappelé.
 msg-comments_on = Commentaires sur
 # Anonymous
 msg-anonymous = Anonyme
+# deleted member
+msg-deleted_member = membre supprimé
 # Join the discussion
 msg-join_the_discussion = Participer à la discussion
 # Starting topics here needs trust level {need} ({name}). You are at level {have}.
@@ -5001,6 +5111,10 @@ msg-please_wait_n_more_seconds_before_posting_again = Patientez encore { $n ->
 msg-your_group_can_post_max_times_a_day_please_come_back = Votre groupe peut publier { $max } fois par jour. Revenez demain.
 # bad click
 msg-bad_click = clic incorrect
+# [pending]
+msg-pending = [en attente]
+# [deleted]
+msg-deleted_2 = [supprimé]
 # Idempotency-Key must be 1 to 255 visible ASCII characters.
 msg-idempotency_key_must_be_1_to_255_visible_ascii = Idempotency-Key doit compter de 1 à 255 caractères ASCII visibles.
 # The request body could not be read.
@@ -5163,10 +5277,18 @@ msg-animal_welfare = Bien-être animal
 msg-outside_the_scope_of_this_site_terms_of_service = Hors du cadre de ce site (conditions d’utilisation)
 # Something else
 msg-something_else = Autre chose
+# your account
+msg-your_account_2 = votre compte
+# one of your posts
+msg-one_of_your_posts = l'un de vos messages
 # No further details were given.
 msg-no_further_details_were_given = Aucun autre détail n’a été donné.
 # Hidden after a legal notice
 msg-hidden_after_a_legal_notice = Masqué à la suite d’un signalement légal
+# reversed
+msg-reversed = annulée
+# upheld
+msg-upheld = maintenue
 # You have sent several notices recently. Please try again later.
 msg-you_have_sent_several_notices_recently_please_try_again = Vous avez envoyé plusieurs signalements récemment. Réessayez plus tard.
 # Give the full address of the content on this site, starting with {base}/.
@@ -5408,6 +5530,8 @@ msg-by_name = par { $name }
 msg-warnings = Avertissements
 # Active warning points reached the limit the site sets for this action.
 msg-active_warning_points_reached_the_limit_the_site_sets = Les points d’avertissement actifs ont atteint la limite fixée par le site pour cette mesure.
+# Take back
+msg-take_back = Retirer
 # No warnings.
 msg-no_warnings = Aucun avertissement.
 # action must be block, censor, require_approval, replace, link, tag, flag or silence; pattern is one word
@@ -5458,6 +5582,12 @@ msg-a_scheduled_rule_can_only_start_topics_there_is_no = Une règle programmée 
 msg-an_action_s_text_is_too_long = Le texte d’une action est trop long.
 # Conditions must be an object.
 msg-conditions_must_be_an_object = Les conditions doivent être un objet.
+# {author} posted in {title}: {url}
+msg-author_posted_in_title_url = { $author } a publié dans { $title } : { $url }
+# someone
+msg-someone = quelqu'un
+# a topic
+msg-a_topic_2 = un sujet
 # This looks like spam, so it was not posted.
 msg-this_looks_like_spam_so_it_was_not_posted = Cela ressemble à du spam, rien n’a donc été publié.
 # Popular topics this month:
@@ -5568,6 +5698,42 @@ msg-too_many_buttons = Trop de boutons.
 msg-too_many_emoji = Trop d’émojis.
 # Too many widgets or admin pages.
 msg-too_many_widgets_or_admin_pages = Trop de widgets ou de pages d’administration.
+# CSS may not contain {bad}
+msg-css_may_not_contain_bad = Le CSS ne doit pas contenir { $bad }
+# {file}: name it after a language, like locales/pl.json.
+msg-file_name_it_after_a_language_like_locales_pl_json = { $file } : nommez-le d'après une langue, comme locales/pl.json.
+# {file} is missing.
+msg-file_is_missing = { $file } est absent.
+# {file} is too large.
+msg-file_is_too_large = { $file } est trop volumineux.
+# {file} must be a JSON object.
+msg-file_must_be_a_json_object = { $file } doit être un objet JSON.
+# {file} must map keys to texts of up to 2000 characters.
+msg-file_must_map_keys_to_texts_of_up_to_2000_characters = { $file } doit associer aux clés des textes de 2000 caractères au plus.
+# Bad style sheet path {path}.
+msg-bad_style_sheet_path_path = Chemin de feuille de style non valide : { $path }.
+# {path} is missing.
+msg-path_is_missing = { $path } est absent.
+# {path} is too large.
+msg-path_is_too_large = { $path } est trop volumineux.
+# {path} is not text.
+msg-path_is_not_text = { $path } n'est pas du texte.
+# {file}: only images and fonts can go in assets/.
+msg-file_only_images_and_fonts_can_go_in_assets = { $file } : assets/ n'accepte que des images et des polices.
+# {file} is too large; assets/ may hold 1 MB a file and 3 MB in all.
+msg-file_is_too_large_assets_may_hold_1_mb_a_file_and_3_mb = { $file } est trop volumineux ; assets/ accepte 1 Mo par fichier et 3 Mo au total.
+# Bad button {name}.
+msg-bad_button_name = Bouton non valide : { $name }.
+# Bad icon on button {name}.
+msg-bad_icon_on_button_name = Icône non valide sur le bouton { $name }.
+# Bad emoji {name}: it needs an image file in assets/.
+msg-bad_emoji_name_it_needs_an_image_file_in_assets = Émoji non valide { $name } : il lui faut une image dans assets/.
+# Emoji {name} is declared twice.
+msg-emoji_name_is_declared_twice = L'émoji { $name } est déclaré deux fois.
+# Bad widget {name}.
+msg-bad_widget_name = Widget non valide : { $name }.
+# Bad admin page {name}.
+msg-bad_admin_page_name = Page d'administration non valide : { $name }.
 # {key} must be a number in its allowed range.
 msg-key_must_be_a_number_in_its_allowed_range = { $key } doit être un nombre dans la plage autorisée.
 # {key} must be one of the listed choices.
@@ -5580,6 +5746,10 @@ msg-key_must_be_on_or_off = { $key } doit être activé ou désactivé.
 msg-key_must_be_a_web_address_or_a_path_on_this_site = { $key } doit être une adresse web ou un chemin de ce site.
 # Too many form fields.
 msg-too_many_form_fields = Trop de champs de formulaire.
+# Bad form field {name}.
+msg-bad_form_field_name = Champ de formulaire non valide : { $name }.
+# Form field {name} is declared twice.
+msg-form_field_name_is_declared_twice = Le champ { $name } est déclaré deux fois.
 # Too many outbound requests or writes in one call.
 msg-too_many_outbound_requests_or_writes_in_one_call = Trop de requêtes sortantes ou d’écritures en un appel.
 # Too many outbound requests in one call.
@@ -5727,6 +5897,22 @@ msg-routes_need_the_page_request_hook = Les routes exigent le hook page.request.
 msg-a_plugin_that_declares_tables_must_ask_for_the_tables = Une extension qui déclare des tables doit demander la capacité tables.
 # dynamic_slots needs the slot.render hook.
 msg-dynamic_slots_needs_the_slot_render_hook = dynamic_slots exige le hook slot.render.
+# {name} is too large.
+msg-name_is_too_large = { $name } est trop volumineux.
+# Panel {panel} has no text: add it to locales/en.json.
+msg-panel_panel_has_no_text_add_it_to_locales_en_json = Le panneau { $panel } n'a pas de texte : ajoutez-le à locales/en.json.
+# Slot {slot} is not text.
+msg-slot_slot_is_not_text = L'emplacement { $slot } n'est pas du texte.
+# This plugin needs host API {api}; this forum has {host}.
+msg-this_plugin_needs_host_api_api_this_forum_has_host = Cette extension requiert l'API hôte { $api } ; ce forum a la { $host }.
+# Bad requirement {name}.
+msg-bad_requirement_name = Prérequis non valide : { $name }.
+# Unknown capability {name}.
+msg-unknown_capability_name = Capacité inconnue : { $name }.
+# Bad panel {name}.
+msg-bad_panel_name = Panneau non valide : { $name }.
+# Unknown hook {name}.
+msg-unknown_hook_name = Hook inconnu : { $name }.
 # No such group.
 msg-no_such_group = Ce groupe n’existe pas.
 # No such profile field.
@@ -6084,6 +6270,8 @@ msg-connected_logins = Connexions liées
 msg-automatic_from_your_browser = Automatique (d’après votre navigateur)
 # Set by your outside login
 msg-set_by_your_outside_login = Défini par votre connexion externe
+# Set password
+msg-set_password = Définir le mot de passe
 # Push
 msg-push = Push
 # Remembered devices skip the code for 30 days: {n}
@@ -6328,8 +6516,12 @@ js-copy = Copier
 js-copied = Copié
 # Spoiler
 js-spoiler = Spoiler
+# ⟦hidden content: reply to see it⟧
+js-hidden_content_reply_to_see_it = ⟦contenu masqué : répondez pour le voir⟧
 # Back to where you were (#{n})
 js-back_to_where_you_were_n = Revenir où vous étiez (#{ $n })
+# [deleted]
+js-deleted = [supprimé]
 # Dismiss
 js-dismiss = Ignorer
 # {name} is typing…
@@ -6647,8 +6839,8 @@ js-your_trust_level_is_too_low_to_start_a_channel_yet = Votre niveau de confianc
 js-description = Description
 # People in {channel}
 js-people_in_channel = Personnes dans { $channel }
-# Add someone: type a username and press Enter
-js-add_someone_type_a_username_and_press_enter = Ajoutez quelqu’un : saisissez un nom d’utilisateur et appuyez sur Entrée
+# Add someone
+js-add_someone = Ajouter quelqu'un
 # An administrator has not added any channels yet.
 js-an_administrator_has_not_added_any_channels_yet = Un administrateur n’a pas encore ajouté de salons.
 # Join
@@ -6689,6 +6881,8 @@ js-a_message_by_name_was_deleted = Un message de { $name } a été supprimé
 js-a_message_was_deleted = Un message a été supprimé
 # Deleted message
 js-deleted_message = Message supprimé
+# (edited)
+js-edited = (modifié)
 # Load older messages
 js-load_older_messages = Charger les messages précédents
 # Editing message
@@ -6793,6 +6987,8 @@ js-hidden_until_someone_replies = Masqué jusqu’à une réponse
 js-math = Formule
 # Math block
 js-math_block = Bloc de formules
+# custom
+js-custom = personnalisé
 # Group
 js-group = Groupe
 # In this topic
@@ -6801,18 +6997,40 @@ js-in_this_topic = Dans ce sujet
 js-tag = Étiquette
 # Forum
 js-forum = Forum
+# Red
+js-red = Rouge
+# Orange
+js-orange = Orange
+# Yellow
+js-yellow = Jaune
+# Green
+js-green = Vert
+# Blue
+js-blue = Bleu
+# Purple
+js-purple = Violet
+# Gray
+js-gray = Gris
 # Drag to move
 js-drag_to_move = Glissez pour déplacer
 # Drag to resize
 js-drag_to_resize = Glissez pour redimensionner
+# + Col
+js-col = + Col.
 # Add column
 js-add_column = Ajouter une colonne
 # Column {n}
 js-column_n = Colonne { $n }
+# + Row
+js-row = + Ligne
 # Add row
 js-add_row = Ajouter une ligne
+# − Col
+js-col_2 = − Col.
 # Delete column
 js-delete_column = Supprimer la colonne
+# − Row
+js-row_2 = − Ligne
 # Delete row
 js-delete_row = Supprimer la ligne
 # Pick a size
@@ -7856,6 +8074,20 @@ admin-suspended = Suspendus
 admin-silenced = Réduits au silence
 # Unverified
 admin-unverified = Non vérifiés
+# Waiting for approval
+admin-waiting_for_approval = En attente d’approbation
+# Deleted
+admin-deleted = Supprimé
+# Hidden
+admin-hidden = Masqué
+# Open
+admin-open = Ouvrir
+# Resolved
+admin-resolved = Résolu
+# Rejected
+admin-rejected = Rejetée
+# Dismissed
+admin-dismissed = Classé
 # Likes received
 admin-likes_received = J’aime reçus
 # Likes given
@@ -7892,6 +8124,10 @@ admin-points = Points
 admin-active = Actif
 # Expired
 admin-expired = Expiré
+# Warning taken back
+admin-warning_taken_back = Avertissement retiré
+# Take back
+admin-take_back = Retirer
 # No warnings.
 admin-no_warnings = Aucun avertissement.
 # Staff notes
@@ -8153,6 +8389,8 @@ admin-n_awaiting_approval = { $n } en attente d’approbation
 admin-new_topics = Nouveaux sujets
 # New members
 admin-new_members = Nouveaux membres
+# Emails sent
+admin-emails_sent = E-mails envoyés
 # Reports and reviews
 admin-reports_and_reviews = Signalements et examens
 # Chat messages
@@ -8756,6 +8994,12 @@ admin-the_file_as_served = Le fichier tel qu’il est servi
 admin-reset_to_default = Rétablir la valeur par défaut
 # Block
 admin-block = Bloquer
+# watch
+admin-watch = surveiller
+# follow
+admin-follow_2 = suivre
+# mute
+admin-mute = sourdine
 # All members
 admin-all_members = Tous les membres
 # Chosen groups
@@ -8788,20 +9032,14 @@ admin-add_everyone_every_member_joins_this_channel_and_so = Ajouter tout le mond
 admin-service = Service
 # Filter
 admin-filter = Filtrer
-# watch
-admin-watch = surveiller
-# follow
-admin-follow_2 = suivre
-# mute
-admin-mute = sourdine
 # Webhook or server address
 admin-webhook_or_server_address = Adresse du webhook ou du serveur
 # Token
 admin-token = Jeton
 # Channel, chat or room
 admin-channel_chat_or_room = Canal, discussion ou salle
-# Forum id (empty for all)
-admin-forum_id_empty_for_all = Id du forum (vide pour tous)
+# All forums
+admin-all_forums = Tous les forums
 # Tag (empty for all)
 admin-tag_empty_for_all = Étiquette (vide pour toutes)
 # Messages
@@ -8832,8 +9070,6 @@ admin-as_token_and = comme jeton, et
 admin-the_others_need_an_incoming_webhook_address = . Les autres exigent une adresse de webhook entrant.
 # Sends to
 admin-sends_to = Envoie à
-# All forums
-admin-all_forums = Tous les forums
 # Test
 admin-test = Tester
 # No integrations yet.
@@ -8892,8 +9128,6 @@ admin-default = Par défaut
 admin-default_light = Par défaut, clair
 # Default, dark
 admin-default_dark = Par défaut, sombre
-# Hidden
-admin-hidden = Masqué
 # Make default
 admin-make_default = Définir par défaut
 # More for {name}
@@ -8932,24 +9166,28 @@ admin-at_least_days = Au moins de jours
 admin-at_least_reputation = Au moins de réputation
 # At least topics read
 admin-at_least_topics_read = Au moins de sujets lus
-# Add to group id
-admin-add_to_group_id = Ajouter au groupe d’id
+# Add to group
+admin-add_to_group = Ajouter au groupe
 # Add reason
 admin-add_reason = Ajouter le motif
 # Key (a-z, 0-9, _)
 admin-key_a_z_0_9 = Clé (a-z, 0-9, _)
 # Label
 admin-label = Libellé
+# Hint shown to the person reporting
+admin-hint_shown_to_the_person_reporting = Indication affichée à la personne qui signale
 # Add reaction
 admin-add_reaction = Ajouter la réaction
 # Add group
 admin-add_group = Ajouter un groupe
-# Forum ids
-admin-forum_ids = Ids de forums
 # One per topic
 admin-one_per_topic = Une par sujet
 # Add announcement
 admin-add_announcement = Ajouter l’annonce
+# Show from (optional)
+admin-show_from_optional = Afficher à partir du (facultatif)
+# Show until (optional)
+admin-show_until_optional = Afficher jusqu'au (facultatif)
 # A report adds the reporter's track record times the reason's weight to the post's score; at the "hide after reports" setting the post is hidden until a moderator looks. "Illegal" reasons are recorded as illegal content in DSA statements.
 admin-a_report_adds_the_reporter_s_track_record_times_the = Un signalement ajoute au score du message l’historique du signaleur multiplié par le poids du motif ; au réglage « masquer après signalements », le message est masqué jusqu’à ce qu’un modérateur le voie. Les motifs « illégaux » sont consignés comme contenu illégal dans les exposés des motifs DSA.
 # Key
@@ -8980,8 +9218,8 @@ admin-move_name_alt_and_the_arrow_keys_also_move_it = Déplacer { $name }. Alt e
 admin-no_reactions_yet = Aucune réaction pour le moment.
 # Use New reaction above to add one.
 admin-use_new_reaction_above_to_add_one = Utilisez Nouvelle réaction ci-dessus pour en ajouter une.
-# Tags are slugs. Forums are ids; leave empty to allow everywhere.
-admin-tags_are_slugs_forums_are_ids_leave_empty_to_allow = Les étiquettes sont des slugs. Les forums sont des ids ; laissez vide pour autoriser partout.
+# Tags are slugs. Leave the forums empty to allow a group everywhere.
+admin-tags_are_slugs_leave_the_forums_empty_to_allow_a_group = Les étiquettes sont des identifiants. Laissez les forums vides pour autoriser le groupe partout.
 # No tag groups yet.
 admin-no_tag_groups_yet = Aucun groupe d’étiquettes pour le moment.
 # Use New tag group above to add one.
@@ -9148,6 +9386,16 @@ admin-move_label_down = Descendre { $label }
 admin-no_profile_fields_yet = Aucun champ de profil pour le moment
 # Use New field above to ask for a location, a website or a GitHub name.
 admin-use_new_field_above_to_ask_for_a_location_a_website_or = Utilisez Nouveau champ ci-dessus pour demander un lieu, un site web ou un nom GitHub.
+# See it
+admin-see_it = Le voir
+# Start topics
+admin-start_topics = Créer des sujets
+# Attach files
+admin-attach_files = Joindre des fichiers
+# Moderate
+admin-moderate = Modérer
+# Category
+admin-category = Catégorie
 # Delete "{title}"?
 admin-delete_title = Supprimer « { $title } » ?
 # Deleted "{title}"
@@ -9160,6 +9408,8 @@ admin-icon_saved = Icône enregistrée
 admin-saved = Enregistré
 # Permissions saved
 admin-permissions_saved = Permissions enregistrées
+# Permissions copied
+admin-permissions_copied = Autorisations copiées
 # Prefixes saved
 admin-prefixes_saved = Préfixes enregistrés
 # Moderators saved
@@ -9172,8 +9422,8 @@ admin-new_category_or_forum = Nouvelle catégorie ou nouveau forum
 admin-add = Ajouter
 # Kind
 admin-kind = Nature
-# Category
-admin-category = Catégorie
+# Address it leads to
+admin-address_it_leads_to = Adresse de destination
 # Inside
 admin-inside = Dans
 # No forums yet.
@@ -9228,6 +9478,12 @@ admin-posts_count_toward_members_totals = Les messages comptent dans les totaux 
 admin-new_topic_template = Modèle de nouveau sujet
 # Starts every new topic in this forum.
 admin-starts_every_new_topic_in_this_forum = Chaque nouveau sujet de ce forum commence par lui.
+# Forum rules
+admin-forum_rules = Règles du forum
+# Shown above the forum's topic list.
+admin-shown_above_the_forum_s_topic_list = Affichées au-dessus de la liste des sujets du forum.
+# Save rules
+admin-save_rules = Enregistrer les règles
 # Use the permissions of “{parent}”
 admin-use_the_permissions_of_parent = Utiliser les permissions de « { $parent } »
 # Save permissions
@@ -9236,6 +9492,12 @@ admin-save_permissions = Enregistrer les permissions
 admin-changes_to_the_parent_s_permissions_apply_here_too = Les changements de permissions du parent s’appliquent ici aussi. Désactivez l’interrupteur pour définir les vôtres.
 # Guests can never post or moderate, whatever is ticked here.
 admin-guests_can_never_post_or_moderate_whatever_is_ticked = Les invités ne peuvent jamais publier ni modérer, quoi qu’on coche ici.
+# Copy from
+admin-copy_from = Copier depuis
+# Choose one
+admin-choose_one = Choisir
+# Copy permissions
+admin-copy_permissions = Copier les autorisations
 # Topic prefixes, separated by commas: Question, Solved, Bug
 admin-topic_prefixes_separated_by_commas_question_solved_bug = Préfixes de sujet, séparés par des virgules : Question, Résolu, Bogue
 # Save prefixes
@@ -9268,6 +9530,8 @@ admin-everyone_who_signs_up = Toute personne inscrite
 admin-moderate_every_forum = Modérer tous les forums
 # Run the whole site
 admin-run_the_whole_site = Diriger tout le site
+# Added: {n}
+admin-added_n = Ajoutés : { $n }
 # Administrators
 admin-administrators = Administrateurs
 # Club
@@ -9288,6 +9552,16 @@ admin-deleted_name = { $name } supprimé.
 admin-new_group = Nouveau groupe
 # A group's colour and icon show beside its members' names on posts and profiles. Forum permissions are set per forum on the Forums page.
 admin-a_group_s_colour_and_icon_show_beside_its_members_names = La couleur et l’icône d’un groupe apparaissent à côté du nom de ses membres sur les messages et les profils. Les permissions se règlent forum par forum sur la page Forums.
+# Add many members
+admin-add_many_members = Ajouter plusieurs membres
+# Choose members by
+admin-choose_members_by = Choisir les membres selon
+# Number of posts
+admin-number_of_posts = Nombre de messages
+# At most posts (optional)
+admin-at_most_posts_optional = Messages au maximum (facultatif)
+# Filter for the plugin
+admin-filter_for_the_plugin = Filtre pour l'extension
 # Delete group
 admin-delete_group = Supprimer le groupe
 # Create group
@@ -9466,6 +9740,12 @@ admin-settings_export_and_import = Export et import des paramètres
 admin-export_changed_settings = Exporter les paramètres modifiés
 # Import settings
 admin-import_settings = Importer des paramètres
+# Site export
+admin-site_export = Export du site
+# Everything members wrote, their addresses and the forum's structure, as one JSON file. Keep it private.
+admin-everything_members_wrote_their_addresses_and_the_forum = Tout ce que les membres ont écrit, leurs adresses et la structure du forum dans un fichier JSON. Gardez-le confidentiel.
+# Download the site export
+admin-download_the_site_export = Télécharger l'export du site
 # Check a member's permissions
 admin-check_a_member_s_permissions = Vérifier les permissions d’un membre
 # {user} in {forum} can: {perms}
@@ -10020,8 +10300,6 @@ admin-css = CSS
 admin-template_slots = Emplacements de gabarit
 # Theme is the site's default, for everyone who has not chosen one
 admin-theme_is_the_site_s_default_for_everyone_who_has_not = Le thème est celui par défaut du site, pour qui n’en a pas choisi
-# Theme is on
-admin-theme_is_on = Le thème est activé
 # Theme can be selected by members
 admin-theme_can_be_selected_by_members = Les membres peuvent choisir le thème
 # The schemes this theme shows. A member's own colour choice still wins.
@@ -10328,8 +10606,6 @@ admin-delete_spammer = Supprimer le spammeur
 admin-delete_account = Supprimer le compte
 # Posts stay, without their name.
 admin-posts_stay_without_their_name = Les messages restent, sans son nom.
-# Deleted
-admin-deleted = Supprimé
 # History
 admin-history = Historique
 # Nothing yet.
@@ -10346,10 +10622,14 @@ admin-suspend_this_member = Suspendre ce membre
 admin-clear_profile_fields = Vider les champs du profil
 # Profile fields cleared
 admin-profile_fields_cleared = Champs du profil vidés
+# Queued to be sent again.
+admin-queued_to_be_sent_again = Mis en file pour un nouvel envoi.
 # New webhook
 admin-new_webhook = Nouveau webhook
 # New application
 admin-new_application = Nouvelle application
+# Waiting
+admin-waiting = En attente
 # Webhooks and apps
 admin-webhooks_and_apps = Webhooks et applications
 # Tell other services what happens here, and let other apps sign members in.
@@ -10386,6 +10666,8 @@ admin-event = Évènement
 admin-attempts = Tentatives
 # Last result
 admin-last_result = Dernier résultat
+# Send again
+admin-send_again = Renvoyer
 # None yet.
 admin-none_yet_2 = Aucune pour le moment.
 # Deliveries are listed here once a webhook fires.
@@ -10474,6 +10756,10 @@ admin-suggested_topics = Sujets suggérés
 admin-topics_to_read_next_under_a_topic = Sujets à lire ensuite, sous un sujet
 # Not cached
 admin-not_cached = Pas de cache
+# 1 minute
+admin-1_minute = 1 minute
+# 5 minutes
+admin-5_minutes = 5 minutes
 # Cached {s}s
 admin-cached_s_s = En cache { $s } s
 # Cached 5 min
@@ -10492,8 +10778,6 @@ admin-choose_a_widget = Choisir un widget
 admin-nothing_here_yet = Rien ici pour le moment
 # Refresh
 admin-refresh = Actualiser
-# 5 minutes
-admin-5_minutes = 5 minutes
 # How many to show
 admin-how_many_to_show = Combien en afficher
 # Settings (JSON), for example {"plugin": "id", "key": "block"}

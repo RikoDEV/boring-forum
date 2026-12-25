@@ -10,6 +10,7 @@
 # BF_APP_DB_PASSWORD, BF_MIGRATE_DB_PASSWORD and BF_READONLY_DB_PASSWORD set them separately.
 services:
   db:
+    restart: unless-stopped
     image: postgres:18-alpine@sha256:b6972e1115a4ff8eba5d7f7d19184926d1e16d7d1136ae1e1a7ebf286da0f015
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-forum}
@@ -38,6 +39,7 @@ services:
 
   server:
     image: ghcr.io/rikodev/boring-forum:${BF_VERSION:-latest}
+    restart: unless-stopped
     env_file:
       - path: .env
         required: false
@@ -45,7 +47,7 @@ services:
       BF_DATABASE_URL: postgres://forum_app:${BF_APP_DB_PASSWORD:-${POSTGRES_PASSWORD:-forum}_app}@db:5432/${POSTGRES_DB:-forum}
       BF_MIGRATE_DATABASE_URL: postgres://forum_migrate:${BF_MIGRATE_DB_PASSWORD:-${POSTGRES_PASSWORD:-forum}_migrate}@db:5432/${POSTGRES_DB:-forum}
     ports:
-      - 8080
+      - "127.0.0.1:8080:8080"
     read_only: true
     tmpfs:
       - /tmp:size=64m,mode=1777

@@ -38,7 +38,7 @@ export function aiHelper({ view, iconButton, topic, form }) {
   // message, a profile), so the helper is not offered for one.
   if (meta.content === "public" && !topic && !post && !newIn()) return null;
   const titleInput = form?.querySelector('input[name="title"]') ?? null;
-  const tagsInput = /** @type {HTMLInputElement | null} */ (form?.querySelector("#tags") ?? null);
+  const tagsInput = /** @type {HTMLInputElement | null} */ (form?.querySelector('input[name="tags"]') ?? null);
   const forumPicker = /** @type {HTMLInputElement | null} */ (form?.querySelector("[data-forum-picker]") ?? null);
 
   const root = document.createElement("div");
@@ -117,7 +117,10 @@ export function aiHelper({ view, iconButton, topic, form }) {
       } else if (r.tags) {
         const b = button(r.tags.join(", ") || tr("No ideas this time."), "composer-ai-choice");
         b.addEventListener("click", () => {
-          if (tagsInput && r.tags.length) tagsInput.value = r.tags.join(", ");
+          if (tagsInput && r.tags.length) {
+            tagsInput.value = r.tags.join(", ");
+            tagsInput.dispatchEvent(new Event("bf:set"));
+          }
           show(false);
         });
         result.append(b);

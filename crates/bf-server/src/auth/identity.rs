@@ -77,11 +77,12 @@ async fn check_request(state: &AppState, q: &AuthorizeQuery) -> Result<String, A
 async fn authorize(
     State(state): State<AppState>,
     v: Viewer,
+    uri: axum::http::Uri,
     Query(q): Query<AuthorizeQuery>,
 ) -> Result<Response, AppError> {
     let name = check_request(&state, &q).await?;
     if v.user.is_none() {
-        return Ok(Redirect::to("/login").into_response());
+        return Ok(crate::auth::login::login_redirect(uri.path_and_query().map_or("/", |p| p.as_str())));
     }
     let (mut l, set) = layout(&state, &v, Some(&v.t().msg("Authorize application")));
     l.noindex = true;

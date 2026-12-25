@@ -29,6 +29,11 @@
       }, status.fail),
       get("/webhook-deliveries").then((r) => (log = r), status.fail),
     ]).then(() => (loaded = true));
+  const replay = (d) =>
+    post(`/webhook-deliveries/${d.id}/replay`).then(() => {
+      status.msg = tr("Queued to be sent again.");
+      return load();
+    }, status.fail);
   let dialog = $state(null);
   function add(e) {
     e.preventDefault();
@@ -60,6 +65,7 @@
   }
   loadClients();
   load();
+  const STATUS = { pending: tr("Waiting"), delivered: tr("Delivered"), failed: tr("Failed") };
 </script>
 
 <PageHead
@@ -165,7 +171,7 @@
       <tr>
         <th>{tr("When")}</th><th>{tr("Event")}</th><th>{tr("Status")}</th><th>{tr("Attempts")}</th><th>
           {tr("Last result")}
-        </th>
+        </th><th class="acp-cell-end"></th>
       </tr>
     </thead>
     <tbody>
@@ -174,11 +180,16 @@
             <span
               class="acp-pill {d.status === 'delivered' ? 'is-ok' : d.status === 'failed' ? 'is-danger' : 'is-muted'}"
             >
-              {d.status}
+              {STATUS[d.status] ?? d.status}
             </span>
           </td><td>{d.attempts}</td><td><small>{d.last_error ?? d.last_status ?? ""}</small></td>
+          <td class="acp-cell-end">
+            {#if d.status !== "pending"}<button class="secondary" onclick={() => replay(d)}>
+                {tr("Send again")}
+              </button>{/if}
+          </td>
         </tr>{:else}<Empty
-          cols={5}
+          cols={6}
           {loaded}
           title={tr("None yet.")}
           text={tr("Deliveries are listed here once a webhook fires.")}

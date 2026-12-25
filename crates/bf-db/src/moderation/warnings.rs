@@ -9,6 +9,7 @@ type Error = sqlx::Error;
 
 #[derive(Debug, Clone, FromRow)]
 pub struct Warning {
+    pub id: i64,
     pub moderator: Option<String>,
     pub points: i32,
     pub reason: String,
@@ -88,11 +89,22 @@ pub async fn warning_state(pool: &PgPool, user: i64) -> Result<(i64, bool, bool)
 
 pub async fn warnings_of(pool: &PgPool, user: i64) -> Result<Vec<Warning>, Error> {
     sqlx::query_as(
-        "SELECT m.username AS moderator, w.points, w.reason, w.created_at, w.expires_at
+        "SELECT w.id, m.username AS moderator, w.points, w.reason, w.created_at, w.expires_at
          FROM warnings w LEFT JOIN users m ON m.id = w.moderator_id
          WHERE w.user_id = $1 ORDER BY w.id DESC LIMIT 200",
     )
     .bind(user)
     .fetch_all(pool)
     .await
+}
+
+/// Takes back a warning: it stops counting now, and stays on record. False when the member has no
+/// warning of that number still counting.
+pub async fn revoke(pool: &PgPool, user: i64, id: i64) -> Result<bool, Error> {
+    sqlx::query("UPDATE warnings SET expires_at = now() WHERE id = $1 AND user_id = $2 AND expires_at > now()")
+        .bind(id)
+        .bind(user)
+        .execute(pool)
+        .await
+        .map(|r| r.rows_affected() > 0)
 }

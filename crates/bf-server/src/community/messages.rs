@@ -1,7 +1,7 @@
 //! Private messages: conversations with several people, read receipts, archive, search.
 //! A conversation someone is not part of answers 404, so its existence is not revealed.
 
-use crate::http::i18n::{tr, trh};
+use crate::http::i18n::trh;
 use crate::http::render::{DbResult, ago, layout, page};
 use crate::http::ui::hidden_csrf;
 use crate::http::ui::{Shell, begin, finish, panel};
@@ -748,10 +748,11 @@ async fn message_reports(State(state): State<AppState>, v: Viewer) -> Result<Res
         .iter()
         .map(|r| {
             format!(
-                "<li><a href=\"/review/messages/{}\">{}</a> <span class=\"muted small\">{}</span><p class=\"small\">{}</p></li>",
-                r.id,
-                trh("Report by {name}").replace("{name}", &esc(&r.reporter.clone().unwrap_or_else(|| tr("deleted member")))),
+                "<li>{} <span class=\"muted small\">{}</span> <a class=\"small\" href=\"/review/messages/{}\">{}</a><p class=\"small\">{}</p></li>",
+                trh("Report by {name}").replace("{name}", &crate::http::ui::user_link(r.reporter.as_deref())),
                 ago(r.created_at),
+                r.id,
+                trh("Read the conversation"),
                 esc(&r.reason)
             )
         })

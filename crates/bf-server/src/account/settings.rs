@@ -15,6 +15,7 @@ mod account_security;
 mod interface;
 mod notification_prefs;
 mod page;
+pub(crate) use page::dated_text;
 mod privacy;
 mod profile;
 

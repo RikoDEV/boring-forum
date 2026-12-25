@@ -9,6 +9,15 @@
   let { ov } = $props();
   const a = $derived(ov?.activity ?? {});
   const num = (n) => Number(n ?? 0).toLocaleString(locale());
+  const STATES = {
+    pending: tr("Waiting for approval"),
+    deleted: tr("Deleted"),
+    hidden: tr("Hidden"),
+    open: tr("Open"),
+    resolved: tr("Resolved"),
+    rejected: tr("Rejected"),
+    dismissed: tr("Dismissed"),
+  };
 </script>
 
 {#if ov}
@@ -31,7 +40,7 @@
               <div class="acp-grow">
                 <a href={p.url}>{p.title}</a>
                 {#if p.is_topic}<span class="acp-pill is-muted">{tr("Topic")}</span>{/if}
-                {#if p.state !== "visible"}<span class="acp-pill is-warn">{p.state}</span>{/if}
+                {#if p.state !== "visible"}<span class="acp-pill is-warn">{STATES[p.state] ?? p.state}</span>{/if}
                 <br /><small class="muted acp-wrap">{p.excerpt}</small>
               </div>
               <small class="muted"><When iso={p.created_at} /></small>
@@ -65,7 +74,9 @@
                   <a href={r.url}>{r.title}</a>
                   <br /><small class="muted">{r.reason}</small>
                 </div>
-                <span class="acp-pill" class:is-muted={r.status !== "open" && r.status !== "pending"}>{r.status}</span>
+                <span class="acp-pill" class:is-muted={r.status !== "open" && r.status !== "pending"}>
+                  {STATES[r.status] ?? r.status}
+                </span>
                 <small class="muted"><When iso={r.created_at} /></small>
               </li>
             {/each}

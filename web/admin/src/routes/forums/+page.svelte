@@ -31,9 +31,19 @@
   /** Usernames of the forum's moderators, as picked. */
   let mods = $state([]);
   const status = new Status();
-  const fresh = $state({ kind: "forum", title: "", parent_id: "" });
+  const fresh = $state({ kind: "forum", title: "", url: "", parent_id: "" });
 
   const PERMS = ["view", "read", "create", "reply", "attach", "download", "moderate"];
+  const PERM_NAMES = {
+    view: tr("See it"),
+    read: tr("Read"),
+    create: tr("Start topics"),
+    reply: tr("Reply"),
+    attach: tr("Attach files"),
+    download: tr("Download"),
+    moderate: tr("Moderate"),
+  };
+  const KINDS = { category: tr("Category"), forum: tr("Forum"), link: tr("Link"), archive: tr("Archive") };
 
   // Depth-first order with indentation for the tree.
   const ordered = $derived(orderTree(nodes));
@@ -63,8 +73,10 @@
   }
 
   async function select(n) {
-    selected = n ? { ...n } : null;
+    selected = n ? { ...n, rules_md: n.rules_md ?? "" } : null;
     if (!n) return;
+    prefixes = (n.prefixes ?? []).join(", ");
+    copyFrom = "";
     grants = Object.fromEntries(
       groups.map((g) => [g.id, Object.fromEntries(PERMS.map((p) => [p, ((n.grants[g.id] ?? 0) & bits[p]) !== 0]))]),
     );
@@ -211,15 +223,16 @@
     e.preventDefault();
     status.clear();
     const body = { kind: fresh.kind, title: fresh.title, parent_id: fresh.parent_id ? Number(fresh.parent_id) : null };
+    if (body.kind === "link") body.url = fresh.url;
     // Node creation lives on the forum API next to the other admin writes.
     try {
       await post("/nodes", body);
     } catch (err) {
       return status.fail(err);
     }
-    fresh.title = "";
+    fresh.title = fresh.url = "";
     creating = false;
-    status.msg = tr('Created {kind} "{title}"', { kind: body.kind, title: body.title });
+    status.msg = tr('Created {kind} "{title}"', { kind: KINDS[body.kind], title: body.title });
     await load();
   }
 
@@ -246,6 +259,7 @@
           require_tag: selected.require_tag,
           counts_posts: selected.counts_posts,
           parent_id: selected.parent_id ? Number(selected.parent_id) : null,
+          ...(selected.kind === "link" ? { url: selected.url } : {}),
         }),
       tr("Saved"),
     );
@@ -267,6 +281,10 @@
     );
 
   let prefixes = $state("");
+  let copyFrom = $state("");
+  const copyPerms = () =>
+    run(() => post(`/nodes/${selected.id}/permissions/copy`, { from: Number(copyFrom) }), tr("Permissions copied"));
+  const saveRules = () => run(() => put(`/nodes/${selected.id}/rules`, { rules: selected.rules_md }), tr("Saved"));
   const savePrefixes = () =>
     run(
       () =>
@@ -310,9 +328,10 @@
   >
     <div class="acp-form">
       <Field label={tr("Kind")} bind:value={fresh.kind}>
-        <option value="category">{tr("Category")}</option><option value="forum">{tr("Forum")}</option>
+        {#each Object.entries(KINDS) as [value, text] (value)}<option {value}>{text}</option>{/each}
       </Field>
       <Field label={tr("Title")} bind:value={fresh.title} required />
+      {#if fresh.kind === "link"}<Field label={tr("Address it leads to")} bind:value={fresh.url} required wide />{/if}
       <TreeSelect rows={nodes} bind:value={fresh.parent_id} label={tr("Inside")} none={tr("Top level")} wide />
     </div>
   </EditDialog>
@@ -356,7 +375,7 @@
               {#if n.kind === "forum"}<small class="muted">{n.topic_count}</small>{:else if n.kind !== "category"}<small
                   class="muted"
                 >
-                  {n.kind}
+                  {KINDS[n.kind] ?? n.kind}
                 </small>{/if}
             </button>
           </li>
@@ -378,7 +397,7 @@
         <div class="acp-box-head">
           <h2>{selected.title}</h2>
           <small class="muted">
-            {selected.kind}{#if selected.plugin}
+            {KINDS[selected.kind] ?? selected.kind}{#if selected.plugin}
               · {tr("From plugin {plugin}", { plugin: selected.plugin })}{/if}
           </small>
           <button class="is-danger" onclick={removeNode}>{tr("Delete")}</button>
@@ -406,6 +425,11 @@
                 {tr("Most liked")}
               </option><option value="title">{tr("Title")}</option>
             </Field>
+            {#if selected.kind === "link"}<Field
+                label={tr("Address it leads to")}
+                bind:value={selected.url}
+                wide
+              />{/if}
             <div class="acp-actions"><button onclick={saveNode}>{tr("Save")}</button></div>
           </div>
         {:else if tab === "icon"}
@@ -451,6 +475,17 @@
               />
             {/key}
             <div class="acp-actions"><button onclick={saveNode}>{tr("Save")}</button></div>
+            {#if selected.kind !== "category"}
+              {#key selected.id}
+                <MarkdownField
+                  label={tr("Forum rules")}
+                  hint={tr("Shown above the forum's topic list.")}
+                  bind:value={selected.rules_md}
+                  rows={6}
+                />
+              {/key}
+              <div class="acp-actions"><button class="secondary" onclick={saveRules}>{tr("Save rules")}</button></div>
+            {/if}
           </div>
         {:else if tab === "permissions"}
           {#if selected.parent_id}
@@ -465,7 +500,7 @@
             <table class="acp-matrix" style:margin="0" style:border="0">
               <thead>
                 <tr>
-                  <th>{tr("Group")}</th>{#each PERMS as p}<th>{p}</th>{/each}
+                  <th>{tr("Group")}</th>{#each PERMS as p}<th>{PERM_NAMES[p]}</th>{/each}
                 </tr>
               </thead>
               <tbody>
@@ -475,7 +510,7 @@
                           type="checkbox"
                           bind:checked={grants[g.id][p]}
                           disabled={selected.inherit_perms}
-                          aria-label="{g.name} {p}"
+                          aria-label="{g.name}: {PERM_NAMES[p]}"
                         />
                       </td>{/each}
                   </tr>{/each}
@@ -489,6 +524,16 @@
                   ? tr("Changes to the parent's permissions apply here too. Untick the switch to set your own.")
                   : tr("Guests can never post or moderate, whatever is ticked here.")}
               </small>
+            </div>
+            <TreeSelect
+              rows={nodes}
+              bind:value={copyFrom}
+              label={tr("Copy from")}
+              none={tr("Choose one")}
+              exclude={selected.id}
+            />
+            <div class="acp-actions">
+              <button class="secondary" disabled={!copyFrom} onclick={copyPerms}>{tr("Copy permissions")}</button>
             </div>
           </div>
         {:else if tab === "people"}

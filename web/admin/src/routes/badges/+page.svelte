@@ -79,7 +79,7 @@
 </script>
 
 {#snippet medal(b)}
-  <span class="bf-medal bf-medal-{b.tier}" title={b.tier}>
+  <span class="bf-medal bf-medal-{b.tier}" data-tip={TIERS.find(([v]) => v === b.tier)?.[1] ?? b.tier}>
     <span class="bf-medal-shape bf-medal-c{b.color}">
       <svg class="bf-icon" aria-hidden="true"><use href="{sprite}#{b.icon}"></use></svg>
     </span>{#if Number(b.level) > 0}<span class="bf-medal-level">{levelText(Number(b.level))}</span>{/if}

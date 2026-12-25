@@ -49,6 +49,14 @@ pub(super) async fn tree(State(state): State<AppState>, Admin(..): AdminRead) ->
             .db()?
             .into_iter()
             .collect();
+    let rules: std::collections::HashMap<i64, String> = sqlx::query_as::<_, (i64, String)>(
+        "SELECT id, settings->>'rules_md' FROM nodes WHERE settings->>'rules_md' <> ''",
+    )
+    .fetch_all(pool)
+    .await
+    .db()?
+    .into_iter()
+    .collect();
     let out: Vec<_> = nodes
         .iter()
         .map(|n| {
@@ -66,6 +74,7 @@ pub(super) async fn tree(State(state): State<AppState>, Admin(..): AdminRead) ->
                 "icon": n.icon, "icon_image": n.icon_image, "require_tag": n.require_tag, "clicks": n.clicks, "template_md": n.template_md, "counts_posts": n.counts_posts,
                 "mode": n.mode, "auto_close_days": n.auto_close_days, "plugin": owners.get(&n.id),
                 "inherit_perms": n.inherit_perms && n.parent_id.is_some(), "perms_from": from,
+                "prefixes": n.prefixes, "rules_md": rules.get(&n.id), "url": n.redirect_url,
             })
         })
         .collect();
@@ -97,6 +106,8 @@ pub(super) struct NodePatch {
     #[serde(default, deserialize_with = "double_option")]
     pub(super) auto_close_days: Option<Option<i32>>,
     pub(super) inherit_perms: Option<bool>,
+    /// Where a link forum leads.
+    pub(super) url: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -109,7 +120,7 @@ pub(super) struct NodeIcon {
 
 pub(super) async fn set_node_icon(
     State(state): State<AppState>,
-    Admin(..): AdminWrite,
+    Admin(who, ..): AdminWrite,
     Path(id): Path<i64>,
     Json(b): Json<NodeIcon>,
 ) -> Result<Response, AppError> {
@@ -128,6 +139,7 @@ pub(super) async fn set_node_icon(
     }
     forums::set_node_icon(state.db()?, id, icon, image).await.found()?;
     refresh(&state);
+    crate::admin::api::audit_log(state.db()?, who, "forum.icon", &format!("node:{id}"), serde_json::json!({})).await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
@@ -208,7 +220,16 @@ pub(super) async fn update_node(
         auto_close_days: p.auto_close_days.map(|d| d.filter(|d| (1..=3650).contains(d))),
         inherit_perms: p.inherit_perms,
     };
+    let url = p.url.as_deref().map(str::trim).filter(|u| !u.is_empty());
+    if let Some(u) = url
+        && !(u.starts_with("https://") || u.starts_with("http://") || u.starts_with('/'))
+    {
+        return Err(AppError::Validation("Link forums need an http(s) or /path url; other kinds take none.".into()));
+    }
     forums::update_node(pool, id, &change, actor(who)).await.found()?;
+    if let Some(u) = url {
+        forums::set_link_url(pool, id, u).await.db()?;
+    }
     refresh(&state);
     crate::admin::text_overrides::refresh(&state).await;
     Ok(StatusCode::NO_CONTENT.into_response())
@@ -357,7 +378,7 @@ pub(super) async fn set_moderators(
 
 pub(super) async fn set_prefixes(
     State(state): State<AppState>,
-    Admin(..): AdminWrite,
+    Admin(who, ..): AdminWrite,
     Path(id): Path<i64>,
     Json(prefixes): Json<Vec<String>>,
 ) -> Result<Response, AppError> {
@@ -367,6 +388,14 @@ pub(super) async fn set_prefixes(
     }
     bf_db::admin::forums::set_forum_prefixes(state.db()?, id, &clean).await.found()?;
     refresh(&state);
+    crate::admin::api::audit_log(
+        state.db()?,
+        who,
+        "forum.prefixes",
+        &format!("node:{id}"),
+        serde_json::json!({ "prefixes": clean }),
+    )
+    .await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
@@ -377,13 +406,14 @@ pub(super) struct RulesBody {
 
 pub(super) async fn set_rules(
     State(state): State<AppState>,
-    Admin(..): AdminWrite,
+    Admin(who, ..): AdminWrite,
     Path(id): Path<i64>,
     Json(b): Json<RulesBody>,
 ) -> Result<Response, AppError> {
     let html = if b.rules.trim().is_empty() { String::new() } else { bf_cook::cook(&b.rules).html };
     bf_db::admin::forums::set_forum_rules(state.db()?, id, &b.rules, &html).await.found()?;
     refresh(&state);
+    crate::admin::api::audit_log(state.db()?, who, "forum.rules", &format!("node:{id}"), serde_json::json!({})).await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 

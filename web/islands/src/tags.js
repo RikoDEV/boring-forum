@@ -115,6 +115,7 @@ function upgrade(field, people) {
     paint();
     input.focus();
     suggest();
+    field.dispatchEvent(new Event("bf:picked"));
   }
   let timer;
   input.addEventListener("focus", suggest);
@@ -151,6 +152,14 @@ function upgrade(field, people) {
   });
   box.addEventListener("click", (e) => {
     if (e.target === box) input.focus();
+  });
+  // Another script wrote the field: the chips follow.
+  field.addEventListener("bf:set", () => {
+    tags = field.value
+      .split(",")
+      .map((x) => x.trim())
+      .filter(Boolean);
+    paint();
   });
   field.type = "hidden";
   field.removeAttribute("required");

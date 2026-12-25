@@ -33,7 +33,7 @@
         <div
           class="acp-chart-col"
           class:is-active={active === i}
-          title="{d.label}: {d.value}"
+          data-tip="{d.label}: {d.value}"
           role="presentation"
           onmouseenter={() => (active = i)}
           onmouseleave={() => (active = null)}

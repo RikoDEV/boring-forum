@@ -73,7 +73,7 @@ pub(super) async fn settings_page_ex(
     let totp_setup = (setup && acct.totp_secret.is_none()).then(|| {
         let secret = retry_secret.unwrap_or_else(totp::new_secret);
         let uri = totp::otpauth_uri(state.settings().str("site_name"), &acct.username, &secret);
-        let qr = totp::qr_svg(&uri);
+        let qr = totp::qr_svg(&uri, &v.t().msg("Two-factor setup QR code"));
         TotpSetup { secret, uri, qr }
     });
     let backup_codes_left =
@@ -97,6 +97,7 @@ pub(super) async fn settings_page_ex(
         lock_name: crate::auth::external::managed(state, user.id, Managed::Name).await?,
         message,
         error,
+        has_password: acct.password_hash.is_some(),
         email: mask_email(&acct.email),
         email_verified: acct.email_verified,
         totp_enabled: acct.totp_secret.is_some(),
@@ -119,7 +120,7 @@ pub(super) async fn settings_page_ex(
         deletion_pending: bf_db::accounts::lifecycle::deletion_date(pool, user.id.get())
             .await
             .db()?
-            .map(|d| d.format("%Y-%m-%d").to_string()),
+            .map(|d| dated_text(&v.t(), "settings.deletion_pending", &[], &[("when", d)])),
         api_keys: api_key_rows(pool, v, user.id.get()).await?,
         plugin_scopes: bf_db::platform::registry_content::api_scopes(pool)
             .await
@@ -212,37 +213,52 @@ async fn custom_field_inputs(
 }
 
 /// The member's API keys as the settings table shows them: name, scope, last use and expiry.
+/// The catalog sentence `key` as HTML, with each of `dates` as a day that shows its full date on
+/// hover. The words are escaped; `words` are plain values.
+pub(crate) fn dated_text(
+    t: &bf_core::i18n::T,
+    key: &str,
+    words: &[(&str, &str)],
+    dates: &[(&str, bf_core::time::Timestamp)],
+) -> String {
+    let marks: Vec<String> = (0..dates.len()).map(|i| format!("\u{1}{i}\u{1}")).collect();
+    let mut vars = words.to_vec();
+    vars.extend(dates.iter().zip(&marks).map(|((name, _), mark)| (*name, mark.as_str())));
+    let mut out = bf_core::html::esc(&t.f(key, &vars));
+    for ((_, at), mark) in dates.iter().zip(&marks) {
+        out = out.replace(mark.as_str(), &bf_web::ago::Ago::day(*at).to_string());
+    }
+    out
+}
+
 async fn api_key_rows(
     pool: &sqlx::PgPool,
     v: &Viewer,
     user: i64,
-) -> Result<Vec<(i64, String, String, bf_web::ago::Ago, String)>, AppError> {
+) -> Result<Vec<(i64, String, String, bf_web::ago::Ago, String, Option<bf_web::ago::Ago>)>, AppError> {
     Ok(bf_db::platform::api::keys(pool, user)
         .await
         .db()?
         .into_iter()
         .map(|k| {
-            let expires = k.expires_at.map_or_else(
-                || v.t().msg("no expiry"),
-                |at| {
-                    if at < bf_core::time::Utc::now() {
-                        v.t().msg("expired")
-                    } else {
-                        v.t().msgf("expires {date}", &[("date", &at.format("%Y-%m-%d").to_string())])
-                    }
-                },
-            );
+            let (expires, expires_at) = match k.expires_at {
+                None => (v.t().msg("no expiry"), None),
+                Some(at) if at < bf_core::time::Utc::now() => (v.t().msg("expired"), None),
+                Some(at) => (v.t().msg("expires"), Some(bf_web::ago::Ago::day(at))),
+            };
+            let scope = match k.scope.as_str() {
+                "read" => v.t().t("settings.scope_read"),
+                "write" => v.t().t("settings.scope_write"),
+                _ => k.scope,
+            };
             (
                 k.id,
                 k.name,
-                if k.plugin_scopes.is_empty() {
-                    k.scope
-                } else {
-                    format!("{} + {}", k.scope, k.plugin_scopes.join(", "))
-                },
+                if k.plugin_scopes.is_empty() { scope } else { format!("{scope} + {}", k.plugin_scopes.join(", ")) },
                 k.last_used_at
                     .map_or_else(|| bf_web::ago::Ago::plain(crate::http::i18n::tr("never")), crate::http::render::ago),
                 expires,
+                expires_at,
             )
         })
         .collect())

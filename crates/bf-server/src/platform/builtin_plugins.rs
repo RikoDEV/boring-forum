@@ -40,11 +40,14 @@ impl Plugin for ChatWebhook {
         if !public {
             return Ok(json!({}));
         }
-        let line = format!(
-            "{} posted in {}: {}",
-            data["author"].as_str().unwrap_or("someone"),
-            data["title"].as_str().unwrap_or("a topic"),
-            data["url"].as_str().unwrap_or_default()
+        let t = bf_core::i18n::T::new(bf_core::i18n::site_language(state.settings().str("default_locale")));
+        let line = t.msgf(
+            "{author} posted in {title}: {url}",
+            &[
+                ("author", &data["author"].as_str().map_or_else(|| t.msg("someone"), str::to_owned)),
+                ("title", &data["title"].as_str().map_or_else(|| t.msg("a topic"), str::to_owned)),
+                ("url", data["url"].as_str().unwrap_or_default()),
+            ],
         );
         let topic = data["topic_id"].as_i64().unwrap_or(0);
         handle.block_on(crate::community::chat::integrate(state, forum, topic, _hook == "topic.created", &line));

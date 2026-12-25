@@ -231,6 +231,10 @@ function localTimes(root = document) {
   for (const s of root.querySelectorAll(".cooked details > summary")) {
     if (s.textContent === "Spoiler") s.textContent = tr("Spoiler");
   }
+  // So is the line that stands where a hidden block was cut out.
+  for (const p of root.querySelectorAll(".cooked p")) {
+    if (p.textContent === "⟦hidden content: reply to see it⟧") p.textContent = tr("⟦hidden content: reply to see it⟧");
+  }
   // Every date shows the full date on hover, in the reader's own time zone (also a <time> the
   // page gave no title), and its words in the page's language: the server's are English.
   // Dates inside posts are the author's own words and keep them.
@@ -344,7 +348,7 @@ async function deletedQuotes() {
   if (!res?.ok) return;
   const gone = await res.json();
   for (const a of links) {
-    if (gone.includes(ref(a))) a.closest("blockquote").replaceChildren(el("em", { class: "muted" }, "[deleted]"));
+    if (gone.includes(ref(a))) a.closest("blockquote").replaceChildren(el("em", { class: "muted" }, tr("[deleted]")));
   }
 }
 
@@ -1362,7 +1366,7 @@ document.addEventListener("submit", async (e) => {
     toast(problem?.detail ?? tr("Your vote could not be saved."), true);
     return;
   }
-  const { votes, voted, left, limit } = await res.json();
+  const { votes, voted, left_topic, left_forum } = await res.json();
   // The topic page's vote box and the sticky header's copy of it, or the one pill in a list.
   const own = /** @type {HTMLElement | null} */ (form.closest("[data-vote-group]"));
   const groups = own?.dataset.topic
@@ -1378,9 +1382,9 @@ document.addEventListener("submit", async (e) => {
       b.setAttribute("aria-label", voted ? tr("Take your vote back") : tr("Vote"));
     }
   }
-  if (left != null) {
+  if (left_topic != null) {
     for (const n of document.querySelectorAll("[data-votes-left]"))
-      n.textContent = n.textContent.replace(/^\d+ of \d+/, `${left} of ${limit}`);
+      n.textContent = n.classList.contains("bf-votes-left") ? left_forum : left_topic;
   }
   // The topic's voters: the member's own picture comes and goes with their vote.
   const voters = document.querySelector(".bf-topic-votes .bf-voters");
@@ -1561,3 +1565,23 @@ export function mount(name, target) {
   fn(target, props);
   return true;
 }
+
+// The report form says what the chosen reason covers.
+function reasonHint(form) {
+  const hint = form?.querySelector("[data-reason-hint]");
+  if (!hint) return;
+  hint.textContent = form.querySelector('select[name="reason"]')?.selectedOptions[0]?.dataset.hint ?? "";
+  hint.hidden = !hint.textContent;
+}
+document.addEventListener("change", (e) => {
+  const field = /** @type {HTMLSelectElement} */ (e.target);
+  if (field.name === "reason") reasonHint(field.form);
+});
+document.addEventListener(
+  "toggle",
+  (e) => {
+    const box = /** @type {Element} */ (e.target);
+    if (box.matches?.("details.report")) reasonHint(box.querySelector("form"));
+  },
+  true,
+);

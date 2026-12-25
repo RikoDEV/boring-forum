@@ -1289,6 +1289,12 @@ main td button.link:hover {
   text-align: center;
   padding-inline: var(--bf-space-2);
 }
+/* Permission names are words in the reader's language: they break between words, so the seven
+   columns fit. */
+.acp-matrix thead th:not(:first-child) {
+  white-space: normal;
+  vertical-align: bottom;
+}
 /* A wide matrix (a column for each permission) scrolls inside its box instead of widening the page. */
 .acp-matrix-wrap {
   overflow-x: auto;

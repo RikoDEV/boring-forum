@@ -348,13 +348,14 @@ struct NodeTheme {
 
 async fn node_theme(
     State(state): State<AppState>,
-    Admin(..): AdminWrite,
+    Admin(who, ..): AdminWrite,
     Path(id): Path<i64>,
     Json(b): Json<NodeTheme>,
 ) -> Result<Response, AppError> {
     themes::set_node_theme(state.db()?, id, b.theme).await.found()?;
     state.forum.invalidate();
     state.microcache.clear();
+    crate::admin::api::audit_log(state.db()?, who, "forum.theme", &format!("node:{id}"), serde_json::json!({})).await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 

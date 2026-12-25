@@ -41,7 +41,7 @@ describe("account security", () => {
   it("gives new API keys an expiry", async () => {
     const made = await c.form("/settings/api-keys", { name: "ci", scope: "read", days: "30" });
     expect(made.status).toBe(201);
-    expect((await c.get("/settings")).text).toMatch(/expires \d{4}-\d{2}-\d{2}/);
+    expect((await c.get("/settings")).text).toMatch(/expires <time [^>]*>\d{4}-\d{2}-\d{2}<\/time>/);
   });
 });
 

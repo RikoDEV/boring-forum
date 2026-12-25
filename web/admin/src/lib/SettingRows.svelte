@@ -174,7 +174,7 @@
       class:is-wide={s.key === "rank_names" || s.key in CODE || LONG.has(s.key) || String(s.default).includes("\n")}
     >
       <div class="acp-set-text">
-        <label for={s.key === "rank_names" ? undefined : s.key} title={s.key}>{humanize(s.key)}</label>
+        <label for={s.key === "rank_names" ? undefined : s.key} data-tip={s.key}>{humanize(s.key)}</label>
         <p>{s.description}</p>
       </div>
       <div class="acp-set-control">
@@ -231,7 +231,7 @@
           />
         {:else if COLOURS.has(s.key)}
           <div class="acp-group-style">
-            <label class="acp-colour-input" class:is-empty={!HEX.test(s.draft)} title={tr("Choose a colour")}>
+            <label class="acp-colour-input" class:is-empty={!HEX.test(s.draft)} data-tip={tr("Choose a colour")}>
               <input
                 type="color"
                 value={HEX.test(s.draft) ? s.draft : "#3b82f6"}

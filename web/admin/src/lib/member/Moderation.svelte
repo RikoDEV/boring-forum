@@ -54,6 +54,18 @@
             <small class="muted">
               <UserLink name={w.moderator} fallback={tr("Staff")} /> · <When iso={w.created_at} />
             </small>
+            {#if w.active}
+              <button
+                class="secondary"
+                onclick={() =>
+                  del(`/users/${id}/warnings/${w.id}`).then(
+                    () => refresh(tr("Warning taken back")),
+                    (e) => dlg.fail(e),
+                  )}
+              >
+                {tr("Take back")}
+              </button>
+            {/if}
           </li>
         {/each}
       </ul>

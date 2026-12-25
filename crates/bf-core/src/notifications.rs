@@ -173,10 +173,17 @@ pub fn in_tab(tab: &str) -> Vec<&'static str> {
 pub fn text(t: &T, kind: &str, data: &Value) -> String {
     let s = |k: &str| data.get(k).and_then(Value::as_str).unwrap_or_default().to_owned();
     let (title, by, note, name) = (s("title"), s("by"), s("message"), s("name"));
-    // A badge's name was stored in English; the built-in ones have translations.
-    let name = if kind == "badge" { t.msg(&name) } else { name };
+    // A badge's name was stored in English; the built-in ones have translations. So was the word
+    // for what was held for review, and a default group's name.
+    let name = match kind {
+        "badge" | "content_approved" | "content_rejected" => t.msg(&name),
+        "group_added" | "group_request_declined" => t.group_name(&name),
+        _ => name,
+    };
     // A hidden chat message has no topic: the word stored as its title is the forum's own.
     let title = if kind == "post_hidden" && s("url").starts_with("/chat/") { t.msg("chat") } else { title };
+    // What a statement of reasons is about, and how its appeal ended, are the forum's words too.
+    let title = if matches!(kind, "statement" | "statement_decided") { t.msg(&title) } else { title };
     let count = data.get("count").and_then(Value::as_i64).unwrap_or(1);
     let vars = [("title", title.as_str()), ("by", by.as_str()), ("name", name.as_str())];
     let base = match kind {

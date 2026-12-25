@@ -53,6 +53,38 @@
     }
   }
 
+  // The bulk add: `by` is "posts" or a plugin's id.
+  let bulk = $state(null);
+  let pickers = $state([]);
+  const bulkGroups = $derived(groups.filter((g) => g.id > 4).map((g) => [g.id, g.name]));
+  function openBulk() {
+    status.clear();
+    bulk = { group: bulkGroups[0]?.[0] ?? "", by: "posts", min_posts: 0, max_posts: "", filter: "" };
+    get("/plugins").then(
+      (all) => (pickers = all.filter((p) => p.enabled && p.hooks?.includes("member.filter"))),
+      () => {},
+    );
+  }
+  async function addMany(e) {
+    e.preventDefault();
+    status.clear();
+    const group = Number(bulk.group);
+    try {
+      const made =
+        bulk.by === "posts"
+          ? await post("/bulk-group", {
+              group,
+              min_posts: Number(bulk.min_posts) || 0,
+              max_posts: bulk.max_posts === "" || bulk.max_posts == null ? null : Number(bulk.max_posts),
+            })
+          : await post(`/plugins/${encodeURIComponent(bulk.by)}/member-filter`, { group, filter: bulk.filter });
+      bulk = null;
+      status.msg = tr("Added: {n}", { n: made.added });
+      await load();
+    } catch (err) {
+      status.fail(err);
+    }
+  }
   const load = () =>
     get("/groups")
       .then((r) => (groups = r), status.fail)
@@ -156,8 +188,33 @@
     "A group's colour and icon show beside its members' names on posts and profiles. Forum permissions are set per forum on the Forums page.",
   )}
 >
+  <button class="secondary" disabled={!bulkGroups.length} onclick={openBulk}>{tr("Add many members")}</button>
   <button onclick={fresh}>{tr("New group")}</button>
 </PageHead>
+{#if bulk}
+  <EditDialog
+    title={tr("Add many members")}
+    onclose={() => (bulk = null)}
+    onsubmit={addMany}
+    {status}
+    save={tr("Add to group")}
+  >
+    <div class="acp-form">
+      <Field label={tr("Group")} bind:value={bulk.group} options={bulkGroups} />
+      {#if pickers.length}<Field
+          label={tr("Choose members by")}
+          bind:value={bulk.by}
+          options={[["posts", tr("Number of posts")], ...pickers.map((p) => [p.id, p.name])]}
+        />{/if}
+      {#if bulk.by === "posts"}
+        <Field label={tr("At least posts")} type="number" min="0" bind:value={bulk.min_posts} />
+        <Field label={tr("At most posts (optional)")} type="number" min="0" bind:value={bulk.max_posts} />
+      {:else}
+        <Field label={tr("Filter for the plugin")} bind:value={bulk.filter} wide />
+      {/if}
+    </div>
+  </EditDialog>
+{/if}
 {#if !draft}
   {#if status.error}<p class="err" role="alert">{status.error}</p>{/if}
   {#if status.msg}<p class="ok" role="status">{status.msg}</p>{/if}
@@ -199,7 +256,7 @@
     <fieldset class="acp-picker">
       <legend>{tr("Colour")}</legend>
       <div class="acp-group-style">
-        <label class="acp-colour-input" class:is-empty={!draft.colour} title={tr("Choose a colour")}>
+        <label class="acp-colour-input" class:is-empty={!draft.colour} data-tip={tr("Choose a colour")}>
           <input
             type="color"
             value={draft.colour || "#3b82f6"}

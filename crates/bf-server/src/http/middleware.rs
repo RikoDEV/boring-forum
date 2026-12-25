@@ -441,7 +441,21 @@ pub async fn login_gate(State(state): State<AppState>, v: Viewer, req: Request, 
     if path.starts_with("/api/") {
         return AppError::Forbidden.into_response();
     }
-    axum::response::Redirect::to("/login").into_response()
+    if site_asset(&state, path) {
+        return next.run(req).await;
+    }
+    let back = req.uri().path_and_query().map_or("/", |p| p.as_str()).to_owned();
+    crate::auth::login::login_redirect(&back)
+}
+
+/// What the sign-in pages themselves are drawn with: the stylesheets and the site's own logo and
+/// favicon. Members' uploads stay closed.
+fn site_asset(state: &AppState, path: &str) -> bool {
+    if path.starts_with("/theme/") || path.starts_with("/scheme/") || path == "/favicon.ico" {
+        return true;
+    }
+    let s = state.settings();
+    ["logo_url", "logo_dark_url", "logo_small_url", "favicon_url", "large_icon_url"].iter().any(|k| s.str(k) == path)
 }
 
 /// What a guest may still read while `login_required` is on.
@@ -506,6 +520,7 @@ pub async fn html_errors(State(state): State<AppState>, v: Viewer, req: Request,
     let wants_html =
         req.headers().get(header::ACCEPT).and_then(|a| a.to_str().ok()).is_some_and(|a| a.contains("text/html"));
     let path = req.uri().path().to_owned();
+    let read = req.method() == Method::GET;
     let path_q = req.uri().path_and_query().map_or("/", |p| p.as_str()).to_owned();
     // The viewer's language for everything this request builds (`http::i18n::tr`).
     let res = crate::http::i18n::with_locale(v.t(), next.run(req)).await;
@@ -552,7 +567,7 @@ pub async fn html_errors(State(state): State<AppState>, v: Viewer, req: Request,
         return axum::response::Redirect::to(&format!("/sudo?next={next}")).into_response();
     }
     if status == StatusCode::FORBIDDEN && v.user.is_none() {
-        return axum::response::Redirect::to("/login").into_response();
+        return crate::auth::login::login_redirect(if read { &path_q } else { "/" });
     }
     let message = match (status.as_u16(), p["detail"].as_str()) {
         (_, Some(d)) if !d.trim().is_empty() => d.to_owned(),
@@ -595,6 +610,7 @@ pub async fn offline_gate(State(state): State<AppState>, v: Viewer, req: Request
         || path.starts_with("/reset/")
         || path.starts_with("/api/v1/passkeys")
         || path.starts_with("/api/v1/admin")
+        || site_asset(&state, path)
         || matches!(path, "/healthz" | "/livez" | "/readyz" | "/metrics")
         || (req.method() == Method::POST && path == "/logout");
     if open {

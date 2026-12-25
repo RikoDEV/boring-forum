@@ -1747,6 +1747,24 @@ msg-a_trust_level_requirement_is_out_of_range = أحد متطلبات مستوى
 msg-level_0_is_where_everyone_starts_and_has_no_requirements = المستوى 0 هو نقطة بداية الجميع ولا متطلبات له.
 # A level can only be earned when the level below it is earned too.
 msg-a_level_can_only_be_earned_when_the_level_below_it_is = لا يمكن اكتساب المستوى إلا إذا كان المستوى الأدنى منه مكتسبًا أيضًا.
+# the passkey data could not be read
+msg-the_passkey_data_could_not_be_read = تعذّرت قراءة بيانات مفتاح المرور
+# wrong ceremony type
+msg-wrong_ceremony_type = نوع العملية غير صحيح
+# challenge mismatch
+msg-challenge_mismatch = التحدّي غير مطابق
+# origin mismatch
+msg-origin_mismatch = المصدر غير مطابق
+# relying party mismatch
+msg-relying_party_mismatch = الطرف المعتمِد غير مطابق
+# user was not present
+msg-user_was_not_present = لم يكن المستخدم حاضرًا
+# only ES256 passkeys are supported
+msg-only_es256_passkeys_are_supported = مفاتيح المرور من نوع ES256 فقط مدعومة
+# bad signature
+msg-bad_signature = توقيع غير صالح
+# sign count went backwards; the authenticator may be cloned
+msg-sign_count_went_backwards_the_authenticator_may_be = تراجع عدّاد التوقيع؛ ربما استُنسخ جهاز المصادقة
 # First Chat
 msg-first_chat = أول دردشة
 # Sent a chat message
@@ -3013,6 +3031,8 @@ msg-pick_a_listed_language_a_text_size_from_90_to_125_and_a = اختر لغة م
 msg-hours_run_from_0_to_23 = الساعات من 0 إلى 23.
 # Choose up to a year.
 msg-choose_up_to_a_year = اختر سنة واحدة على الأكثر.
+# Two-factor setup QR code
+msg-two_factor_setup_qr_code = رمز QR لإعداد المصادقة الثنائية
 # {browser} on {system}
 msg-browser_on_system = { $browser } على { $system }
 # Signed out.
@@ -3027,8 +3047,8 @@ msg-your_settings_were_saved = تم حفظ إعداداتك.
 msg-no_expiry = بلا انتهاء
 # expired
 msg-expired = منتهي
-# expires {date}
-msg-expires_date = ينتهي { $date }
+# expires
+msg-expires_2 = تنتهي
 # never
 msg-never_2 = أبدًا
 # unknown choice
@@ -3057,6 +3077,8 @@ msg-signatures_cannot_contain_images = لا يمكن أن تحتوي التوا�
 msg-an_announcement_needs_a_title_and_at_most_5000 = يحتاج الإعلان إلى عنوان و5000 حرف على الأكثر.
 # Only a public topic can be a banner.
 msg-only_a_public_topic_can_be_a_banner = لا يكون لافتةً إلا موضوع عام.
+# Read the topic
+msg-read_the_topic = اقرأ الموضوع
 # Set up two-factor authentication before using the admin panel.
 msg-set_up_two_factor_authentication_before_using_the_admin = أعدّ المصادقة الثنائية قبل استخدام لوحة الإدارة.
 # A backup or restore is already running.
@@ -3413,6 +3435,54 @@ msg-widget_deleted = حُذفت أداة
 msg-widgets_rearranged = أُعيد ترتيب الأدوات
 # Plugin turned on
 msg-plugin_turned_on = شُغّلت إضافة
+# Search index of meanings cleared
+msg-search_index_of_meanings_cleared = مُسح فهرس البحث الدلالي
+# AI persona added
+msg-ai_persona_added = أُضيفت شخصية ذكاء اصطناعي
+# AI persona changed
+msg-ai_persona_changed = عُدّلت شخصية ذكاء اصطناعي
+# AI persona deleted
+msg-ai_persona_deleted = حُذفت شخصية ذكاء اصطناعي
+# Forum icon changed
+msg-forum_icon_changed = تغيّرت أيقونة المنتدى
+# Forum prefixes changed
+msg-forum_prefixes_changed = تغيّرت بادئات المنتدى
+# Forum rules changed
+msg-forum_rules_changed = تغيّرت قواعد المنتدى
+# Forum theme changed
+msg-forum_theme_changed = تغيّر مظهر المنتدى
+# Bad email address cleared
+msg-bad_email_address_cleared = أُزيلت علامة العنوان البريدي المعطّل
+# Plugin turned off
+msg-plugin_turned_off = أُوقفت الإضافة
+# Plugin installed
+msg-plugin_installed = ثُبّتت الإضافة
+# Plugin upgraded
+msg-plugin_upgraded = رُقّيت الإضافة
+# Plugin rolled back
+msg-plugin_rolled_back = أُعيدت الإضافة إلى إصدارها السابق
+# Plugin removed
+msg-plugin_removed = أُزيلت الإضافة
+# Plugin settings changed
+msg-plugin_settings_changed = تغيّرت إعدادات الإضافة
+# Plugin permission changed
+msg-plugin_permission_changed = تغيّرت أذونات الإضافة
+# Profile field added
+msg-profile_field_added = أُضيف حقل للملف الشخصي
+# Profile field changed
+msg-profile_field_changed = عُدّل حقل الملف الشخصي
+# Profile fields reordered
+msg-profile_fields_reordered = أُعيد ترتيب حقول الملف الشخصي
+# Profile field deleted
+msg-profile_field_deleted = حُذف حقل الملف الشخصي
+# Tag added
+msg-tag_added = أُضيف وسم
+# Tag renamed
+msg-tag_renamed = أُعيدت تسمية الوسم
+# Tag deleted
+msg-tag_deleted = حُذف الوسم
+# Warning taken back
+msg-warning_taken_back = سُحب الإنذار
 # Action: {action}
 msg-action_action = الإجراء: { $action }
 # Reason
@@ -3625,6 +3695,30 @@ msg-you_have_count_unread_notifications = لديك { $count ->
     } غير مقروءة.
 # The text must contain {name}.
 msg-the_text_must_contain_name = يجب أن يحتوي النص على { $name }.
+# See it
+msg-see_it = رؤيته
+# Read
+msg-read = قراءة
+# Start topics
+msg-start_topics = بدء المواضيع
+# Reply
+msg-reply = رد
+# Attach files
+msg-attach_files = إرفاق الملفات
+# Download
+msg-download = تنزيل
+# Moderate
+msg-moderate = الإشراف
+# administrator: every permission
+msg-administrator_every_permission = مدير: جميع الأذونات
+# scoped moderator of this forum
+msg-scoped_moderator_of_this_forum = مشرف على هذا المنتدى
+# silenced: read-only
+msg-silenced_read_only = مكتوم: للقراءة فقط
+# awaiting account approval: read-only
+msg-awaiting_account_approval_read_only = الحساب بانتظار الموافقة: للقراءة فقط
+# a parent category is hidden from this member
+msg-a_parent_category_is_hidden_from_this_member = إحدى الفئات الأعلى مخفية عن هذا العضو
 # An address is up to three parts of lowercase letters, digits and dashes, like /about or /help/rules.
 msg-an_address_is_up_to_three_parts_of_lowercase_letters = العنوان ثلاثة أجزاء على الأكثر من أحرف صغيرة وأرقام وشرطات، مثل /about أو /help/rules.
 # A page needs a title of up to 150 characters.
@@ -3795,6 +3889,8 @@ msg-too_many_files_in_the_package = عدد الملفات في الحزمة كب
 msg-the_package_is_too_large_when_unpacked = الحزمة كبيرة جدًا بعد فكّها.
 # The package has no theme.toml.
 msg-the_package_has_no_theme_toml = لا تحتوي الحزمة على theme.toml.
+# {name} is not text.
+msg-name_is_not_text = { $name } ليس نصًا.
 # That area is not part of this page's layout.
 msg-that_area_is_not_part_of_this_page_s_layout = هذه المنطقة ليست جزءًا من تخطيط هذه الصفحة.
 # That block only works on the home page.
@@ -4483,8 +4579,8 @@ msg-reported_messages = الرسائل المُبلغ عنها
 msg-reported_conversation = محادثة مُبلغ عنها
 # Report by {name}
 msg-report_by_name = بلاغ من { $name }
-# deleted member
-msg-deleted_member = عضو محذوف
+# Read the conversation
+msg-read_the_conversation = اقرأ المحادثة
 # Reason: {reason}
 msg-reason_reason = السبب: { $reason }
 # Close report
@@ -4714,8 +4810,6 @@ msg-choose_at_most_n_options = اختر { $n ->
 msg-a_topic_with_this_title_already_exists = يوجد موضوع بهذا العنوان بالفعل.
 # post #{n}
 msg-post_n = المنشور #{ $n }
-# Reply
-msg-reply = رد
 # A group rule needs a name, at least one condition and a group (not a staff group). Trust levels are set in Settings.
 msg-a_group_rule_needs_a_name_at_least_one_condition_and_a = تحتاج قاعدة المجموعة إلى اسم وشرط واحد على الأقل ومجموعة (ليست مجموعة الإشراف). تُضبط مستويات الثقة في الإعدادات.
 # Referrals
@@ -4882,6 +4976,8 @@ msg-filter_must_be_follow_watch_or_mute = يجب أن يكون المرشح foll
 msg-this_provider_needs_its_address_and_token = يحتاج هذا المزوّد إلى عنوانه ورمزه.
 # This provider needs a channel.
 msg-this_provider_needs_a_channel = يحتاج هذا المزوّد إلى قناة.
+# Test message from {site}
+msg-test_message_from_site = رسالة اختبار من { $site }
 # Chat integration rule {id} ({provider}) failed: {error}
 msg-chat_integration_rule_id_provider_failed_error = فشلت قاعدة تكامل الدردشة { $id } ({ $provider }): { $error }
 # Provider must be one of {n}.
@@ -4932,6 +5028,10 @@ msg-choose_a_forum_guests_can_read_what_arrives_there_is = اختر منتدى �
 msg-that_is_a_person_not_a_group_or_community = هذا شخص، لا مجموعة ولا مجتمع.
 # Another forum already mirrors that group.
 msg-another_forum_already_mirrors_that_group = هناك منتدى آخر يعكس تلك المجموعة بالفعل.
+# Untitled
+msg-untitled = بلا عنوان
+# Message from {by}
+msg-message_from_by = رسالة من { $by }
 # Could not find that group: {e}
 msg-could_not_find_that_group_e = تعذّر العثور على هذه المجموعة: { $e }
 # Could not read the new account: {e}
@@ -4940,12 +5040,20 @@ msg-could_not_read_the_new_account_e = تعذّرت قراءة الحساب ال
 msg-first_add_me_as_an_alias_also_known_as_on_the_new = أضف { $me } أولًا اسمًا مستعارًا («معروف أيضًا باسم») في الحساب الجديد.
 # This post was deleted on the server it came from.
 msg-this_post_was_deleted_on_the_server_it_came_from = حُذف هذا المنشور على الخادم الذي جاء منه.
+# Federated report from {domain}
+msg-federated_report_from_domain = بلاغ اتحادي من { $domain }
+# Edited on the author's server
+msg-edited_on_the_author_s_server = عُدّل على خادم الكاتب
 # Turn federation on first.
 msg-turn_federation_on_first = فعّل الاتحاد أولًا.
 # Fediverse
 msg-fediverse = الفيديفيرس
 # This account has moved to {account}.
 msg-this_account_has_moved_to_account = انتقل هذا الحساب إلى { $account }.
+# Cancelling shows this account as your own again. Followers who already followed the new one stay there.
+msg-cancelling_shows_this_account_as_your_own_again = يعيد الإلغاء إظهار هذا الحساب على أنه حسابك. ويبقى المتابعون الذين انتقلوا إلى الحساب الجديد هناك.
+# Cancel the move
+msg-cancel_the_move = إلغاء النقل
 # Your fediverse address
 msg-your_fediverse_address = عنوانك في الفيديفيرس
 # People on Mastodon and other servers can follow you by this name. Your actor is {actor}.
@@ -4986,6 +5094,8 @@ msg-choose_when_to_be_reminded = اختر موعد التذكير.
 msg-comments_on = التعليقات مفعّلة
 # Anonymous
 msg-anonymous = مجهول
+# deleted member
+msg-deleted_member = عضو محذوف
 # Join the discussion
 msg-join_the_discussion = انضم إلى النقاش
 # Starting topics here needs trust level {need} ({name}). You are at level {have}.
@@ -5423,6 +5533,10 @@ msg-your_group_can_post_max_times_a_day_please_come_back = يمكن لمجموع
     } يوميًا. عُد غدًا.
 # bad click
 msg-bad_click = نقرة غير صالحة
+# [pending]
+msg-pending = [قيد المراجعة]
+# [deleted]
+msg-deleted_2 = [محذوف]
 # Idempotency-Key must be 1 to 255 visible ASCII characters.
 msg-idempotency_key_must_be_1_to_255_visible_ascii = يجب أن يكون Idempotency-Key من 1 إلى 255 حرف ASCII مرئيًا.
 # The request body could not be read.
@@ -5585,10 +5699,18 @@ msg-animal_welfare = رفاهية الحيوان
 msg-outside_the_scope_of_this_site_terms_of_service = خارج نطاق هذا الموقع (شروط الخدمة)
 # Something else
 msg-something_else = شيء آخر
+# your account
+msg-your_account_2 = حسابك
+# one of your posts
+msg-one_of_your_posts = إحدى مشاركاتك
 # No further details were given.
 msg-no_further_details_were_given = لم تُذكر تفاصيل إضافية.
 # Hidden after a legal notice
 msg-hidden_after_a_legal_notice = أُخفي بعد إشعار قانوني
+# reversed
+msg-reversed = أُلغي القرار
+# upheld
+msg-upheld = أُيّد القرار
 # You have sent several notices recently. Please try again later.
 msg-you_have_sent_several_notices_recently_please_try_again = أرسلتَ عدة بلاغات مؤخرًا. يُرجى المحاولة لاحقًا.
 # Give the full address of the content on this site, starting with {base}/.
@@ -5827,6 +5949,8 @@ msg-by_name = بواسطة { $name }
 msg-warnings = التحذيرات
 # Active warning points reached the limit the site sets for this action.
 msg-active_warning_points_reached_the_limit_the_site_sets = بلغت نقاط التحذير السارية الحد الذي يضعه الموقع لهذا الإجراء.
+# Take back
+msg-take_back = سحب
 # No warnings.
 msg-no_warnings = لا تحذيرات.
 # action must be block, censor, require_approval, replace, link, tag, flag or silence; pattern is one word
@@ -5877,6 +6001,12 @@ msg-a_scheduled_rule_can_only_start_topics_there_is_no = يمكن للقاعدة
 msg-an_action_s_text_is_too_long = نص الإجراء طويل جدًا.
 # Conditions must be an object.
 msg-conditions_must_be_an_object = يجب أن تكون الشروط كائنًا.
+# {author} posted in {title}: {url}
+msg-author_posted_in_title_url = نشر { $author } في { $title }: { $url }
+# someone
+msg-someone = شخص ما
+# a topic
+msg-a_topic_2 = موضوع
 # This looks like spam, so it was not posted.
 msg-this_looks_like_spam_so_it_was_not_posted = يبدو هذا رسالة مزعجة، لذا لم يُنشر.
 # Popular topics this month:
@@ -5987,6 +6117,42 @@ msg-too_many_buttons = عدد الأزرار كبير جداً.
 msg-too_many_emoji = عدد الرموز التعبيرية كبير جداً.
 # Too many widgets or admin pages.
 msg-too_many_widgets_or_admin_pages = عدد الأدوات أو صفحات الإدارة كبير جداً.
+# CSS may not contain {bad}
+msg-css_may_not_contain_bad = لا يجوز أن يحتوي CSS على { $bad }
+# {file}: name it after a language, like locales/pl.json.
+msg-file_name_it_after_a_language_like_locales_pl_json = { $file }: سمِّ الملف باسم لغة، مثل locales/pl.json.
+# {file} is missing.
+msg-file_is_missing = { $file } مفقود.
+# {file} is too large.
+msg-file_is_too_large = { $file } كبير جدًا.
+# {file} must be a JSON object.
+msg-file_must_be_a_json_object = يجب أن يكون { $file } كائن JSON.
+# {file} must map keys to texts of up to 2000 characters.
+msg-file_must_map_keys_to_texts_of_up_to_2000_characters = يجب أن يربط { $file } المفاتيح بنصوص لا تتجاوز 2000 حرف.
+# Bad style sheet path {path}.
+msg-bad_style_sheet_path_path = مسار ورقة الأنماط { $path } غير صالح.
+# {path} is missing.
+msg-path_is_missing = { $path } مفقود.
+# {path} is too large.
+msg-path_is_too_large = { $path } كبير جدًا.
+# {path} is not text.
+msg-path_is_not_text = { $path } ليس نصًا.
+# {file}: only images and fonts can go in assets/.
+msg-file_only_images_and_fonts_can_go_in_assets = { $file }: لا يُسمح في assets/ إلا بالصور والخطوط.
+# {file} is too large; assets/ may hold 1 MB a file and 3 MB in all.
+msg-file_is_too_large_assets_may_hold_1_mb_a_file_and_3_mb = { $file } كبير جدًا؛ الحد في assets/ هو 1 ميغابايت للملف و3 ميغابايت للمجموع.
+# Bad button {name}.
+msg-bad_button_name = الزر { $name } غير صالح.
+# Bad icon on button {name}.
+msg-bad_icon_on_button_name = أيقونة الزر { $name } غير صالحة.
+# Bad emoji {name}: it needs an image file in assets/.
+msg-bad_emoji_name_it_needs_an_image_file_in_assets = الإيموجي { $name } غير صالح: يحتاج إلى ملف صورة في assets/.
+# Emoji {name} is declared twice.
+msg-emoji_name_is_declared_twice = الإيموجي { $name } معرَّف مرتين.
+# Bad widget {name}.
+msg-bad_widget_name = الأداة { $name } غير صالحة.
+# Bad admin page {name}.
+msg-bad_admin_page_name = صفحة الإدارة { $name } غير صالحة.
 # {key} must be a number in its allowed range.
 msg-key_must_be_a_number_in_its_allowed_range = يجب أن يكون { $key } رقماً ضمن النطاق المسموح.
 # {key} must be one of the listed choices.
@@ -5999,6 +6165,10 @@ msg-key_must_be_on_or_off = يجب أن يكون { $key } مفعّلاً أو م
 msg-key_must_be_a_web_address_or_a_path_on_this_site = يجب أن يكون { $key } عنوان ويب أو مساراً في هذا الموقع.
 # Too many form fields.
 msg-too_many_form_fields = عدد حقول النموذج كبير جداً.
+# Bad form field {name}.
+msg-bad_form_field_name = حقل النموذج { $name } غير صالح.
+# Form field {name} is declared twice.
+msg-form_field_name_is_declared_twice = حقل النموذج { $name } معرَّف مرتين.
 # Too many outbound requests or writes in one call.
 msg-too_many_outbound_requests_or_writes_in_one_call = عدد كبير جداً من الطلبات الصادرة أو عمليات الكتابة في استدعاء واحد.
 # Too many outbound requests in one call.
@@ -6146,6 +6316,22 @@ msg-routes_need_the_page_request_hook = تحتاج المسارات إلى ال�
 msg-a_plugin_that_declares_tables_must_ask_for_the_tables = يجب على الإضافة التي تعرّف جداول أن تطلب صلاحية tables.
 # dynamic_slots needs the slot.render hook.
 msg-dynamic_slots_needs_the_slot_render_hook = يتطلب dynamic_slots الخطّاف slot.render.
+# {name} is too large.
+msg-name_is_too_large = { $name } كبير جدًا.
+# Panel {panel} has no text: add it to locales/en.json.
+msg-panel_panel_has_no_text_add_it_to_locales_en_json = اللوحة { $panel } بلا نص: أضفه إلى locales/en.json.
+# Slot {slot} is not text.
+msg-slot_slot_is_not_text = الفتحة { $slot } ليست نصًا.
+# This plugin needs host API {api}; this forum has {host}.
+msg-this_plugin_needs_host_api_api_this_forum_has_host = تحتاج هذه الإضافة إلى واجهة المضيف { $api }؛ وهذا المنتدى يوفّر { $host }.
+# Bad requirement {name}.
+msg-bad_requirement_name = المتطلب { $name } غير صالح.
+# Unknown capability {name}.
+msg-unknown_capability_name = القدرة { $name } غير معروفة.
+# Bad panel {name}.
+msg-bad_panel_name = اللوحة { $name } غير صالحة.
+# Unknown hook {name}.
+msg-unknown_hook_name = الخطّاف { $name } غير معروف.
 # No such group.
 msg-no_such_group = لا توجد مجموعة كهذه.
 # No such profile field.
@@ -6506,6 +6692,8 @@ msg-connected_logins = تسجيلات الدخول المرتبطة
 msg-automatic_from_your_browser = تلقائي (من المتصفح)
 # Set by your outside login
 msg-set_by_your_outside_login = محدد من تسجيل الدخول الخارجي
+# Set password
+msg-set_password = تعيين كلمة المرور
 # Push
 msg-push = الإشعارات الفورية
 # Remembered devices skip the code for 30 days: {n}
@@ -6750,8 +6938,12 @@ js-copy = نسخ
 js-copied = تم النسخ
 # Spoiler
 js-spoiler = محتوى مخفي
+# ⟦hidden content: reply to see it⟧
+js-hidden_content_reply_to_see_it = ⟦محتوى مخفي: ردّ لرؤيته⟧
 # Back to where you were (#{n})
 js-back_to_where_you_were_n = العودة إلى حيث كنت (#{ $n })
+# [deleted]
+js-deleted = [محذوف]
 # Dismiss
 js-dismiss = تجاهل
 # {name} is typing…
@@ -7066,8 +7258,8 @@ js-your_trust_level_is_too_low_to_start_a_channel_yet = مستوى ثقتك لا
 js-description = الوصف
 # People in {channel}
 js-people_in_channel = الأشخاص في { $channel }
-# Add someone: type a username and press Enter
-js-add_someone_type_a_username_and_press_enter = أضف شخصًا: اكتب اسم مستخدم واضغط Enter
+# Add someone
+js-add_someone = إضافة شخص
 # An administrator has not added any channels yet.
 js-an_administrator_has_not_added_any_channels_yet = لم يُضف المسؤول أي قنوات بعد.
 # Join
@@ -7108,6 +7300,8 @@ js-a_message_by_name_was_deleted = حُذفت رسالة من { $name }
 js-a_message_was_deleted = حُذفت رسالة
 # Deleted message
 js-deleted_message = رسالة محذوفة
+# (edited)
+js-edited = (معدَّلة)
 # Load older messages
 js-load_older_messages = تحميل الرسائل الأقدم
 # Editing message
@@ -7212,6 +7406,8 @@ js-hidden_until_someone_replies = مخفي حتى يرد أحدهم
 js-math = صيغة رياضية
 # Math block
 js-math_block = صيغة رياضية في سطر مستقل
+# custom
+js-custom = مخصص
 # Group
 js-group = مجموعة
 # In this topic
@@ -7220,18 +7416,40 @@ js-in_this_topic = في هذا الموضوع
 js-tag = وسم
 # Forum
 js-forum = المنتدى
+# Red
+js-red = أحمر
+# Orange
+js-orange = برتقالي
+# Yellow
+js-yellow = أصفر
+# Green
+js-green = أخضر
+# Blue
+js-blue = أزرق
+# Purple
+js-purple = بنفسجي
+# Gray
+js-gray = رمادي
 # Drag to move
 js-drag_to_move = اسحب للتحريك
 # Drag to resize
 js-drag_to_resize = اسحب لتغيير الحجم
+# + Col
+js-col = + عمود
 # Add column
 js-add_column = إضافة عمود
 # Column {n}
 js-column_n = العمود { $n }
+# + Row
+js-row = + صف
 # Add row
 js-add_row = إضافة صف
+# − Col
+js-col_2 = − عمود
 # Delete column
 js-delete_column = حذف العمود
+# − Row
+js-row_2 = − صف
 # Delete row
 js-delete_row = حذف الصف
 # Pick a size
@@ -8278,6 +8496,20 @@ admin-suspended = موقوفون
 admin-silenced = مكتومون
 # Unverified
 admin-unverified = غير موثّقين
+# Waiting for approval
+admin-waiting_for_approval = بانتظار الموافقة
+# Deleted
+admin-deleted = حُذف
+# Hidden
+admin-hidden = مخفي
+# Open
+admin-open = مفتوح
+# Resolved
+admin-resolved = تمت المعالجة
+# Rejected
+admin-rejected = مرفوض
+# Dismissed
+admin-dismissed = مرفوض
 # Likes received
 admin-likes_received = الإعجابات المتلقاة
 # Likes given
@@ -8314,6 +8546,10 @@ admin-points = النقاط
 admin-active = نشط
 # Expired
 admin-expired = منتهٍ
+# Warning taken back
+admin-warning_taken_back = سُحب الإنذار
+# Take back
+admin-take_back = سحب
 # No warnings.
 admin-no_warnings = لا تحذيرات.
 # Staff notes
@@ -8566,6 +8802,8 @@ admin-n_awaiting_approval = { $n } بانتظار الموافقة
 admin-new_topics = مواضيع جديدة
 # New members
 admin-new_members = الأعضاء الجدد
+# Emails sent
+admin-emails_sent = الرسائل المرسلة
 # Reports and reviews
 admin-reports_and_reviews = البلاغات والمراجعات
 # Chat messages
@@ -9172,6 +9410,12 @@ admin-the_file_as_served = الملف كما يُقدَّم
 admin-reset_to_default = استعادة الافتراضي
 # Block
 admin-block = حظر
+# watch
+admin-watch = مراقبة
+# follow
+admin-follow_2 = متابعة
+# mute
+admin-mute = كتم
 # All members
 admin-all_members = كل الأعضاء
 # Chosen groups
@@ -9204,20 +9448,14 @@ admin-add_everyone_every_member_joins_this_channel_and_so = إضافة الجم�
 admin-service = الخدمة
 # Filter
 admin-filter = تصفية
-# watch
-admin-watch = watch
-# follow
-admin-follow_2 = follow
-# mute
-admin-mute = mute
 # Webhook or server address
 admin-webhook_or_server_address = عنوان خطاف الويب أو الخادم
 # Token
 admin-token = الرمز
 # Channel, chat or room
 admin-channel_chat_or_room = القناة أو الدردشة أو الغرفة
-# Forum id (empty for all)
-admin-forum_id_empty_for_all = معرّف المنتدى (فارغ للكل)
+# All forums
+admin-all_forums = كل المنتديات
 # Tag (empty for all)
 admin-tag_empty_for_all = الوسم (فارغ للكل)
 # Messages
@@ -9248,8 +9486,6 @@ admin-as_token_and = كرمز، و
 admin-the_others_need_an_incoming_webhook_address = . تحتاج الخدمات الأخرى إلى عنوان خطاف ويب وارد.
 # Sends to
 admin-sends_to = يرسل إلى
-# All forums
-admin-all_forums = كل المنتديات
 # Test
 admin-test = اختبار
 # No integrations yet.
@@ -9308,8 +9544,6 @@ admin-default = افتراضي
 admin-default_light = افتراضي، فاتح
 # Default, dark
 admin-default_dark = افتراضي، داكن
-# Hidden
-admin-hidden = مخفي
 # Make default
 admin-make_default = جعله افتراضيًا
 # More for {name}
@@ -9348,24 +9582,28 @@ admin-at_least_days = أيام على الأقل
 admin-at_least_reputation = سمعة على الأقل
 # At least topics read
 admin-at_least_topics_read = مواضيع مقروءة على الأقل
-# Add to group id
-admin-add_to_group_id = إضافة إلى المجموعة ذات المعرّف
+# Add to group
+admin-add_to_group = إضافة إلى المجموعة
 # Add reason
 admin-add_reason = إضافة سبب
 # Key (a-z, 0-9, _)
 admin-key_a_z_0_9 = المفتاح (a-z, 0-9, _)
 # Label
 admin-label = التسمية
+# Hint shown to the person reporting
+admin-hint_shown_to_the_person_reporting = تلميح يظهر لمقدّم البلاغ
 # Add reaction
 admin-add_reaction = إضافة تفاعل
 # Add group
 admin-add_group = إضافة مجموعة
-# Forum ids
-admin-forum_ids = معرّفات المنتديات
 # One per topic
 admin-one_per_topic = واحد لكل موضوع
 # Add announcement
 admin-add_announcement = إضافة إعلان
+# Show from (optional)
+admin-show_from_optional = يظهر من (اختياري)
+# Show until (optional)
+admin-show_until_optional = يظهر حتى (اختياري)
 # A report adds the reporter's track record times the reason's weight to the post's score; at the "hide after reports" setting the post is hidden until a moderator looks. "Illegal" reasons are recorded as illegal content in DSA statements.
 admin-a_report_adds_the_reporter_s_track_record_times_the = يضيف البلاغ سجل المُبلِّغ مضروبًا في وزن السبب إلى نقاط المنشور؛ وعند بلوغ إعداد “الإخفاء بعد البلاغات” يُخفى المنشور حتى ينظر فيه مشرف. تُسجَّل الأسباب “غير القانونية” كمحتوى غير قانوني في بيانات أسباب DSA.
 # Key
@@ -9396,8 +9634,8 @@ admin-move_name_alt_and_the_arrow_keys_also_move_it = انقل { $name }. يمك
 admin-no_reactions_yet = لا توجد تفاعلات بعد.
 # Use New reaction above to add one.
 admin-use_new_reaction_above_to_add_one = استخدم زر تفاعل جديد أعلاه لإضافة تفاعل.
-# Tags are slugs. Forums are ids; leave empty to allow everywhere.
-admin-tags_are_slugs_forums_are_ids_leave_empty_to_allow = الوسوم معرّفات نصية. والمنتديات أرقام معرّفات؛ اتركها فارغة للسماح في كل مكان.
+# Tags are slugs. Leave the forums empty to allow a group everywhere.
+admin-tags_are_slugs_leave_the_forums_empty_to_allow_a_group = الوسوم معرّفات مختصرة. اترك المنتديات فارغة للسماح بالمجموعة في كل مكان.
 # No tag groups yet.
 admin-no_tag_groups_yet = لا توجد مجموعات وسوم بعد.
 # Use New tag group above to add one.
@@ -9564,6 +9802,16 @@ admin-move_label_down = تحريك { $label } للأسفل
 admin-no_profile_fields_yet = لا حقول للملف الشخصي بعد
 # Use New field above to ask for a location, a website or a GitHub name.
 admin-use_new_field_above_to_ask_for_a_location_a_website_or = استخدم “حقل جديد” أعلاه للسؤال عن موقع أو موقع ويب أو اسم على GitHub.
+# See it
+admin-see_it = رؤيته
+# Start topics
+admin-start_topics = بدء المواضيع
+# Attach files
+admin-attach_files = إرفاق الملفات
+# Moderate
+admin-moderate = الإشراف
+# Category
+admin-category = الفئة
 # Delete "{title}"?
 admin-delete_title = هل تريد حذف «{ $title }»؟
 # Deleted "{title}"
@@ -9576,6 +9824,8 @@ admin-icon_saved = حُفظت الأيقونة
 admin-saved = تم الحفظ
 # Permissions saved
 admin-permissions_saved = حُفظت الصلاحيات
+# Permissions copied
+admin-permissions_copied = نُسخت الأذونات
 # Prefixes saved
 admin-prefixes_saved = حُفظت البادئات
 # Moderators saved
@@ -9588,8 +9838,8 @@ admin-new_category_or_forum = فئة أو منتدى جديد
 admin-add = إضافة
 # Kind
 admin-kind = النوع
-# Category
-admin-category = الفئة
+# Address it leads to
+admin-address_it_leads_to = العنوان الذي يقود إليه
 # Inside
 admin-inside = داخل
 # No forums yet.
@@ -9644,6 +9894,12 @@ admin-posts_count_toward_members_totals = تُحتسب المنشورات في �
 admin-new_topic_template = قالب الموضوع الجديد
 # Starts every new topic in this forum.
 admin-starts_every_new_topic_in_this_forum = يبدأ به كل موضوع جديد في هذا المنتدى.
+# Forum rules
+admin-forum_rules = قواعد المنتدى
+# Shown above the forum's topic list.
+admin-shown_above_the_forum_s_topic_list = تظهر فوق قائمة مواضيع المنتدى.
+# Save rules
+admin-save_rules = حفظ القواعد
 # Use the permissions of “{parent}”
 admin-use_the_permissions_of_parent = استخدام أذونات «{ $parent }»
 # Save permissions
@@ -9652,6 +9908,12 @@ admin-save_permissions = حفظ الصلاحيات
 admin-changes_to_the_parent_s_permissions_apply_here_too = تنطبق تغييرات أذونات القسم الأب هنا أيضًا. أوقف المفتاح لتعيين أذونات خاصة.
 # Guests can never post or moderate, whatever is ticked here.
 admin-guests_can_never_post_or_moderate_whatever_is_ticked = لا يمكن للزوار النشر أو الإشراف أبدًا، مهما حُدد هنا.
+# Copy from
+admin-copy_from = نسخ من
+# Choose one
+admin-choose_one = اختر واحدًا
+# Copy permissions
+admin-copy_permissions = نسخ الأذونات
 # Topic prefixes, separated by commas: Question, Solved, Bug
 admin-topic_prefixes_separated_by_commas_question_solved_bug = بادئات المواضيع، مفصولة بفواصل: سؤال، محلول، خطأ
 # Save prefixes
@@ -9684,6 +9946,8 @@ admin-everyone_who_signs_up = كل من يسجّل
 admin-moderate_every_forum = يشرفون على كل منتدى
 # Run the whole site
 admin-run_the_whole_site = يديرون الموقع بأكمله
+# Added: {n}
+admin-added_n = المضافون: { $n }
 # Administrators
 admin-administrators = المسؤولون
 # Club
@@ -9704,6 +9968,16 @@ admin-deleted_name = حُذف { $name }.
 admin-new_group = مجموعة جديدة
 # A group's colour and icon show beside its members' names on posts and profiles. Forum permissions are set per forum on the Forums page.
 admin-a_group_s_colour_and_icon_show_beside_its_members_names = يظهر لون المجموعة وأيقونتها بجانب أسماء أعضائها في المنشورات والملفات الشخصية. تُضبط صلاحيات المنتدى لكل منتدى في صفحة المنتديات.
+# Add many members
+admin-add_many_members = إضافة عدة أعضاء
+# Choose members by
+admin-choose_members_by = اختيار الأعضاء حسب
+# Number of posts
+admin-number_of_posts = عدد المشاركات
+# At most posts (optional)
+admin-at_most_posts_optional = أقصى عدد مشاركات (اختياري)
+# Filter for the plugin
+admin-filter_for_the_plugin = مرشّح للإضافة
 # Delete group
 admin-delete_group = حذف المجموعة
 # Create group
@@ -9882,6 +10156,12 @@ admin-settings_export_and_import = تصدير الإعدادات واستيرا�
 admin-export_changed_settings = تصدير الإعدادات المغيّرة
 # Import settings
 admin-import_settings = استيراد الإعدادات
+# Site export
+admin-site_export = تصدير الموقع
+# Everything members wrote, their addresses and the forum's structure, as one JSON file. Keep it private.
+admin-everything_members_wrote_their_addresses_and_the_forum = كل ما كتبه الأعضاء وعناوينهم وبنية المنتدى في ملف JSON واحد. أبقِه خاصًا.
+# Download the site export
+admin-download_the_site_export = تنزيل تصدير الموقع
 # Check a member's permissions
 admin-check_a_member_s_permissions = فحص صلاحيات عضو
 # {user} in {forum} can: {perms}
@@ -10430,8 +10710,6 @@ admin-css = CSS
 admin-template_slots = خانات القوالب
 # Theme is the site's default, for everyone who has not chosen one
 admin-theme_is_the_site_s_default_for_everyone_who_has_not = السمة افتراضية للموقع لكل من لم يختر سمة
-# Theme is on
-admin-theme_is_on = السمة مفعّلة
 # Theme can be selected by members
 admin-theme_can_be_selected_by_members = يمكن للأعضاء اختيار السمة
 # The schemes this theme shows. A member's own colour choice still wins.
@@ -10732,8 +11010,6 @@ admin-delete_spammer = حذف المرسل المزعج
 admin-delete_account = حذف الحساب
 # Posts stay, without their name.
 admin-posts_stay_without_their_name = تبقى المنشورات، بلا اسمه.
-# Deleted
-admin-deleted = حُذف
 # History
 admin-history = السجل
 # Nothing yet.
@@ -10750,10 +11026,14 @@ admin-suspend_this_member = تعليق هذا العضو
 admin-clear_profile_fields = مسح حقول الملف الشخصي
 # Profile fields cleared
 admin-profile_fields_cleared = تم مسح حقول الملف الشخصي
+# Queued to be sent again.
+admin-queued_to_be_sent_again = أُضيف إلى طابور إعادة الإرسال.
 # New webhook
 admin-new_webhook = ويب هوك جديد
 # New application
 admin-new_application = تطبيق جديد
+# Waiting
+admin-waiting = قيد الانتظار
 # Webhooks and apps
 admin-webhooks_and_apps = خطافات الويب والتطبيقات
 # Tell other services what happens here, and let other apps sign members in.
@@ -10790,6 +11070,8 @@ admin-event = الحدث
 admin-attempts = المحاولات
 # Last result
 admin-last_result = آخر نتيجة
+# Send again
+admin-send_again = إعادة الإرسال
 # None yet.
 admin-none_yet_2 = لا شيء بعد.
 # Deliveries are listed here once a webhook fires.
@@ -10878,6 +11160,10 @@ admin-suggested_topics = المواضيع المقترحة
 admin-topics_to_read_next_under_a_topic = مواضيع للقراءة التالية، أسفل الموضوع
 # Not cached
 admin-not_cached = غير مخزّن مؤقتًا
+# 1 minute
+admin-1_minute = دقيقة واحدة
+# 5 minutes
+admin-5_minutes = 5 دقائق
 # Cached {s}s
 admin-cached_s_s = مخزّن { $s } ث
 # Cached 5 min
@@ -10896,8 +11182,6 @@ admin-choose_a_widget = اختر أداة
 admin-nothing_here_yet = لا شيء هنا بعد
 # Refresh
 admin-refresh = التحديث
-# 5 minutes
-admin-5_minutes = 5 دقائق
 # How many to show
 admin-how_many_to_show = كم عنصرًا يُعرض
 # Settings (JSON), for example {"plugin": "id", "key": "block"}

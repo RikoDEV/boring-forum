@@ -162,7 +162,7 @@ fn check_sheet(css: &str) -> Result<(), String> {
     let lower = css.to_ascii_lowercase().replace([' ', '"', '\''], "");
     for bad in ["url(http", "url(//", "url(javascript"] {
         if lower.contains(bad) {
-            return Err(format!("CSS may not contain {bad}"));
+            return Err(crate::http::i18n::trf("CSS may not contain {bad}", &[("bad", bad)]));
         }
     }
     Ok(())
@@ -207,16 +207,25 @@ pub(super) fn read(
         let code = file.strip_prefix("locales/").and_then(|f| f.strip_suffix(".json")).unwrap_or_default();
         let ok = (2..=8).contains(&code.len()) && code.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
         if !ok {
-            return Err(format!("{file}: name it after a language, like locales/pl.json."));
+            return Err(crate::http::i18n::trf(
+                "{file}: name it after a language, like locales/pl.json.",
+                &[("file", &file.to_string())],
+            ));
         }
-        let bytes = read(&file)?.ok_or_else(|| format!("{file} is missing."))?;
+        let bytes =
+            read(&file)?.ok_or_else(|| crate::http::i18n::trf("{file} is missing.", &[("file", &file.to_string())]))?;
         if bytes.len() > MAX_LOCALE_FILE {
-            return Err(format!("{file} is too large."));
+            return Err(crate::http::i18n::trf("{file} is too large.", &[("file", &file.to_string())]));
         }
         let doc: Value = serde_json::from_slice(&bytes).map_err(|e| format!("{file}: {e}"))?;
-        let map = doc.as_object().ok_or_else(|| format!("{file} must be a JSON object."))?;
+        let map = doc
+            .as_object()
+            .ok_or_else(|| crate::http::i18n::trf("{file} must be a JSON object.", &[("file", &file.to_string())]))?;
         if map.len() > 1000 || map.values().any(|v| v.as_str().is_none_or(|s| s.chars().count() > 2000)) {
-            return Err(format!("{file} must map keys to texts of up to 2000 characters."));
+            return Err(crate::http::i18n::trf(
+                "{file} must map keys to texts of up to 2000 characters.",
+                &[("file", &file.to_string())],
+            ));
         }
         x.locales.insert(code.to_owned(), doc);
     }
@@ -226,13 +235,15 @@ pub(super) fn read(
     }
     for path in css_files {
         if !safe_path(path) || !path.ends_with(".css") {
-            return Err(format!("Bad style sheet path {path}."));
+            return Err(crate::http::i18n::trf("Bad style sheet path {path}.", &[("path", &path.to_string())]));
         }
-        let bytes = read(path)?.ok_or_else(|| format!("{path} is missing."))?;
+        let bytes =
+            read(path)?.ok_or_else(|| crate::http::i18n::trf("{path} is missing.", &[("path", &path.to_string())]))?;
         if bytes.len() > MAX_CSS {
-            return Err(format!("{path} is too large."));
+            return Err(crate::http::i18n::trf("{path} is too large.", &[("path", &path.to_string())]));
         }
-        let text = String::from_utf8(bytes).map_err(|_| format!("{path} is not text."))?;
+        let text = String::from_utf8(bytes)
+            .map_err(|_| crate::http::i18n::trf("{path} is not text.", &[("path", &path.to_string())]))?;
         check_sheet(&text).map_err(|e| format!("{path}: {e}"))?;
         x.css.insert(path.clone(), Value::String(text));
     }
@@ -245,12 +256,19 @@ pub(super) fn read(
     let mut total = 0;
     for file in files {
         let (Some(mime), true) = (mime_for(&file), safe_path(&file)) else {
-            return Err(format!("{file}: only images and fonts can go in assets/."));
+            return Err(crate::http::i18n::trf(
+                "{file}: only images and fonts can go in assets/.",
+                &[("file", &file.to_string())],
+            ));
         };
-        let bytes = read(&file)?.ok_or_else(|| format!("{file} is missing."))?;
+        let bytes =
+            read(&file)?.ok_or_else(|| crate::http::i18n::trf("{file} is missing.", &[("file", &file.to_string())]))?;
         total += bytes.len();
         if bytes.len() > MAX_ASSET || total > MAX_ASSETS_TOTAL {
-            return Err(format!("{file} is too large; assets/ may hold 1 MB a file and 3 MB in all."));
+            return Err(crate::http::i18n::trf(
+                "{file} is too large; assets/ may hold 1 MB a file and 3 MB in all.",
+                &[("file", &file.to_string())],
+            ));
         }
         let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
         x.assets.insert(file, json!({ "type": mime, "b64": b64 }));
@@ -282,10 +300,10 @@ pub(super) fn read(
                 || label.chars().count() > 40
                 || !matches!(a.result.as_str(), "toast" | "insert" | "panel")
             {
-                return Err(format!("Bad button {}.", a.key));
+                return Err(crate::http::i18n::trf("Bad button {name}.", &[("name", &a.key.to_string())]));
             }
             if !a.icon.is_empty() && !plain(&a.icon, 40, &[]) {
-                return Err(format!("Bad icon on button {}.", a.key));
+                return Err(crate::http::i18n::trf("Bad icon on button {name}.", &[("name", &a.key.to_string())]));
             }
             x.actions.push(json!({ "kind": kind, "key": a.key, "label": label, "label_key": a.label_key, "icon": a.icon, "result": a.result }));
         }
@@ -303,10 +321,13 @@ fn read_declared(m: &super::package::Manifest, x: &mut Extras) -> Result<(), Str
         let name_ok = plain(&e.key, 32, &['_']);
         let is_image = mime_for(&e.file).is_some_and(|t| t.starts_with("image/"));
         if !name_ok || !e.file.starts_with("assets/") || !is_image || !x.assets.contains_key(&e.file) {
-            return Err(format!("Bad emoji {}: it needs an image file in assets/.", e.key));
+            return Err(crate::http::i18n::trf(
+                "Bad emoji {name}: it needs an image file in assets/.",
+                &[("name", &e.key.to_string())],
+            ));
         }
         if m.emoji.iter().filter(|o| o.key == e.key).count() > 1 {
-            return Err(format!("Emoji {} is declared twice.", e.key));
+            return Err(crate::http::i18n::trf("Emoji {name} is declared twice.", &[("name", &e.key.to_string())]));
         }
         let label: String = if e.label.is_empty() { e.key.clone() } else { e.label.chars().take(60).collect() };
         x.emoji.push(
@@ -319,7 +340,7 @@ fn read_declared(m: &super::package::Manifest, x: &mut Extras) -> Result<(), Str
     for w in &m.widgets {
         let label = english(&w.label, w.label_key.as_deref(), &x.locales);
         if !plain(&w.key, 40, &[]) || label.is_empty() || m.widgets.iter().filter(|o| o.key == w.key).count() > 1 {
-            return Err(format!("Bad widget {}.", w.key));
+            return Err(crate::http::i18n::trf("Bad widget {name}.", &[("name", &w.key.to_string())]));
         }
         let description = english(&w.description, w.description_key.as_deref(), &x.locales);
         x.widgets.push(json!({
@@ -330,7 +351,7 @@ fn read_declared(m: &super::package::Manifest, x: &mut Extras) -> Result<(), Str
     for p in &m.admin_pages {
         let label = english(&p.label, p.label_key.as_deref(), &x.locales);
         if !plain(&p.key, 40, &[]) || label.is_empty() || m.admin_pages.iter().filter(|o| o.key == p.key).count() > 1 {
-            return Err(format!("Bad admin page {}.", p.key));
+            return Err(crate::http::i18n::trf("Bad admin page {name}.", &[("name", &p.key.to_string())]));
         }
         let intro = english(&p.intro, p.intro_key.as_deref(), &x.locales);
         x.pages.push(json!({

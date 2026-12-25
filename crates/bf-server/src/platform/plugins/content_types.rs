@@ -221,7 +221,11 @@ pub(super) async fn review_page(State(state): State<AppState>, v: Viewer) -> Res
         html.push_str(&format!("<p>{}</p>", trh("Nothing from plugins is waiting.")));
     }
     for r in &rows {
-        let by = r.submitted_by.as_deref().map(|n| format!(" - {}", esc(n))).unwrap_or_default();
+        let by = r
+            .submitted_by
+            .as_deref()
+            .map(|n| format!(" - {}", crate::http::ui::user_link(Some(n))))
+            .unwrap_or_default();
         html.push_str(&format!(
             "<article class=\"bf-box\"><h2><a href=\"{url}\">{title}</a></h2><p class=\"small\">{plugin} / {kind}{by}</p><p>{excerpt}</p>\
              <form method=\"post\" action=\"/review/apps/{id}\" class=\"bf-modal-actions\">\

@@ -144,43 +144,54 @@ async fn permission_check(
         ..Default::default()
     };
     let own = tree.grants_of(q.forum).clone();
-    let names = |p: Perms| -> Vec<&'static str> {
+    let names = |p: Perms| -> Vec<String> {
         [
-            ("view", Perms::VIEW),
-            ("read", Perms::READ),
-            ("create", Perms::CREATE),
-            ("reply", Perms::REPLY),
-            ("attach", Perms::ATTACH),
-            ("download", Perms::DOWNLOAD),
-            ("moderate", Perms::MODERATE),
+            (crate::http::i18n::tr("See it"), Perms::VIEW),
+            (crate::http::i18n::tr("Read"), Perms::READ),
+            (crate::http::i18n::tr("Start topics"), Perms::CREATE),
+            (crate::http::i18n::tr("Reply"), Perms::REPLY),
+            (crate::http::i18n::tr("Attach files"), Perms::ATTACH),
+            (crate::http::i18n::tr("Download"), Perms::DOWNLOAD),
+            (crate::http::i18n::tr("Moderate"), Perms::MODERATE),
         ]
         .into_iter()
         .filter(|(_, b)| p.has(*b))
         .map(|(n, _)| n)
         .collect()
     };
+    let group_names: std::collections::HashMap<i64, String> =
+        sqlx::query_as::<_, (i64, String)>("SELECT id, name FROM groups")
+            .fetch_all(pool)
+            .await
+            .db()?
+            .into_iter()
+            .collect();
+    let t = crate::http::i18n::lang();
     let by_group: Vec<Value> = u
         .groups
         .iter()
-        .map(|g| json!({ "group": g, "grants": names(own.get(g).copied().unwrap_or(Perms::NONE)) }))
+        .map(|g| {
+            let name = group_names.get(&g.get()).map_or_else(|| g.to_string(), |n| t.group_name(n));
+            json!({ "group": name, "grants": names(own.get(g).copied().unwrap_or(Perms::NONE)) })
+        })
         .collect();
     let result = tree.perms(&actor, q.forum);
     let mut reasons = Vec::new();
     if u.is_admin {
-        reasons.push("administrator: every permission");
+        reasons.push(crate::http::i18n::tr("administrator: every permission"));
     }
     if u.moderated_nodes.contains(&q.forum.into()) {
-        reasons.push("scoped moderator of this forum");
+        reasons.push(crate::http::i18n::tr("scoped moderator of this forum"));
     }
     if u.silenced {
-        reasons.push("silenced: read-only");
+        reasons.push(crate::http::i18n::tr("silenced: read-only"));
     }
     if !u.approved {
-        reasons.push("awaiting account approval: read-only");
+        reasons.push(crate::http::i18n::tr("awaiting account approval: read-only"));
     }
     let raw = effective(&actor, q.forum.into(), &own);
     if raw.has(Perms::VIEW) && !result.has(Perms::VIEW) {
-        reasons.push("a parent category is hidden from this member");
+        reasons.push(crate::http::i18n::tr("a parent category is hidden from this member"));
     }
     Ok(Json(json!({
         "user": u.username, "forum": node.title, "groups": by_group, "result": names(result), "reasons": reasons,

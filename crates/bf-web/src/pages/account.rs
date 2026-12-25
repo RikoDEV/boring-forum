@@ -135,6 +135,8 @@ pub struct SettingsPage {
     pub lock_name: bool,
     pub message: Option<String>,
     pub error: Option<String>,
+    /// False for an account made through a provider or a passkey that has set none.
+    pub has_password: bool,
     pub email: String,
     pub email_verified: bool,
     pub totp_enabled: bool,
@@ -159,9 +161,10 @@ pub struct SettingsPage {
     pub default_scheme: (String, String),
     pub keeps_visitors: bool,
     /// When the account is due to be deleted.
+    /// The whole sentence, as HTML (its date shows the full date on hover).
     pub deletion_pending: Option<String>,
     /// (id, name, scope, last used)
-    pub api_keys: Vec<(i64, String, String, crate::ago::Ago, String)>,
+    pub api_keys: Vec<(i64, String, String, crate::ago::Ago, String, Option<crate::ago::Ago>)>,
     /// Scopes plugins add to API keys: (scope, label).
     pub plugin_scopes: Vec<(String, String)>,
     /// (kind, label, app, email)

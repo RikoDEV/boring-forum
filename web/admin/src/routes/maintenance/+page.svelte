@@ -8,7 +8,7 @@
   import Field from "#lib/Field.svelte";
   import MultiSelect from "#lib/MultiSelect.svelte";
   import { members } from "#lib/suggest.js";
-  import { get, post } from "#lib/api.js";
+  import { download, get, post } from "#lib/api.js";
 
   const status = new Status();
   const dialog = new Status();
@@ -102,6 +102,19 @@
       onclick={() => openDialog("import")}
     >
       {tr("Import settings")}
+    </button>
+  </div>
+</Box>
+
+<Box title={tr("Site export")}>
+  <p class="acp-box-body muted">
+    <small>
+      {tr("Everything members wrote, their addresses and the forum's structure, as one JSON file. Keep it private.")}
+    </small>
+  </p>
+  <div class="acp-actions">
+    <button class="secondary" onclick={() => download("/site-export").catch(status.fail)}>
+      {tr("Download the site export")}
     </button>
   </div>
 </Box>

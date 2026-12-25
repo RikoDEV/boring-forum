@@ -334,7 +334,7 @@ const completeFor = (topic) => async (ctx) => {
   if (sigil === ":") {
     const custom = (await loadEmoji())
       .filter((c) => c.name.startsWith(q))
-      .map((c) => ({ label: `:${c.name}:`, detail: "custom" }));
+      .map((c) => ({ label: `:${c.name}:`, detail: tr("custom") }));
     const options = Object.entries(EMOJI)
       .filter(([name]) => name.startsWith(q))
       .map(([name, e]) => ({ label: `:${name}:`, detail: withTone(e), apply: withTone(e) }));
@@ -414,6 +414,16 @@ const SWATCH = {
   blue: "#0b64c0",
   purple: "#8e4ec6",
   gray: "#889096",
+};
+// Read when the menu opens, so the translations are loaded.
+const SWATCH_NAMES = {
+  red: () => tr("Red"),
+  orange: () => tr("Orange"),
+  yellow: () => tr("Yellow"),
+  green: () => tr("Green"),
+  blue: () => tr("Blue"),
+  purple: () => tr("Purple"),
+  gray: () => tr("Gray"),
 };
 const COLOR_RE = /\[([^\]\n]+)\]\{(red|orange|yellow|green|blue|purple|gray)\}/g;
 
@@ -869,7 +879,8 @@ class TableWidget extends WidgetType {
     // Structural controls, shown on hover or focus. They act on the cell being edited.
     const tools = mkc("div", "cm-table-tools");
     const toolBtn = (label, title, fn) => {
-      const b = mk("button", { type: "button", className: "cm-table-tool", textContent: label, title });
+      const b = mk("button", { type: "button", className: "cm-table-tool", textContent: label });
+      b.dataset.tip = title;
       b.addEventListener("mousedown", (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -884,21 +895,21 @@ class TableWidget extends WidgetType {
       return b;
     };
     tools.append(
-      toolBtn("+ Col", tr("Add column"), () => {
+      toolBtn(tr("+ Col"), tr("Add column"), () => {
         aligns.push("");
         const i = thead.rows[0].cells.length;
         thead.rows[0].append(makeCell("th", tr("Column {n}", { n: i + 1 }), i));
         for (const tr of tbody.rows) tr.append(makeCell("td", "", i));
       }),
-      toolBtn("+ Row", tr("Add row"), () => addRow()),
-      toolBtn("− Col", tr("Delete column"), (cell) => {
+      toolBtn(tr("+ Row"), tr("Add row"), () => addRow()),
+      toolBtn(tr("− Col"), tr("Delete column"), (cell) => {
         if (thead.rows[0].cells.length <= 1) return;
         const i = [...cell.parentElement.cells].indexOf(cell);
         aligns.splice(i, 1);
         thead.rows[0].deleteCell(i);
         for (const tr of tbody.rows) tr.deleteCell(i);
       }),
-      toolBtn("− Row", tr("Delete row"), (cell) => {
+      toolBtn(tr("− Row"), tr("Delete row"), (cell) => {
         const tr = cell.closest("tr");
         if (tr && tr.parentElement === tbody) tr.remove();
       }),
@@ -1031,7 +1042,7 @@ const openTableDialog = (view, anchor) =>
 const openColorMenu = (view, anchor) =>
   popup("composer-color-menu", anchor, (pop, close) => {
     for (const [name, hex] of Object.entries(SWATCH)) {
-      const b = mk("button", { type: "button", className: "composer-swatch", title: name });
+      const b = mk("button", { type: "button", className: "composer-swatch", title: SWATCH_NAMES[name]() });
       b.style.background = hex;
       b.addEventListener("click", () => {
         close();

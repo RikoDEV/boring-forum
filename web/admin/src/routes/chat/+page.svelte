@@ -11,6 +11,7 @@
   import EditDialog from "#lib/EditDialog.svelte";
   import Switch from "#lib/Switch.svelte";
   import Empty from "#lib/Empty.svelte";
+  import TreeSelect from "#lib/TreeSelect.svelte";
   let tab = $state("channels");
   followTabHash(["channels", "rules", "flags", "settings"], (key) => (tab = key));
   const status = new Status();
@@ -21,6 +22,9 @@
   const blank = () => ({ name: "", description: "", access: "open", group_ids: [], auto_join: false });
   let channel = $state(blank());
   let groups = $state([]);
+  let nodes = $state([]);
+  const FILTERS = { watch: tr("watch"), follow: tr("follow"), mute: tr("mute") };
+  const forumName = (id) => nodes.find((n) => n.id === id)?.title ?? tr("Deleted #{value}", { value: id });
   const ACCESS = { open: tr("All members"), groups: tr("Chosen groups"), invite: tr("Invite only") };
   const groupNames = (c) => c.group_ids.map((id) => groups.find((g) => g.id === id)?.name ?? id).join(", ");
   let rule = $state({ provider: "slack", url: "", token: "", channel: "", filter: "watch", node_id: "", tag: "" });
@@ -36,6 +40,7 @@
         providers = r.providers;
       }, status.fail),
       get("/chat/flags").then((r) => (flags = r), status.fail),
+      get("/tree").then((r) => (nodes = r.nodes), status.fail),
     ]).then(() => (loaded = true));
   // The channel being edited, or null while a new one is made.
   let editing = $state(null);
@@ -167,12 +172,12 @@
         {#each providers as p}<option>{p}</option>{/each}
       </Field>
       <Field label={tr("Filter")} bind:value={rule.filter}>
-        <option>{tr("watch")}</option><option>{tr("follow")}</option><option>{tr("mute")}</option>
+        {#each Object.entries(FILTERS) as [value, text] (value)}<option {value}>{text}</option>{/each}
       </Field>
       <Field label={tr("Webhook or server address")} type="url" bind:value={rule.url} />
       <Field label={tr("Token")} type="password" bind:value={rule.token} autocomplete="off" />
       <Field label={tr("Channel, chat or room")} bind:value={rule.channel} />
-      <Field label={tr("Forum id (empty for all)")} type="number" bind:value={rule.node_id} />
+      <TreeSelect rows={nodes} bind:value={rule.node_id} label={tr("Forum")} none={tr("All forums")} />
       <Field label={tr("Tag (empty for all)")} bind:value={rule.tag} />
     </div>
   </EditDialog>
@@ -235,8 +240,8 @@
       </tr>
     </thead><tbody>
       {#each rules as r}<tr>
-          <td>{r.provider}</td><td>{r.host} {r.channel}</td><td>{r.filter}</td><td>
-            {r.node_id ?? tr("All forums")}{#if r.tag}
+          <td>{r.provider}</td><td>{r.host} {r.channel}</td><td>{FILTERS[r.filter] ?? r.filter}</td><td>
+            {r.node_id ? forumName(r.node_id) : tr("All forums")}{#if r.tag}
               · {r.tag}{/if}
           </td><td class="acp-cell-end">
             <button class="secondary" onclick={() => testRule(r)}>{tr("Test")}</button>

@@ -91,7 +91,7 @@
     <form method="post" action="/settings/email#s-email" class="stack">
       <input type="hidden" name="csrf" value="{{ layout.csrf }}">
       <div class="bf-field"><input placeholder=" " id="new-email" name="email" type="email" autocomplete="email" required><label class="bf-field-label" for="new-email">{{ layout.t.t("settings.new_email") }}</label></div>
-      <div class="bf-field"><input placeholder=" " id="email-pw" name="password" type="password" autocomplete="current-password" required><label class="bf-field-label" for="email-pw">{{ layout.t.t("settings.current_password") }}</label></div>
+      {% if has_password %}<div class="bf-field"><input placeholder=" " id="email-pw" name="password" type="password" autocomplete="current-password" required><label class="bf-field-label" for="email-pw">{{ layout.t.t("settings.current_password") }}</label></div>{% endif %}
       <button class="btn primary">{{ layout.t.t("settings.change_email") }}</button>
     </form>
     {% endif %}
@@ -106,9 +106,9 @@
   <div class="bf-set-body">
     <form method="post" action="/settings/password#s-password" class="stack">
       <input type="hidden" name="csrf" value="{{ layout.csrf }}">
-      <div class="bf-field"><input placeholder=" " id="current" name="current" type="password" autocomplete="current-password" required><label class="bf-field-label" for="current">{{ layout.t.t("settings.current_password") }}</label></div>
+      {% if has_password %}<div class="bf-field"><input placeholder=" " id="current" name="current" type="password" autocomplete="current-password" required><label class="bf-field-label" for="current">{{ layout.t.t("settings.current_password") }}</label></div>{% endif %}
       <div class="bf-field"><input placeholder=" " id="new" name="new" type="password" autocomplete="new-password" minlength="8" required><label class="bf-field-label" for="new">{{ layout.t.t("settings.new_password") }}</label></div>
-      <button class="btn primary">{{ layout.t.t("settings.change_password") }}</button>
+      <button class="btn primary">{% if has_password %}{{ layout.t.t("settings.change_password") }}{% else %}{{ layout.t.msg("Set password") }}{% endif %}</button>
     </form>
   </div>
 </section>
@@ -433,12 +433,12 @@
     </div>
     {% else %}
     <ul class="bf-sessions bf-rows">
-      {% for (id, name, scope, used, expires) in api_keys %}
+      {% for (id, name, scope, used, expires, expires_at) in api_keys %}
       <li>
         <span class="bf-session-icon" aria-hidden="true">{{ layout.icon("terminal")|safe }}</span>
         <div class="bf-session-main">
           <strong>{{ name }}</strong>
-          <div class="bf-session-meta"><span>{{ scope }}</span><span>{{ layout.t.t("settings.last_used") }} {{ used }}</span><span>{{ expires }}</span></div>
+          <div class="bf-session-meta"><span>{{ scope }}</span><span>{{ layout.t.t("settings.last_used") }} {{ used }}</span><span>{{ expires }}{% if let Some(at) = expires_at %} {{ at }}{% endif %}</span></div>
         </div>
         <form method="post" action="/settings/api-keys/{{ id }}/delete#s-api-keys"><input type="hidden" name="csrf" value="{{ layout.csrf }}"><button class="btn">{{ layout.icon("x")|safe }} {{ layout.t.t("common.delete") }}</button></form>
       </li>
@@ -537,7 +537,7 @@
     <div class="bf-danger-box">
       <h3>{{ layout.t.t("settings.delete_account") }}</h3>
       {% if let Some(when) = deletion_pending %}
-      <p class="small">{{ layout.t.f("settings.deletion_pending", [("when", when.as_str())]) }}</p>
+      <p class="small">{{ when|safe }}</p>
       <form method="post" action="/settings/delete/cancel#s-privacy"><input type="hidden" name="csrf" value="{{ layout.csrf }}"><button class="btn">{{ layout.t.t("settings.cancel_deletion") }}</button></form>
       {% else %}
       <p class="small muted">{{ layout.t.t("settings.delete_hint") }}</p>

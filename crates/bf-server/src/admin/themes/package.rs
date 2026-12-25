@@ -52,7 +52,10 @@ pub(super) fn read_package(bytes: &[u8]) -> Result<(NewTheme, String), String> {
         }
         let file = zip.by_name(&full).map_err(|e| e.to_string())?;
         let mut text = String::new();
-        let read = file.take(budget + 1).read_to_string(&mut text).map_err(|_| format!("{name} is not text."))?;
+        let read = file
+            .take(budget + 1)
+            .read_to_string(&mut text)
+            .map_err(|_| crate::http::i18n::trf("{name} is not text.", &[("name", &name.to_string())]))?;
         if read as u64 > budget {
             return Err(en("The package is too large when unpacked.").into());
         }

@@ -31,18 +31,26 @@ pub(super) async fn list_fields(State(state): State<AppState>, Admin(_, v): Admi
 
 pub(super) async fn create_field(
     State(state): State<AppState>,
-    Admin(..): AdminWrite,
+    Admin(who, ..): AdminWrite,
     Json(mut f): Json<bf_db::accounts::fields::Field>,
 ) -> Result<Response, AppError> {
     f.normalise().map_err(AppError::Validation)?;
     let id = bf_db::accounts::fields::create_field(state.db()?, &f).await.db()?;
+    crate::admin::api::audit_log(
+        state.db()?,
+        who,
+        "profile_field.create",
+        &format!("field:{id}"),
+        serde_json::json!({ "name": f.label }),
+    )
+    .await?;
     Ok((StatusCode::CREATED, Json(json!({ "id": id }))).into_response())
 }
 
 /// Changes a field. Its type cannot change, since members' answers were checked against it.
 pub(super) async fn update_field(
     State(state): State<AppState>,
-    Admin(..): AdminWrite,
+    Admin(who, ..): AdminWrite,
     Path(id): Path<i64>,
     Json(mut f): Json<bf_db::accounts::fields::Field>,
 ) -> Result<Response, AppError> {
@@ -52,27 +60,44 @@ pub(super) async fn update_field(
     f.kind = old.kind;
     f.normalise().map_err(AppError::Validation)?;
     bf_db::accounts::fields::update_field(pool, id, &f).await.found()?;
+    crate::admin::api::audit_log(
+        state.db()?,
+        who,
+        "profile_field.update",
+        &format!("field:{id}"),
+        serde_json::json!({ "name": f.label }),
+    )
+    .await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
 /// Body: the field ids in their new order.
 pub(super) async fn reorder_fields(
     State(state): State<AppState>,
-    Admin(..): AdminWrite,
+    Admin(who, ..): AdminWrite,
     Json(ids): Json<Vec<i64>>,
 ) -> Result<Response, AppError> {
     if ids.len() > 500 {
         return Err(AppError::Validation("Too many fields.".into()));
     }
     bf_db::accounts::fields::reorder_fields(state.db()?, &ids).await.db()?;
+    crate::admin::api::audit_log(state.db()?, who, "profile_field.reorder", "", serde_json::json!({})).await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
 pub(super) async fn delete_field(
     State(state): State<AppState>,
-    Admin(..): AdminWrite,
+    Admin(who, ..): AdminWrite,
     Path(id): Path<i64>,
 ) -> Result<Response, AppError> {
     bf_db::accounts::fields::delete_field(state.db()?, id).await.found()?;
+    crate::admin::api::audit_log(
+        state.db()?,
+        who,
+        "profile_field.delete",
+        &format!("field:{id}"),
+        serde_json::json!({}),
+    )
+    .await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }

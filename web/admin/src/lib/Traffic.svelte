@@ -154,7 +154,7 @@
         <h3>{tr("Top entry URLs")}</h3>
         {#if data.entries.length}<ul>
             {#each data.entries as r}<li>
-                <a href={r.name} title={r.name}>{r.name}</a><b>{pct(r.views)}% <small>({whole(r.views)})</small></b>
+                <a href={r.name} data-tip={r.name}>{r.name}</a><b>{pct(r.views)}% <small>({whole(r.views)})</small></b>
               </li>{/each}
           </ul>{:else}<p class="acp-empty">{tr("None yet")}</p>{/if}
       </section>

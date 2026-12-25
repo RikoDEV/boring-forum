@@ -335,6 +335,17 @@ pub(super) async fn warn(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// `DELETE /api/v1/admin/users/{id}/warnings/{warning}`: the warning stops counting.
+pub(super) async fn revoke_warning(
+    State(state): State<AppState>,
+    Admin(_, v): AdminWrite,
+    Path((id, warning)): Path<(i64, i64)>,
+) -> Result<StatusCode, AppError> {
+    crate::moderation::warnings::take_back(&state, &v, id, warning).await?;
+    state.microcache.clear();
+    Ok(StatusCode::NO_CONTENT)
+}
+
 #[derive(Deserialize)]
 pub(super) struct NoteBody {
     body: String,

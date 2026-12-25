@@ -1024,8 +1024,8 @@ pub async fn kv_keys(pool: &PgPool, plugin: &str, prefix: &str) -> Result<Vec<St
         .await
 }
 
-/// Needs a database with the `probe` plugin's `notes` table and rows for users 3 and 4:
-/// BF_DATABASE_URL=... cargo test -p bf-db --lib erasure_purges -- --ignored
+/// Builds its own plugin, table and rows (and takes them away again), so any migrated database
+/// will do: BF_DATABASE_URL=... cargo test -p bf-db --lib erasure_purges -- --ignored
 #[cfg(test)]
 mod erasure_tests {
     use super::*;
@@ -1035,15 +1035,37 @@ mod erasure_tests {
     async fn erasure_purges_plugin_rows_and_export_lists_them() {
         let url = std::env::var("BF_DATABASE_URL").unwrap();
         let pool = crate::connect(&url, 1).await.unwrap();
+        crate::migrate(&pool).await.unwrap();
+        let table = format!("{}notes", table_prefix("erasure_probe"));
+        let clean =
+            [format!("DROP TABLE IF EXISTS \"{table}\""), "DELETE FROM plugins WHERE id = 'erasure_probe'".into()];
+        for sql in &clean {
+            sqlx::query(sqlx::AssertSqlSafe(sql.clone())).execute(&pool).await.unwrap();
+        }
+        let setup = [
+            format!("CREATE TABLE \"{table}\" (id bigserial PRIMARY KEY, owner bigint, body text)"),
+            format!("INSERT INTO \"{table}\" (owner, body) VALUES (3, 'alice note'), (4, 'bob note')"),
+            r#"INSERT INTO plugins (id, name, version, checksum, package, schema) VALUES ('erasure_probe', 'Probe', '1', '', '',
+               '{"x-tables":[{"name":"notes","columns":{"owner":"int","body":"text"},"user_column":"owner"}]}')"#
+                .into(),
+        ];
+        for sql in setup {
+            sqlx::query(sqlx::AssertSqlSafe(sql)).execute(&pool).await.unwrap();
+        }
+
         let before = export_user(&pool, 3).await.unwrap();
-        assert_eq!(before["probe"]["notes"][0]["body"], "alice note", "{before}");
+        assert_eq!(before["erasure_probe"]["notes"][0]["body"], "alice note", "{before}");
         let mut tx = pool.begin().await.unwrap();
         purge_user(&mut tx, 3).await.unwrap();
         tx.commit().await.unwrap();
         let after = export_user(&pool, 3).await.unwrap();
-        assert_eq!(after["probe"]["notes"].as_array().map(Vec::len), Some(0), "{after}");
+        assert_eq!(after["erasure_probe"]["notes"].as_array().map(Vec::len), Some(0), "{after}");
         let bob = export_user(&pool, 4).await.unwrap();
-        assert_eq!(bob["probe"]["notes"][0]["body"], "bob note", "bob keeps his rows");
+        assert_eq!(bob["erasure_probe"]["notes"][0]["body"], "bob note", "bob keeps his rows");
+
+        for sql in &clean {
+            sqlx::query(sqlx::AssertSqlSafe(sql.clone())).execute(&pool).await.unwrap();
+        }
     }
 }
 

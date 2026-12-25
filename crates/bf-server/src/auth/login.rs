@@ -60,6 +60,53 @@ pub(crate) struct AuthForm {
     pub(crate) extra: HashMap<String, String>,
 }
 
+/// Where a guest was headed when a page sent them to sign in.
+const NEXT_COOKIE: &str = "__Host-bf_next";
+
+/// To the sign-in page, remembering `back` (a path on this site) for after it.
+pub(crate) fn login_redirect(back: &str) -> Response {
+    let mut res = Redirect::to("/login").into_response();
+    if back != "/" && local_path(back) && back.len() <= 2000 {
+        let value = bf_core::html::url_encode_keeping(back, b"/");
+        let cookie = format!("{NEXT_COOKIE}={value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600");
+        if let Ok(c) = HeaderValue::from_str(&cookie) {
+            res.headers_mut().append(header::SET_COOKIE, c);
+        }
+    }
+    res
+}
+
+/// A path on this site: never `//host` or `/\\host`, which browsers read as another one.
+fn local_path(p: &str) -> bool {
+    p.starts_with('/') && !p.starts_with("//") && !p.contains('\\') && !p.chars().any(char::is_control)
+}
+
+/// Sends a sign-in that has just started a session back to where the guest was headed. One layer
+/// for every way of signing in (password, second step, passkey, provider, mailed link).
+pub async fn return_after_login(req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+    let back = cookie(req.headers(), NEXT_COOKIE)
+        .and_then(|v| url::form_urlencoded::parse(format!("p={v}").as_bytes()).next().map(|(_, p)| p.into_owned()));
+    let mut res = next.run(req).await;
+    let Some(back) = back.filter(|b| local_path(b)) else { return res };
+    let session = format!("{SESSION_COOKIE}=");
+    let signed_in = res
+        .headers()
+        .get_all(header::SET_COOKIE)
+        .iter()
+        .any(|c| c.to_str().is_ok_and(|c| c.strip_prefix(&session).is_some_and(|rest| !rest.starts_with(';'))));
+    if signed_in
+        && res.headers().get(header::LOCATION).is_some_and(|l| l.as_bytes() == b"/")
+        && let Ok(to) = HeaderValue::from_str(&back)
+    {
+        res.headers_mut().insert(header::LOCATION, to);
+        let clear = format!("{NEXT_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
+        if let Ok(c) = HeaderValue::from_str(&clear) {
+            res.headers_mut().append(header::SET_COOKIE, c);
+        }
+    }
+    res
+}
+
 pub(crate) async fn auth_page(
     state: &AppState,
     v: &Viewer,

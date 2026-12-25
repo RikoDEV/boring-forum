@@ -83,8 +83,8 @@ pub(crate) async fn record(state: &AppState, r: Restriction<'_>) -> Option<i64> 
     let (user_id, moderator_id, target_type) = (r.user_id, r.moderator_id, r.target_type);
     let id = record_silent(state, r).await?;
     let what = match target_type {
-        "account" => "your account".to_owned(),
-        _ => "one of your posts".to_owned(),
+        "account" => bf_core::i18n::en("your account"),
+        _ => bf_core::i18n::en("one of your posts"),
     };
     let data = json!({ "title": what, "url": format!("/statements/{id}") });
     crate::community::notifications::send(state, moderator_id.unwrap_or(0), &[user_id], "statement", &data).await;
@@ -717,7 +717,7 @@ async fn decide_appeal(
         state.sessions.invalidate_all();
     }
     if let Some(member) = s.user_id {
-        let data = json!({ "title": if f.outcome == "reversed" { "reversed" } else { "upheld" }, "url": format!("/statements/{id}") });
+        let data = json!({ "title": if f.outcome == "reversed" { bf_core::i18n::en("reversed") } else { bf_core::i18n::en("upheld") }, "url": format!("/statements/{id}") });
         crate::community::notifications::send(&state, user.id.get(), &[member], "statement_decided", &data).await;
     }
     bf_db::admin::audit::record(
@@ -796,8 +796,13 @@ async fn transparency(
     let hours = |h: Option<f64>| h.map(|h| format!("{h:.1}"));
     let body = TransparencyPage {
         layout: l,
-        from: from.format("%Y-%m-%d").to_string(),
-        to: (to - bf_core::time::Duration::days(1)).format("%Y-%m-%d").to_string(),
+        // Noon, so that no time zone moves a day of the period to the one beside it.
+        lead: crate::account::settings::dated_text(
+            &v.t(),
+            "transparency.lead",
+            &[("site", state.settings().str("site_name"))],
+            &[("from", from + bf_core::time::Duration::hours(12)), ("to", to - bf_core::time::Duration::hours(12))],
+        ),
         period,
         periods,
         notice_hours: hours(r.notice_median_hours),

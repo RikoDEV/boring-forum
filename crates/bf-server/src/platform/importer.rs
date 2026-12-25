@@ -533,35 +533,132 @@ fn attribute(tag: &str, name: &str) -> Option<String> {
 }
 
 /// Common BBCode. The cooker handles what remains if the site's BBCode setting is on.
+///
+/// Tags are matched in pairs, so an opening tag with an argument (`[code=php]`, `[quote=ann]`,
+/// `[list=1]`) is closed by its own closer, a quote of several paragraphs stays one quote, and a
+/// tag nobody closed is left as it was written.
 pub(crate) fn bbcode_to_markdown(s: &str) -> String {
-    let mut t = s.to_owned();
-    for (from, to) in [
-        ("[b]", "**"),
-        ("[/b]", "**"),
-        ("[i]", "*"),
-        ("[/i]", "*"),
-        ("[code]", "\n```\n"),
-        ("[/code]", "\n```\n"),
-        ("[quote]", "\n> "),
-        ("[/quote]", "\n\n"),
-        ("[list]", "\n"),
-        ("[/list]", "\n"),
-        ("[*]", "\n- "),
-        ("[B]", "**"),
-        ("[/B]", "**"),
-        ("[I]", "*"),
-        ("[/I]", "*"),
-    ] {
-        t = t.replace(from, to);
+    // The open tags: (tag, argument, the opening as written, what is inside so far).
+    let mut stack: Vec<(String, String, String, String)> = vec![Default::default()];
+    let mut rest = s;
+    while let Some(at) = rest.find('[') {
+        push(&mut stack, &rest[..at]);
+        rest = &rest[at..];
+        let Some((closing, tag, arg, len)) = bbcode_tag(rest) else {
+            push(&mut stack, "[");
+            rest = &rest[1..];
+            continue;
+        };
+        let written = &rest[..len];
+        rest = &rest[len..];
+        match (closing, tag.as_str()) {
+            (false, "*") if stack.iter().any(|f| f.0 == "list") => push(&mut stack, "\u{2}"),
+            (false, "*") => push(&mut stack, "\n- "),
+            (true, "*") => {}
+            // Code is taken as it is, up to its closer.
+            (false, "code") => match rest.to_ascii_lowercase().find("[/code]") {
+                Some(end) => {
+                    let lang: String =
+                        arg.chars().filter(|c| c.is_ascii_alphanumeric() || "+-#".contains(*c)).collect();
+                    let code = rest[..end].trim_matches(['\n', '\r']);
+                    let fence = if code.contains("```") { "~~~~" } else { "```" };
+                    push(&mut stack, &format!("\n{fence}{lang}\n{code}\n{fence}\n"));
+                    rest = &rest[end + "[/code]".len()..];
+                }
+                None => push(&mut stack, written),
+            },
+            (false, _) => stack.push((tag, arg, written.to_owned(), String::new())),
+            (true, _) => match stack.iter().rposition(|f| f.0 == tag) {
+                Some(open) if open > 0 => {
+                    // What was opened inside and never closed stays as written.
+                    while stack.len() > open + 1 {
+                        unclosed(&mut stack);
+                    }
+                    if let Some((tag, arg, _, inner)) = stack.pop() {
+                        let done = bbcode_render(&tag, &arg, &inner);
+                        push(&mut stack, &done);
+                    }
+                }
+                _ => push(&mut stack, written),
+            },
+        }
     }
-    while let Some(start) = t.find("[url=") {
-        let Some(mid) = t[start..].find(']').map(|i| start + i) else { break };
-        let Some(end) = t[mid..].find("[/url]").map(|i| mid + i) else { break };
-        let href = t[start + 5..mid].trim_matches(['"', '\'']).to_owned();
-        let text = t[mid + 1..end].to_owned();
-        t.replace_range(start..end + 6, &format!("[{text}]({href})"));
+    push(&mut stack, rest);
+    while stack.len() > 1 {
+        unclosed(&mut stack);
     }
-    t.trim().to_owned()
+    stack.pop().map(|f| f.3).unwrap_or_default().trim().to_owned()
+}
+
+fn push(stack: &mut [(String, String, String, String)], text: &str) {
+    if let Some(top) = stack.last_mut() {
+        top.3.push_str(text);
+    }
+}
+
+fn unclosed(stack: &mut Vec<(String, String, String, String)>) {
+    if let Some((_, _, written, inner)) = stack.pop() {
+        push(stack, &written);
+        push(stack, &inner.replace('\u{2}', "\n- "));
+    }
+}
+
+/// A tag this converter knows at the start of `s`: (closing, name, argument, length).
+fn bbcode_tag(s: &str) -> Option<(bool, String, String, usize)> {
+    let end = s.find(']')?;
+    let body = &s[1..end];
+    let (closing, body) = body.strip_prefix('/').map_or((false, body), |b| (true, b));
+    let (name, arg) = body.split_once('=').unwrap_or((body, ""));
+    let name = name.to_ascii_lowercase();
+    matches!(name.as_str(), "b" | "i" | "code" | "quote" | "list" | "url" | "*")
+        .then(|| (closing, name, arg.to_owned(), end + 1))
+}
+
+fn bbcode_render(tag: &str, arg: &str, inner: &str) -> String {
+    match tag {
+        "b" => format!("**{inner}**"),
+        "i" => format!("*{inner}*"),
+        "url" => {
+            let href = arg.trim().trim_matches(['"', '\'']);
+            if href.is_empty() { inner.to_owned() } else { format!("[{inner}]({href})") }
+        }
+        "quote" => {
+            // `ann`, `"ann" post_id=3`, `"ann, post: 1, member: 2"`, `ann;12`: the name alone.
+            let arg = arg.trim();
+            let name = arg.strip_prefix(['"', '\'']).unwrap_or(arg);
+            let name = name.split(['"', '\'', ',', ';']).next().unwrap_or_default().trim();
+            let mut out = String::from("\n\n");
+            if !name.is_empty() {
+                out.push_str(&format!("> **{name}:**\n"));
+            }
+            for line in inner.trim().lines() {
+                out.push_str(if line.trim().is_empty() { ">" } else { "> " });
+                out.push_str(line.trim_end());
+                out.push('\n');
+            }
+            out.push('\n');
+            out
+        }
+        "list" => {
+            let numbered = !arg.is_empty();
+            let mut out = String::from("\n");
+            for (n, item) in inner.split('\u{2}').enumerate() {
+                let item = item.trim();
+                if item.is_empty() {
+                    continue;
+                }
+                // Text before the first `[*]` is not an item.
+                let mark = match (n, numbered) {
+                    (0, _) => String::new(),
+                    (_, true) => format!("{n}. "),
+                    (_, false) => "- ".to_owned(),
+                };
+                out.push_str(&format!("{mark}{item}\n"));
+            }
+            out
+        }
+        _ => inner.to_owned(),
+    }
 }
 
 fn to_markdown(body: &str, format: &str) -> String {
@@ -1379,6 +1476,13 @@ mod tests {
     fn bbcode_becomes_markdown() {
         assert_eq!(bbcode_to_markdown("[b]x[/b]"), "**x**");
         assert_eq!(bbcode_to_markdown("[url=https://a.example/]y[/url]"), "[y](https://a.example/)");
+        assert_eq!(bbcode_to_markdown("[code=php]a[/code] after"), "```php\na\n```\n after");
+        assert_eq!(
+            bbcode_to_markdown("[quote=\"ann\" post_id=\"3\"]one\n\ntwo[/quote]me"),
+            "> **ann:**\n> one\n>\n> two\n\nme"
+        );
+        assert_eq!(bbcode_to_markdown("[list=1][*]a[*]b[/list]"), "1. a\n2. b");
+        assert_eq!(bbcode_to_markdown("[B]x[/B] [quote]open [smile]"), "**x** [quote]open [smile]");
     }
 
     fn files() -> Files {

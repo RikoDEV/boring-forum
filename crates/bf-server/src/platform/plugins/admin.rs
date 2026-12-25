@@ -62,10 +62,18 @@ pub(super) async fn grant_permission(
     Path((id, key)): Path<(String, String)>,
     Json(b): Json<Grant>,
 ) -> Result<Response, AppError> {
-    admin(&state, &v, &headers, true)?;
+    let who = admin(&state, &v, &headers, true)?;
     if !bf_db::platform::registry_groups::grant_permission(state.db()?, &id, &key, &b.groups).await.db()? {
         return Err(AppError::NotFound);
     }
+    crate::admin::api::audit_log(
+        state.db()?,
+        who,
+        "plugin.permission",
+        &format!("plugin:{id}"),
+        serde_json::json!({ "permission": key, "groups": b.groups }),
+    )
+    .await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
@@ -98,7 +106,12 @@ fn dependents(all: &[plugins::Summary], id: &str) -> Vec<String> {
 ///. An upgrade keeps what was approved: if it asks for nothing new it keeps running (its
 /// tables are migrated now); otherwise it waits, and only the new capabilities need a decision.
 /// Going to an older version needs `rollback`.
-pub(super) async fn install_bytes(state: &AppState, bytes: &[u8], rollback: bool) -> Result<Response, AppError> {
+pub(super) async fn install_bytes(
+    state: &AppState,
+    bytes: &[u8],
+    rollback: bool,
+    who: Option<i64>,
+) -> Result<Response, AppError> {
     let pkg = read_package(bytes).map_err(AppError::Validation)?;
     if state.settings().bool("require_signed_plugins") && !pkg.signed {
         return Err(AppError::Validation("This site only accepts signed plugins.".into()));
@@ -162,6 +175,13 @@ pub(super) async fn install_bytes(state: &AppState, bytes: &[u8], rollback: bool
         plugins::disable(pool, &mf.id).await.db()?;
     }
     reload_everywhere(state).await?;
+    let action = match (rollback, existing.is_some()) {
+        (true, _) => "plugin.rollback",
+        (false, true) => "plugin.upgrade",
+        (false, false) => "plugin.install",
+    };
+    let details = json!({ "version": mf.version, "checksum": pkg.checksum });
+    crate::admin::api::audit_log(pool, who, action, &format!("plugin:{}", mf.id), details).await?;
     let new_caps: Vec<&String> = existing.as_ref().map_or_else(
         || mf.capabilities.iter().collect(),
         |o| mf.capabilities.iter().filter(|c| !o.approved_capabilities.contains(c)).collect(),
@@ -183,7 +203,7 @@ pub(super) async fn install(
     headers: HeaderMap,
     mut m: Multipart,
 ) -> Result<Response, AppError> {
-    admin(&state, &v, &headers, true)?;
+    let who = admin(&state, &v, &headers, true)?;
     let mut bytes = None;
     while let Some(f) = m.next_field().await.map_err(|e| AppError::BadRequest(e.to_string()))? {
         if f.name() == Some("file") {
@@ -191,7 +211,7 @@ pub(super) async fn install(
         }
     }
     let bytes = bytes.ok_or_else(|| AppError::Validation("No file was sent.".into()))?;
-    install_bytes(&state, &bytes, false).await
+    install_bytes(&state, &bytes, false, who).await
 }
 
 #[derive(Deserialize)]
@@ -205,9 +225,9 @@ pub(super) async fn install_url(
     headers: HeaderMap,
     Json(b): Json<InstallUrl>,
 ) -> Result<Response, AppError> {
-    admin(&state, &v, &headers, true)?;
+    let who = admin(&state, &v, &headers, true)?;
     let bytes = crate::platform::outbound::fetch_public(&b.url, MAX_PACKAGE).await.map_err(AppError::Validation)?;
-    install_bytes(&state, &bytes, false).await
+    install_bytes(&state, &bytes, false, who).await
 }
 
 /// Puts back the package the last upgrade replaced. The version it replaces becomes the one to go back to.
@@ -217,12 +237,12 @@ pub(super) async fn rollback(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Result<Response, AppError> {
-    admin(&state, &v, &headers, true)?;
+    let who = admin(&state, &v, &headers, true)?;
     let bytes = plugins::previous_package(state.db()?, &id)
         .await
         .db()?
         .ok_or_else(|| AppError::Validation("There is no earlier version to go back to.".into()))?;
-    install_bytes(&state, &bytes, true).await
+    install_bytes(&state, &bytes, true, who).await
 }
 
 #[derive(Deserialize)]
@@ -271,7 +291,7 @@ pub(super) async fn disable(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Result<Response, AppError> {
-    admin(&state, &v, &headers, true)?;
+    let who = admin(&state, &v, &headers, true)?;
     let all = plugins::summaries(state.db()?).await.db()?;
     if let Some(d) = dependents(&all, &id).first() {
         return Err(AppError::invalid("The plugin {other} needs this one. Disable it first.", &[("other", d)]));
@@ -280,6 +300,8 @@ pub(super) async fn disable(
         return Err(AppError::NotFound);
     }
     reload_everywhere(&state).await?;
+    crate::admin::api::audit_log(state.db()?, who, "plugin.disable", &format!("plugin:{id}"), serde_json::json!({}))
+        .await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
@@ -290,7 +312,7 @@ pub(super) async fn set_settings(
     Path(id): Path<String>,
     Json(b): Json<Value>,
 ) -> Result<Response, AppError> {
-    admin(&state, &v, &headers, true)?;
+    let who = admin(&state, &v, &headers, true)?;
     if !b.is_object() {
         return Err(AppError::Validation("Settings must be an object.".into()));
     }
@@ -299,6 +321,8 @@ pub(super) async fn set_settings(
         return Err(AppError::NotFound);
     }
     reload_everywhere(&state).await?;
+    crate::admin::api::audit_log(state.db()?, who, "plugin.settings", &format!("plugin:{id}"), serde_json::json!({}))
+        .await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
@@ -309,7 +333,7 @@ pub(super) async fn uninstall(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Result<Response, AppError> {
-    admin(&state, &v, &headers, true)?;
+    let who = admin(&state, &v, &headers, true)?;
     let pool = state.db()?;
     let all = plugins::summaries(pool).await.db()?;
     if let Some(d) = dependents(&all, &id).first() {
@@ -324,6 +348,7 @@ pub(super) async fn uninstall(
     let ddl = bf_db::ddl_pool(pool).await.db()?;
     plugins::drop_tables(&ddl, &id).await.db()?;
     bf_db::platform::registry_groups::purge_plugin(pool, &id).await.db()?;
+    crate::admin::api::audit_log(pool, who, "plugin.uninstall", &format!("plugin:{id}"), serde_json::json!({})).await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 

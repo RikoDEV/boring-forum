@@ -540,6 +540,10 @@ pub async fn merge(pool: &PgPool, from: i64, into: i64, actor: Option<i64>) -> R
         "UPDATE member_statuses SET user_id = $2 WHERE user_id = $1",
         "UPDATE member_status_replies SET author_id = $2 WHERE author_id = $1",
         "UPDATE chat_messages SET user_id = $2 WHERE user_id = $1",
+        "INSERT INTO chat_members (channel_id, user_id, last_read_id, muted, joined_at)
+           SELECT channel_id, $2, last_read_id, muted, joined_at FROM chat_members WHERE user_id = $1
+           ON CONFLICT DO NOTHING",
+        "UPDATE clubs SET owner_id = $2 WHERE owner_id = $1",
         "INSERT INTO user_badges (user_id, badge_id, earned_at)
            SELECT $2, badge_id, earned_at FROM user_badges WHERE user_id = $1 ON CONFLICT DO NOTHING",
         // A poll the target voted in keeps that ballot alone: one member, one set of choices.

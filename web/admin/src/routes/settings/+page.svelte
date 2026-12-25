@@ -104,7 +104,7 @@
       >
         <span class="acp-settings-tab">
           <svg class="bf-icon" aria-hidden="true"><use href="{sprite}#{ICONS[g.id]}"></use></svg>{g.title}
-        </span>{#if changed}<span class="acp-pill" title={tr("Unsaved changes")}>{changed}</span>{/if}
+        </span>{#if changed}<span class="acp-pill" data-tip={tr("Unsaved changes")}>{changed}</span>{/if}
       </button>
     {/each}
   </nav>
@@ -119,7 +119,7 @@
           <div class="acp-tabs acp-code-tabs" role="tablist" aria-label={g.title}>
             {#each g.items as s (s.key)}
               <button role="tab" aria-selected={codeTab === s.key} onclick={() => (codeTab = s.key)}>
-                {humanize(s.key)}{#if isDirty(s)}<span class="acp-pill" title={tr("Unsaved changes")}>•</span>{/if}
+                {humanize(s.key)}{#if isDirty(s)}<span class="acp-pill" data-tip={tr("Unsaved changes")}>•</span>{/if}
               </button>
             {/each}
           </div>

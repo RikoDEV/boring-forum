@@ -203,6 +203,28 @@ pub fn id_token_claims(token: &str, issuer: &str, client_id: &str, now: i64) -> 
     Ok(claims)
 }
 
+/// The tenant of personal Microsoft accounts, whose addresses Microsoft has checked itself.
+const MICROSOFT_CONSUMERS: &str = "9188040d-6c67-4c5b-b112-36a304b66dad";
+
+/// Whether a Microsoft `id_token` (straight from the token endpoint) vouches for the address.
+/// Microsoft sends no `email_verified`, and a work account's `email` can be set to anything by
+/// its tenant's administrator. It is trusted for a personal account, and for a work account
+/// whose app registration sends the optional `xms_edov` claim ("email domain owner verified").
+pub fn microsoft_email_verified(token: &str, client_id: &str, now: i64) -> bool {
+    use base64::Engine;
+    let tid = token
+        .split('.')
+        .nth(1)
+        .and_then(|p| base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(p).ok())
+        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+        .and_then(|c| c["tid"].as_str().map(str::to_owned));
+    let Some(tid) = tid else { return false };
+    let issuer = format!("https://login.microsoftonline.com/{tid}/v2.0");
+    let Ok(claims) = id_token_claims(token, &issuer, client_id, now) else { return false };
+    let edov = &claims["xms_edov"];
+    tid == MICROSOFT_CONSUMERS || *edov == true || *edov == "true" || *edov == "1" || *edov == 1
+}
+
 /// Body for the token request (`application/x-www-form-urlencoded`).
 pub fn token_request_body(
     code: &str,
@@ -303,6 +325,23 @@ mod tests {
         assert!(id_token_claims(&tok(good.clone()), "i", "other", 50).is_err());
         assert!(id_token_claims(&tok(good), "i", "a", 200).is_err());
         assert!(id_token_claims("garbage", "i", "a", 0).is_err());
+    }
+
+    #[test]
+    fn microsoft_vouches_for_personal_and_domain_verified_addresses_only() {
+        let tok = |tid: &str, edov: serde_json::Value| {
+            let c = serde_json::json!({
+                "iss": format!("https://login.microsoftonline.com/{tid}/v2.0"),
+                "aud": "a", "exp": 100, "tid": tid, "xms_edov": edov,
+            });
+            format!("x.{}.y", b64url(c.to_string().as_bytes()))
+        };
+        let no = serde_json::Value::Null;
+        assert!(microsoft_email_verified(&tok(MICROSOFT_CONSUMERS, no.clone()), "a", 50));
+        assert!(microsoft_email_verified(&tok("work", true.into()), "a", 50));
+        assert!(!microsoft_email_verified(&tok("work", no.clone()), "a", 50));
+        assert!(!microsoft_email_verified(&tok(MICROSOFT_CONSUMERS, no), "other", 50));
+        assert!(!microsoft_email_verified("garbage", "a", 50));
     }
 
     #[test]

@@ -41,9 +41,27 @@ pub enum Error {
     Counter,
 }
 
+impl Error {
+    /// The same words as its `Display`, marked for the catalogs: what a person is shown.
+    pub fn text(&self) -> &'static str {
+        use crate::i18n::en;
+        match self {
+            Error::Malformed(_) => en("the passkey data could not be read"),
+            Error::Type => en("wrong ceremony type"),
+            Error::Challenge => en("challenge mismatch"),
+            Error::Origin => en("origin mismatch"),
+            Error::RpId => en("relying party mismatch"),
+            Error::Presence => en("user was not present"),
+            Error::Algorithm => en("only ES256 passkeys are supported"),
+            Error::Signature => en("bad signature"),
+            Error::Counter => en("sign count went backwards; the authenticator may be cloned"),
+        }
+    }
+}
+
 impl From<Error> for crate::AppError {
     fn from(e: Error) -> Self {
-        crate::AppError::BadRequest(e.to_string())
+        crate::AppError::BadRequest(e.text().into())
     }
 }
 

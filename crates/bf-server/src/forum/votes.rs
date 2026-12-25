@@ -136,11 +136,15 @@ async fn vote_topic(
     // The islands vote in place: the new count and what the member has left.
     if headers.get(header::ACCEPT).and_then(|a| a.to_str().ok()).is_some_and(|a| a.contains("application/json")) {
         let left = votes_left(&state, user).await?;
+        // The topic page and the forum list word it differently.
+        let text = |key: &str| {
+            left.map(|(left, limit)| v.t().f(key, &[("left", &left.to_string()), ("limit", &limit.to_string())]))
+        };
         return Ok(Json(json!({
             "votes": votes,
             "voted": on,
-            "left": left.map(|l| l.0),
-            "limit": left.map(|l| l.1),
+            "left_topic": text("topic.votes_left"),
+            "left_forum": text("forum.votes_left"),
         }))
         .into_response());
     }

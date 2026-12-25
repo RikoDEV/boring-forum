@@ -52,6 +52,25 @@ export async function upload(path, body, retried = false) {
   throw new ApiError(res.status, data);
 }
 
+/// A POST answered with a file (the site export), saved under the name the server gives it.
+export async function download(path, retried = false) {
+  await ensureCsrf();
+  const res = await fetch(`/api/v1/admin${path}`, {
+    method: "POST",
+    headers: { "X-CSRF-Token": csrf() },
+    credentials: "same-origin",
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    if (data?.type === "sudo-required" && !retried && (await confirmSudo())) return download(path, true);
+    throw new ApiError(res.status, data);
+  }
+  const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "export.json";
+  const url = URL.createObjectURL(await res.blob());
+  Object.assign(document.createElement("a"), { href: url, download: name }).click();
+  URL.revokeObjectURL(url);
+}
+
 /// An image or file for the forum's uploads (icons, emoji): the stored file's `url` and size.
 export function uploadFile(file) {
   const body = new FormData();

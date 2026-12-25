@@ -273,7 +273,7 @@
       </div>
       {#if t.id === defaultId}<span class="acp-pill is-ok">{tr("Default")}</span>{/if}
       {#if t.kind === "theme" && t.enabled && !t.selectable}<span class="acp-pill is-muted">{tr("Hidden")}</span>{/if}
-      {#if t.group_ids.length}<span class="acp-pill is-muted" title={groupNames(t)}>
+      {#if t.group_ids.length}<span class="acp-pill is-muted" data-tip={groupNames(t)}>
           {tr("Limited to groups")}
         </span>{/if}
       <RowSwitch on={t.enabled} label={tr("Enable {name}", { name: t.name })} onflip={(on) => setEnabled(t, on)} />
@@ -413,7 +413,6 @@
         >
           {tr("Theme is the site's default, for everyone who has not chosen one")}
         </Switch>
-        <Switch check bind:checked={selected.enabled}>{tr("Theme is on")}</Switch>
         <Switch check bind:checked={selected.selectable}>{tr("Theme can be selected by members")}</Switch>
       </Section>
       <Section

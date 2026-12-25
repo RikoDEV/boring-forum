@@ -62,12 +62,13 @@ pub fn otpauth_uri(issuer: &str, account: &str, secret: &str) -> String {
 /// `fill="currentColor"` (so it matches the page's text colour in both themes). Dark runs in
 /// each row are merged into one `<rect>`, which keeps the markup well under what a raw
 /// one-`<rect>`-per-module grid would need.
-pub fn qr_svg(data: &str) -> Option<String> {
+pub fn qr_svg(data: &str, label: &str) -> Option<String> {
     use std::fmt::Write;
     const BORDER: usize = 4;
     let code = qrcode::QrCode::new(data).ok()?;
     let width = code.width();
     let colors = code.to_colors();
+    let label = crate::html::esc(label);
     let n = width + BORDER * 2;
     let mut rects = String::new();
     for y in 0..width {
@@ -92,7 +93,7 @@ pub fn qr_svg(data: &str) -> Option<String> {
         }
     }
     Some(format!(
-        "<svg viewBox=\"0 0 {n} {n}\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"currentColor\" role=\"img\" aria-label=\"Two-factor setup QR code\" shape-rendering=\"crispEdges\">{rects}</svg>"
+        "<svg viewBox=\"0 0 {n} {n}\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"currentColor\" role=\"img\" aria-label=\"{label}\" shape-rendering=\"crispEdges\">{rects}</svg>"
     ))
 }
 
@@ -164,7 +165,7 @@ mod tests {
     #[test]
     fn qr_renders_the_uri_as_inline_svg() {
         let u = otpauth_uri("Boring Forum", "jane@x.y", &new_secret());
-        let svg = qr_svg(&u).expect("an otpauth URI this short fits a QR code");
+        let svg = qr_svg(&u, "QR").expect("an otpauth URI this short fits a QR code");
         assert!(svg.starts_with("<svg"));
         assert!(svg.ends_with("</svg>"));
         assert!(svg.contains("<rect"));

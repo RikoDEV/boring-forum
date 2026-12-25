@@ -15,7 +15,7 @@ admin_get!(list_tags(state) bf_db::forum::tags::all_tags(state.db()?).await.db()
 /// `POST /api/v1/admin/tags`: a tag that exists before any topic uses it.
 pub(super) async fn create_tag(
     State(state): State<AppState>,
-    Admin(..): AdminWrite,
+    Admin(who, ..): AdminWrite,
     Json(p): Json<TagPatch>,
 ) -> Result<Response, AppError> {
     let (name, slug) = crate::forum::posting::clean_tag(&state, &p.name)
@@ -24,6 +24,14 @@ pub(super) async fn create_tag(
         .await
         .db()?
         .ok_or_else(|| AppError::Validation("That tag already exists.".into()))?;
+    crate::admin::api::audit_log(
+        state.db()?,
+        who,
+        "tag.create",
+        &format!("tag:{id}"),
+        serde_json::json!({ "name": name }),
+    )
+    .await?;
     Ok((StatusCode::CREATED, Json(serde_json::json!({ "id": id, "name": name }))).into_response())
 }
 
@@ -34,7 +42,7 @@ pub(super) struct TagPatch {
 
 pub(super) async fn rename_tag(
     State(state): State<AppState>,
-    Admin(..): AdminWrite,
+    Admin(who, ..): AdminWrite,
     Path(id): Path<i64>,
     Json(p): Json<TagPatch>,
 ) -> Result<Response, AppError> {
@@ -46,14 +54,23 @@ pub(super) async fn rename_tag(
         }
         renamed => renamed.found()?,
     }
+    crate::admin::api::audit_log(
+        state.db()?,
+        who,
+        "tag.rename",
+        &format!("tag:{id}"),
+        serde_json::json!({ "name": name }),
+    )
+    .await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
 pub(super) async fn delete_tag(
     State(state): State<AppState>,
-    Admin(..): AdminWrite,
+    Admin(who, ..): AdminWrite,
     Path(id): Path<i64>,
 ) -> Result<Response, AppError> {
     bf_db::forum::tags::delete_tag(state.db()?, id).await.found()?;
+    crate::admin::api::audit_log(state.db()?, who, "tag.delete", &format!("tag:{id}"), serde_json::json!({})).await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }

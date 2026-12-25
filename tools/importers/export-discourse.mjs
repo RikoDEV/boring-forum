@@ -46,7 +46,7 @@ const known = new Set(users.map((u) => u.id));
 // The forums and topics come first so the files can be limited to those the export keeps.
 const cats = await q(`SELECT id, parent_category_id, name, position FROM categories WHERE read_restricted = false ORDER BY position NULLS LAST, id`);
 const allowed = new Set(cats.map((c) => c.id));
-const topics = (await q(`SELECT t.id, t.category_id, t.title, t.slug, t.views FROM topics t WHERE t.deleted_at IS NULL AND t.archetype = 'regular' AND t.visible AND t.category_id IS NOT NULL`)).filter((t) => allowed.has(t.category_id));
+const topics = (await q(`SELECT t.id, t.category_id, t.title, t.slug, t.views, t.pinned_at, t.pinned_globally, t.closed, t.archived FROM topics t WHERE t.deleted_at IS NULL AND t.archetype = 'regular' AND t.visible AND t.category_id IS NOT NULL`)).filter((t) => allowed.has(t.category_id));
 const shown = new Set(topics.map((t) => t.id));
 
 counts.members = await out.section("users", users.map((u) => ({ id: u.id, username: u.username, email: u.email, password_hash: hash(u), joined_at: iso(u.created_at), last_seen_at: iso(u.last_seen_at), trust_level: u.trust_level, days_visited: u.days_visited, topics_read: u.topics_entered })));
@@ -77,7 +77,7 @@ put("site_name", text("title"));
 put("site_description", text("site_description", "short_site_description"));
 put("contact_email", text("contact_email"));
 const locale = text("default_locale").split(/[_-]/)[0];
-if (["en", "pl", "ar"].includes(locale)) put("default_locale", locale);
+if (["en", "pl", "ar", "de", "es", "fr", "uk", "ru"].includes(locale)) put("default_locale", locale);
 for (const name of ["login_required", "invite_only", "auth_skip_create_confirm", "auth_immediately", "auth_overrides_email", "auth_overrides_username", "auth_overrides_avatar", "auth_overrides_name"]) {
   if (ss.has(name)) settings[name] = yes(name);
 }
@@ -135,7 +135,7 @@ counts.files = await out.section("uploads", files.map((u) => ({ id: u.id, refs: 
 
 // Position is the place among the categories of the same parent, as Discourse shows them.
 counts.forums = await out.section("forums", cats.map((c) => ({ id: c.id, parent_id: c.parent_category_id, title: c.name, kind: "forum", position: c.position })));
-counts.topics = await out.section("topics", topics.map((t) => ({ id: t.id, forum_id: t.category_id, title: t.title, url: `/t/${t.slug}/${t.id}`, views: t.views })));
+counts.topics = await out.section("topics", topics.map((t) => ({ id: t.id, forum_id: t.category_id, title: t.title, url: `/t/${t.slug}/${t.id}`, views: t.views, pinned: Boolean(t.pinned_at) && !t.pinned_globally, announcement: Boolean(t.pinned_at) && t.pinned_globally, locked: t.closed || t.archived })));
 
 async function* posts() {
   const rows = pages((offset, size) => q(`SELECT p.id, p.topic_id, p.user_id, p.raw, p.created_at FROM posts p WHERE p.deleted_at IS NULL AND p.hidden = false AND p.post_type = 1 ORDER BY p.topic_id, p.post_number LIMIT $1 OFFSET $2`, [size, offset]));

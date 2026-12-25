@@ -45,8 +45,8 @@
   const HOME_ONLY = ["forum_list", "home_latest", "home_stats"];
   const CACHE = [
     [0, tr("Not cached")],
-    [60, "1 minute"],
-    [300, "5 minutes"],
+    [60, tr("1 minute")],
+    [300, tr("5 minutes")],
   ];
 
   // Blocks that enabled plugins declare in their manifests (`[[widgets]]`), with their settings forms.

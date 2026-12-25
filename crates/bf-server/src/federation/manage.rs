@@ -80,7 +80,15 @@ pub(super) async fn fediverse_page(
         hidden_csrf(&ctx.token),
         esc(&aka.join("\n")),
         moved
-            .map(|m| format!(r#"<p class="bf-notice">{}</p>"#, trh("This account has moved to {account}.").replace("{account}", &code(&m))))
+            .map(|m| {
+                format!(
+                    r#"<p class="bf-notice">{}</p><form method="post" action="/settings/fediverse/move/cancel" class="stack">{}<p class="small muted">{}</p><button class="btn">{}</button></form>"#,
+                    trh("This account has moved to {account}.").replace("{account}", &code(&m)),
+                    hidden_csrf(&ctx.token),
+                    trh("Cancelling shows this account as your own again. Followers who already followed the new one stay there."),
+                    trh("Cancel the move"),
+                )
+            })
             .unwrap_or_default(),
         hidden_csrf(&ctx.token),
         t1 = trh("Your fediverse address"),
@@ -138,6 +146,26 @@ pub(super) async fn save_aliases(
     let pool = state.db()?;
     let (_, moved) = federation::aliases(pool, user.id.get()).await.db()?;
     federation::set_aliases(pool, user.id.get(), &list, moved.as_deref()).await.db()?;
+    Ok(Redirect::to("/settings/fediverse").into_response())
+}
+
+/// Takes back a move: the account no longer says it lives elsewhere.
+pub(super) async fn cancel_move(
+    State(state): State<AppState>,
+    v: crate::http::viewer::Viewer,
+    axum::Form(f): axum::Form<crate::http::viewer::CsrfForm>,
+) -> Result<Response, AppError> {
+    v.check_csrf(&f.csrf)?;
+    if !enabled(&state) {
+        return Err(AppError::NotFound);
+    }
+    let user = v.require_user()?;
+    if let Some(confirm) = v.sudo_redirect("/settings/fediverse") {
+        return Ok(confirm);
+    }
+    let pool = state.db()?;
+    let (aka, _) = federation::aliases(pool, user.id.get()).await.db()?;
+    federation::set_aliases(pool, user.id.get(), &aka, None).await.db()?;
     Ok(Redirect::to("/settings/fediverse").into_response())
 }
 

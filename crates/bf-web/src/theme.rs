@@ -226,16 +226,16 @@ pub fn reactions() -> Arc<Vec<(i64, String, String)>> {
 }
 
 /// A report reason: (key, label, needs a note).
-type ReportReason = (String, String, bool);
+type ReportReason = (String, String, bool, String);
 
 /// Enabled report reasons for the report form.
 static REPORT_REASONS: LazyLock<RwLock<Arc<Vec<ReportReason>>>> = LazyLock::new(Default::default);
 
-pub fn set_report_reasons(list: Vec<(String, String, bool)>) {
+pub fn set_report_reasons(list: Vec<ReportReason>) {
     *REPORT_REASONS.write().unwrap_or_else(std::sync::PoisonError::into_inner) = Arc::new(list);
 }
 
-pub fn report_reasons() -> Arc<Vec<(String, String, bool)>> {
+pub fn report_reasons() -> Arc<Vec<ReportReason>> {
     REPORT_REASONS.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
 }
 

@@ -96,9 +96,11 @@ pub(super) fn declared(fields: &[Value]) -> Result<Vec<Value>, String> {
     let mut out: Vec<Value> = Vec::new();
     for f in fields {
         let key = text(f, "key");
-        let Some(n) = field(&key, f) else { return Err(format!("Bad form field {key}.")) };
+        let Some(n) = field(&key, f) else {
+            return Err(crate::http::i18n::trf("Bad form field {name}.", &[("name", &key.to_string())]));
+        };
         if out.iter().any(|o| o["key"] == n["key"]) {
-            return Err(format!("Form field {key} is declared twice."));
+            return Err(crate::http::i18n::trf("Form field {name} is declared twice.", &[("name", &key.to_string())]));
         }
         out.push(n);
     }

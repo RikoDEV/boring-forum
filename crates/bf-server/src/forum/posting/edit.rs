@@ -363,7 +363,7 @@ pub(super) async fn change_author(
 /// Whether a post made at `created` can still be edited at `now`; `limit` is minutes, 0 for no
 /// limit. A group limit is an admin-typed number, and a huge one must not overflow the
 /// duration (which panics): it just means "always".
-fn within_edit_window(created: bf_core::time::Timestamp, now: bf_core::time::Timestamp, limit: i64) -> bool {
+pub(crate) fn within_edit_window(created: bf_core::time::Timestamp, now: bf_core::time::Timestamp, limit: i64) -> bool {
     limit == 0 || bf_core::time::Duration::try_minutes(limit).is_none_or(|window| now - created < window)
 }
 

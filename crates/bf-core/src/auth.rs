@@ -213,6 +213,9 @@ const RESERVED: &[&str] = &[
     "new",
     "null",
     "anonymous",
+    // What a removed member, or one nobody can name, is shown as.
+    "deleted",
+    "unknown",
     "imported",
 ];
 

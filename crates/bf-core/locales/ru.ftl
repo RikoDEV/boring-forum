@@ -1590,6 +1590,24 @@ msg-a_trust_level_requirement_is_out_of_range = Требование уровн�
 msg-level_0_is_where_everyone_starts_and_has_no_requirements = С уровня 0 начинают все, требований у него нет.
 # A level can only be earned when the level below it is earned too.
 msg-a_level_can_only_be_earned_when_the_level_below_it_is = Уровень можно получить, только если получен и предыдущий.
+# the passkey data could not be read
+msg-the_passkey_data_could_not_be_read = не удалось прочитать данные ключа доступа
+# wrong ceremony type
+msg-wrong_ceremony_type = неверный тип операции
+# challenge mismatch
+msg-challenge_mismatch = вызов не совпадает
+# origin mismatch
+msg-origin_mismatch = источник не совпадает
+# relying party mismatch
+msg-relying_party_mismatch = доверяющая сторона не совпадает
+# user was not present
+msg-user_was_not_present = пользователь не присутствовал
+# only ES256 passkeys are supported
+msg-only_es256_passkeys_are_supported = поддерживаются только ключи доступа ES256
+# bad signature
+msg-bad_signature = неверная подпись
+# sign count went backwards; the authenticator may be cloned
+msg-sign_count_went_backwards_the_authenticator_may_be = счётчик подписей уменьшился; аутентификатор могли клонировать
 # First Chat
 msg-first_chat = Первый чат
 # Sent a chat message
@@ -2844,6 +2862,8 @@ msg-pick_a_listed_language_a_text_size_from_90_to_125_and_a = Выберите �
 msg-hours_run_from_0_to_23 = Часы — от 0 до 23.
 # Choose up to a year.
 msg-choose_up_to_a_year = Выберите не больше года.
+# Two-factor setup QR code
+msg-two_factor_setup_qr_code = QR-код для настройки двухфакторной проверки
 # {browser} on {system}
 msg-browser_on_system = { $browser } на { $system }
 # Signed out.
@@ -2858,8 +2878,8 @@ msg-your_settings_were_saved = Ваши настройки сохранены.
 msg-no_expiry = бессрочно
 # expired
 msg-expired = истекло
-# expires {date}
-msg-expires_date = действует до { $date }
+# expires
+msg-expires_2 = действует до
 # never
 msg-never_2 = никогда
 # unknown choice
@@ -2888,6 +2908,8 @@ msg-signatures_cannot_contain_images = Подписи не могут содер
 msg-an_announcement_needs_a_title_and_at_most_5000 = Объявлению нужны название и не более 5000 символов.
 # Only a public topic can be a banner.
 msg-only_a_public_topic_can_be_a_banner = Баннером может быть только открытая тема.
+# Read the topic
+msg-read_the_topic = Читать тему
 # Set up two-factor authentication before using the admin panel.
 msg-set_up_two_factor_authentication_before_using_the_admin = Настройте двухфакторную аутентификацию перед использованием панели администратора.
 # A backup or restore is already running.
@@ -3238,6 +3260,54 @@ msg-widget_deleted = Виджет удалён
 msg-widgets_rearranged = Виджеты переставлены
 # Plugin turned on
 msg-plugin_turned_on = Плагин включён
+# Search index of meanings cleared
+msg-search_index_of_meanings_cleared = Семантический индекс поиска очищен
+# AI persona added
+msg-ai_persona_added = Добавлена ИИ-персона
+# AI persona changed
+msg-ai_persona_changed = Изменена ИИ-персона
+# AI persona deleted
+msg-ai_persona_deleted = Удалена ИИ-персона
+# Forum icon changed
+msg-forum_icon_changed = Изменён значок форума
+# Forum prefixes changed
+msg-forum_prefixes_changed = Изменены префиксы форума
+# Forum rules changed
+msg-forum_rules_changed = Изменены правила форума
+# Forum theme changed
+msg-forum_theme_changed = Изменена тема оформления форума
+# Bad email address cleared
+msg-bad_email_address_cleared = Снята отметка с неверного адреса
+# Plugin turned off
+msg-plugin_turned_off = Плагин отключён
+# Plugin installed
+msg-plugin_installed = Плагин установлен
+# Plugin upgraded
+msg-plugin_upgraded = Плагин обновлён
+# Plugin rolled back
+msg-plugin_rolled_back = Плагин возвращён к прошлой версии
+# Plugin removed
+msg-plugin_removed = Плагин удалён
+# Plugin settings changed
+msg-plugin_settings_changed = Изменены настройки плагина
+# Plugin permission changed
+msg-plugin_permission_changed = Изменено разрешение плагина
+# Profile field added
+msg-profile_field_added = Добавлено поле профиля
+# Profile field changed
+msg-profile_field_changed = Изменено поле профиля
+# Profile fields reordered
+msg-profile_fields_reordered = Изменён порядок полей профиля
+# Profile field deleted
+msg-profile_field_deleted = Удалено поле профиля
+# Tag added
+msg-tag_added = Добавлена метка
+# Tag renamed
+msg-tag_renamed = Метка переименована
+# Tag deleted
+msg-tag_deleted = Метка удалена
+# Warning taken back
+msg-warning_taken_back = Предупреждение отозвано
 # Action: {action}
 msg-action_action = Действие: { $action }
 # Reason
@@ -3444,6 +3514,30 @@ msg-new_topics_since_your_last_digest = Новые темы с прошлого 
 msg-you_have_count_unread_notifications = Непрочитанных уведомлений: { $count }.
 # The text must contain {name}.
 msg-the_text_must_contain_name = Текст должен содержать { $name }.
+# See it
+msg-see_it = Видеть
+# Read
+msg-read = Чтение
+# Start topics
+msg-start_topics = Создавать темы
+# Reply
+msg-reply = Ответить
+# Attach files
+msg-attach_files = Прикреплять файлы
+# Download
+msg-download = Скачать
+# Moderate
+msg-moderate = Модерировать
+# administrator: every permission
+msg-administrator_every_permission = администратор: все права
+# scoped moderator of this forum
+msg-scoped_moderator_of_this_forum = модератор этого форума
+# silenced: read-only
+msg-silenced_read_only = заглушён: только чтение
+# awaiting account approval: read-only
+msg-awaiting_account_approval_read_only = учётная запись ждёт одобрения: только чтение
+# a parent category is hidden from this member
+msg-a_parent_category_is_hidden_from_this_member = родительская категория скрыта от этого участника
 # An address is up to three parts of lowercase letters, digits and dashes, like /about or /help/rules.
 msg-an_address_is_up_to_three_parts_of_lowercase_letters = Адрес — до трёх частей из строчных букв, цифр и дефисов, например /about или /help/rules.
 # A page needs a title of up to 150 characters.
@@ -3614,6 +3708,8 @@ msg-too_many_files_in_the_package = Слишком много файлов в п
 msg-the_package_is_too_large_when_unpacked = Пакет слишком велик после распаковки.
 # The package has no theme.toml.
 msg-the_package_has_no_theme_toml = В пакете нет theme.toml.
+# {name} is not text.
+msg-name_is_not_text = { $name } не является текстом.
 # That area is not part of this page's layout.
 msg-that_area_is_not_part_of_this_page_s_layout = Эта область не входит в макет этой страницы.
 # That block only works on the home page.
@@ -4268,8 +4364,8 @@ msg-reported_messages = Сообщения с жалобами
 msg-reported_conversation = Беседа с жалобой
 # Report by {name}
 msg-report_by_name = Жалоба от { $name }
-# deleted member
-msg-deleted_member = удалённый участник
+# Read the conversation
+msg-read_the_conversation = Читать переписку
 # Reason: {reason}
 msg-reason_reason = Причина: { $reason }
 # Close report
@@ -4469,8 +4565,6 @@ msg-choose_at_most_n_options = Выберите не больше вариант
 msg-a_topic_with_this_title_already_exists = Тема с таким названием уже есть.
 # post #{n}
 msg-post_n = сообщение №{ $n }
-# Reply
-msg-reply = Ответить
 # A group rule needs a name, at least one condition and a group (not a staff group). Trust levels are set in Settings.
 msg-a_group_rule_needs_a_name_at_least_one_condition_and_a = Правилу группы нужны название, хотя бы одно условие и группа (не из команды). Уровни доверия задаются в настройках.
 # Referrals
@@ -4587,6 +4681,8 @@ msg-filter_must_be_follow_watch_or_mute = Фильтр должен быть fol
 msg-this_provider_needs_its_address_and_token = Этому поставщику нужны адрес и токен.
 # This provider needs a channel.
 msg-this_provider_needs_a_channel = Этому поставщику нужен канал.
+# Test message from {site}
+msg-test_message_from_site = Тестовое сообщение от { $site }
 # Chat integration rule {id} ({provider}) failed: {error}
 msg-chat_integration_rule_id_provider_failed_error = Правило интеграции чата { $id } ({ $provider }) не сработало: { $error }
 # Provider must be one of {n}.
@@ -4623,6 +4719,10 @@ msg-choose_a_forum_guests_can_read_what_arrives_there_is = Выберите фо
 msg-that_is_a_person_not_a_group_or_community = Это человек, а не группа или сообщество.
 # Another forum already mirrors that group.
 msg-another_forum_already_mirrors_that_group = Другой форум уже зеркалирует эту группу.
+# Untitled
+msg-untitled = Без названия
+# Message from {by}
+msg-message_from_by = Сообщение от { $by }
 # Could not find that group: {e}
 msg-could_not_find_that_group_e = Не удалось найти эту группу: { $e }
 # Could not read the new account: {e}
@@ -4631,12 +4731,20 @@ msg-could_not_read_the_new_account_e = Не удалось прочитать н
 msg-first_add_me_as_an_alias_also_known_as_on_the_new = Сначала добавьте { $me } как псевдоним («также известен как») в новой учётной записи.
 # This post was deleted on the server it came from.
 msg-this_post_was_deleted_on_the_server_it_came_from = Это сообщение удалено на сервере, откуда оно пришло.
+# Federated report from {domain}
+msg-federated_report_from_domain = Федеративная жалоба с { $domain }
+# Edited on the author's server
+msg-edited_on_the_author_s_server = Изменено на сервере автора
 # Turn federation on first.
 msg-turn_federation_on_first = Сначала включите федерацию.
 # Fediverse
 msg-fediverse = Федиверс
 # This account has moved to {account}.
 msg-this_account_has_moved_to_account = Эта учётная запись переехала на { $account }.
+# Cancelling shows this account as your own again. Followers who already followed the new one stay there.
+msg-cancelling_shows_this_account_as_your_own_again = После отмены эта учётная запись снова будет показываться как ваша. Подписчики, уже перешедшие на новую, останутся там.
+# Cancel the move
+msg-cancel_the_move = Отменить переезд
 # Your fediverse address
 msg-your_fediverse_address = Ваш адрес в федиверсе
 # People on Mastodon and other servers can follow you by this name. Your actor is {actor}.
@@ -4677,6 +4785,8 @@ msg-choose_when_to_be_reminded = Выберите, когда напомнить
 msg-comments_on = Комментарии к
 # Anonymous
 msg-anonymous = Аноним
+# deleted member
+msg-deleted_member = удалённый участник
 # Join the discussion
 msg-join_the_discussion = Присоединиться к обсуждению
 # Starting topics here needs trust level {need} ({name}). You are at level {have}.
@@ -5002,6 +5112,10 @@ msg-please_wait_n_more_seconds_before_posting_again = Подождите ещё 
 msg-your_group_can_post_max_times_a_day_please_come_back = Ваша группа может писать столько раз в день: { $max }. Возвращайтесь завтра.
 # bad click
 msg-bad_click = неверный клик
+# [pending]
+msg-pending = [ожидает]
+# [deleted]
+msg-deleted_2 = [удалено]
 # Idempotency-Key must be 1 to 255 visible ASCII characters.
 msg-idempotency_key_must_be_1_to_255_visible_ascii = Idempotency-Key должен содержать от 1 до 255 видимых символов ASCII.
 # The request body could not be read.
@@ -5164,10 +5278,18 @@ msg-animal_welfare = Защита животных
 msg-outside_the_scope_of_this_site_terms_of_service = Вне рамок этого сайта (условия использования)
 # Something else
 msg-something_else = Другое
+# your account
+msg-your_account_2 = вашу учётную запись
+# one of your posts
+msg-one_of_your_posts = одно из ваших сообщений
 # No further details were given.
 msg-no_further_details_were_given = Дополнительные подробности не указаны.
 # Hidden after a legal notice
 msg-hidden_after_a_legal_notice = Скрыто после юридического уведомления
+# reversed
+msg-reversed = отменено
+# upheld
+msg-upheld = оставлено в силе
 # You have sent several notices recently. Please try again later.
 msg-you_have_sent_several_notices_recently_please_try_again = Вы недавно отправили несколько уведомлений. Попробуйте позже.
 # Give the full address of the content on this site, starting with {base}/.
@@ -5406,6 +5528,8 @@ msg-by_name = от { $name }
 msg-warnings = Предупреждения
 # Active warning points reached the limit the site sets for this action.
 msg-active_warning_points_reached_the_limit_the_site_sets = Действующие баллы предупреждений достигли предела, заданного сайтом для этой меры.
+# Take back
+msg-take_back = Отозвать
 # No warnings.
 msg-no_warnings = Предупреждений нет.
 # action must be block, censor, require_approval, replace, link, tag, flag or silence; pattern is one word
@@ -5456,6 +5580,12 @@ msg-a_scheduled_rule_can_only_start_topics_there_is_no = Запланирова�
 msg-an_action_s_text_is_too_long = Текст действия слишком длинный.
 # Conditions must be an object.
 msg-conditions_must_be_an_object = Условия должны быть объектом.
+# {author} posted in {title}: {url}
+msg-author_posted_in_title_url = { $author } пишет в «{ $title }»: { $url }
+# someone
+msg-someone = кто-то
+# a topic
+msg-a_topic_2 = теме
 # This looks like spam, so it was not posted.
 msg-this_looks_like_spam_so_it_was_not_posted = Это похоже на спам, поэтому не опубликовано.
 # Popular topics this month:
@@ -5566,6 +5696,42 @@ msg-too_many_buttons = Слишком много кнопок.
 msg-too_many_emoji = Слишком много эмодзи.
 # Too many widgets or admin pages.
 msg-too_many_widgets_or_admin_pages = Слишком много виджетов или страниц администратора.
+# CSS may not contain {bad}
+msg-css_may_not_contain_bad = CSS не может содержать { $bad }
+# {file}: name it after a language, like locales/pl.json.
+msg-file_name_it_after_a_language_like_locales_pl_json = { $file }: назовите его по языку, например locales/pl.json.
+# {file} is missing.
+msg-file_is_missing = Отсутствует { $file }.
+# {file} is too large.
+msg-file_is_too_large = { $file } слишком большой.
+# {file} must be a JSON object.
+msg-file_must_be_a_json_object = { $file } должен быть объектом JSON.
+# {file} must map keys to texts of up to 2000 characters.
+msg-file_must_map_keys_to_texts_of_up_to_2000_characters = { $file } должен сопоставлять ключам тексты до 2000 символов.
+# Bad style sheet path {path}.
+msg-bad_style_sheet_path_path = Неверный путь таблицы стилей { $path }.
+# {path} is missing.
+msg-path_is_missing = Отсутствует { $path }.
+# {path} is too large.
+msg-path_is_too_large = { $path } слишком большой.
+# {path} is not text.
+msg-path_is_not_text = { $path } не является текстом.
+# {file}: only images and fonts can go in assets/.
+msg-file_only_images_and_fonts_can_go_in_assets = { $file }: в assets/ можно класть только изображения и шрифты.
+# {file} is too large; assets/ may hold 1 MB a file and 3 MB in all.
+msg-file_is_too_large_assets_may_hold_1_mb_a_file_and_3_mb = { $file } слишком большой; в assets/ до 1 МБ на файл и 3 МБ всего.
+# Bad button {name}.
+msg-bad_button_name = Неверная кнопка { $name }.
+# Bad icon on button {name}.
+msg-bad_icon_on_button_name = Неверный значок кнопки { $name }.
+# Bad emoji {name}: it needs an image file in assets/.
+msg-bad_emoji_name_it_needs_an_image_file_in_assets = Неверный эмодзи { $name }: нужен файл изображения в assets/.
+# Emoji {name} is declared twice.
+msg-emoji_name_is_declared_twice = Эмодзи { $name } объявлен дважды.
+# Bad widget {name}.
+msg-bad_widget_name = Неверный виджет { $name }.
+# Bad admin page {name}.
+msg-bad_admin_page_name = Неверная страница админпанели { $name }.
 # {key} must be a number in its allowed range.
 msg-key_must_be_a_number_in_its_allowed_range = { $key } должно быть числом в допустимом диапазоне.
 # {key} must be one of the listed choices.
@@ -5578,6 +5744,10 @@ msg-key_must_be_on_or_off = { $key } должно быть включено ил
 msg-key_must_be_a_web_address_or_a_path_on_this_site = { $key } должно быть веб-адресом или путём на этом сайте.
 # Too many form fields.
 msg-too_many_form_fields = Слишком много полей формы.
+# Bad form field {name}.
+msg-bad_form_field_name = Неверное поле формы { $name }.
+# Form field {name} is declared twice.
+msg-form_field_name_is_declared_twice = Поле формы { $name } объявлено дважды.
 # Too many outbound requests or writes in one call.
 msg-too_many_outbound_requests_or_writes_in_one_call = Слишком много исходящих запросов или записей за один вызов.
 # Too many outbound requests in one call.
@@ -5725,6 +5895,22 @@ msg-routes_need_the_page_request_hook = Маршрутам нужен хук pag
 msg-a_plugin_that_declares_tables_must_ask_for_the_tables = Плагин, объявляющий таблицы, должен запросить возможность tables.
 # dynamic_slots needs the slot.render hook.
 msg-dynamic_slots_needs_the_slot_render_hook = dynamic_slots требует хука slot.render.
+# {name} is too large.
+msg-name_is_too_large = { $name } слишком большой.
+# Panel {panel} has no text: add it to locales/en.json.
+msg-panel_panel_has_no_text_add_it_to_locales_en_json = У панели { $panel } нет текста: добавьте его в locales/en.json.
+# Slot {slot} is not text.
+msg-slot_slot_is_not_text = Слот { $slot } не является текстом.
+# This plugin needs host API {api}; this forum has {host}.
+msg-this_plugin_needs_host_api_api_this_forum_has_host = Плагину нужен API хоста { $api }; у этого форума { $host }.
+# Bad requirement {name}.
+msg-bad_requirement_name = Неверное требование { $name }.
+# Unknown capability {name}.
+msg-unknown_capability_name = Неизвестная возможность { $name }.
+# Bad panel {name}.
+msg-bad_panel_name = Неверная панель { $name }.
+# Unknown hook {name}.
+msg-unknown_hook_name = Неизвестный хук { $name }.
 # No such group.
 msg-no_such_group = Такой группы нет.
 # No such profile field.
@@ -6079,6 +6265,8 @@ msg-connected_logins = Подключённые способы входа
 msg-automatic_from_your_browser = Автоматически (из вашего браузера)
 # Set by your outside login
 msg-set_by_your_outside_login = Задаётся внешним входом
+# Set password
+msg-set_password = Задать пароль
 # Push
 msg-push = Push
 # Remembered devices skip the code for 30 days: {n}
@@ -6323,8 +6511,12 @@ js-copy = Копировать
 js-copied = Скопировано
 # Spoiler
 js-spoiler = Спойлер
+# ⟦hidden content: reply to see it⟧
+js-hidden_content_reply_to_see_it = ⟦скрытое содержимое: ответьте, чтобы увидеть⟧
 # Back to where you were (#{n})
 js-back_to_where_you_were_n = Назад, где вы были (#{ $n })
+# [deleted]
+js-deleted = [удалено]
 # Dismiss
 js-dismiss = Скрыть
 # {name} is typing…
@@ -6639,8 +6831,8 @@ js-your_trust_level_is_too_low_to_start_a_channel_yet = Ваш уровень д
 js-description = Описание
 # People in {channel}
 js-people_in_channel = Люди в { $channel }
-# Add someone: type a username and press Enter
-js-add_someone_type_a_username_and_press_enter = Добавьте кого-нибудь: введите имя пользователя и нажмите Enter
+# Add someone
+js-add_someone = Добавить человека
 # An administrator has not added any channels yet.
 js-an_administrator_has_not_added_any_channels_yet = Администратор ещё не добавил каналы.
 # Join
@@ -6681,6 +6873,8 @@ js-a_message_by_name_was_deleted = Сообщение от { $name } удале�
 js-a_message_was_deleted = Сообщение удалено
 # Deleted message
 js-deleted_message = Удалённое сообщение
+# (edited)
+js-edited = (изменено)
 # Load older messages
 js-load_older_messages = Загрузить более ранние сообщения
 # Editing message
@@ -6785,6 +6979,8 @@ js-hidden_until_someone_replies = Скрыто, пока кто-то не отв
 js-math = Формула
 # Math block
 js-math_block = Блок формул
+# custom
+js-custom = свой
 # Group
 js-group = Группа
 # In this topic
@@ -6793,18 +6989,40 @@ js-in_this_topic = В этой теме
 js-tag = Метка
 # Forum
 js-forum = Форум
+# Red
+js-red = Красный
+# Orange
+js-orange = Оранжевый
+# Yellow
+js-yellow = Жёлтый
+# Green
+js-green = Зелёный
+# Blue
+js-blue = Синий
+# Purple
+js-purple = Фиолетовый
+# Gray
+js-gray = Серый
 # Drag to move
 js-drag_to_move = Перетащите, чтобы переместить
 # Drag to resize
 js-drag_to_resize = Перетащите, чтобы изменить размер
+# + Col
+js-col = + Столб.
 # Add column
 js-add_column = Добавить столбец
 # Column {n}
 js-column_n = Столбец { $n }
+# + Row
+js-row = + Строка
 # Add row
 js-add_row = Добавить строку
+# − Col
+js-col_2 = − Столб.
 # Delete column
 js-delete_column = Удалить столбец
+# − Row
+js-row_2 = − Строка
 # Delete row
 js-delete_row = Удалить строку
 # Pick a size
@@ -7837,6 +8055,20 @@ admin-suspended = Заблокированные
 admin-silenced = Без права писать
 # Unverified
 admin-unverified = Неподтверждённые
+# Waiting for approval
+admin-waiting_for_approval = Ждёт одобрения
+# Deleted
+admin-deleted = Удалено
+# Hidden
+admin-hidden = Скрытая
+# Open
+admin-open = Открыть
+# Resolved
+admin-resolved = Решено
+# Rejected
+admin-rejected = Отклонён
+# Dismissed
+admin-dismissed = Отклонено
 # Likes received
 admin-likes_received = Полученные отметки «нравится»
 # Likes given
@@ -7873,6 +8105,10 @@ admin-points = Баллы
 admin-active = Действует
 # Expired
 admin-expired = Истекло
+# Warning taken back
+admin-warning_taken_back = Предупреждение отозвано
+# Take back
+admin-take_back = Отозвать
 # No warnings.
 admin-no_warnings = Предупреждений нет.
 # Staff notes
@@ -8125,6 +8361,8 @@ admin-n_awaiting_approval = Ждут одобрения: { $n }
 admin-new_topics = Новые темы
 # New members
 admin-new_members = Новые участники
+# Emails sent
+admin-emails_sent = Отправленные письма
 # Reports and reviews
 admin-reports_and_reviews = Жалобы и проверки
 # Chat messages
@@ -8725,6 +8963,12 @@ admin-the_file_as_served = Файл в том виде, в каком отдаё
 admin-reset_to_default = Вернуть по умолчанию
 # Block
 admin-block = Заблокировать
+# watch
+admin-watch = наблюдать
+# follow
+admin-follow_2 = следить
+# mute
+admin-mute = заглушить
 # All members
 admin-all_members = Все участники
 # Chosen groups
@@ -8757,20 +9001,14 @@ admin-add_everyone_every_member_joins_this_channel_and_so = Добавить в�
 admin-service = Сервис
 # Filter
 admin-filter = Фильтровать
-# watch
-admin-watch = наблюдать
-# follow
-admin-follow_2 = следить
-# mute
-admin-mute = заглушить
 # Webhook or server address
 admin-webhook_or_server_address = Адрес вебхука или сервера
 # Token
 admin-token = Токен
 # Channel, chat or room
 admin-channel_chat_or_room = Канал, чат или комната
-# Forum id (empty for all)
-admin-forum_id_empty_for_all = ID форума (пусто — все)
+# All forums
+admin-all_forums = Все форумы
 # Tag (empty for all)
 admin-tag_empty_for_all = Метка (пусто — все)
 # Messages
@@ -8801,8 +9039,6 @@ admin-as_token_and = как токен, и
 admin-the_others_need_an_incoming_webhook_address = . Остальным нужен адрес входящего вебхука.
 # Sends to
 admin-sends_to = Отправляет в
-# All forums
-admin-all_forums = Все форумы
 # Test
 admin-test = Проверить
 # No integrations yet.
@@ -8861,8 +9097,6 @@ admin-default = По умолчанию
 admin-default_light = По умолчанию, светлая
 # Default, dark
 admin-default_dark = По умолчанию, тёмная
-# Hidden
-admin-hidden = Скрытая
 # Make default
 admin-make_default = Сделать по умолчанию
 # More for {name}
@@ -8901,24 +9135,28 @@ admin-at_least_days = Не менее дней
 admin-at_least_reputation = Не менее репутации
 # At least topics read
 admin-at_least_topics_read = Не менее прочитанных тем
-# Add to group id
-admin-add_to_group_id = Добавить в группу с ID
+# Add to group
+admin-add_to_group = Добавить в группу
 # Add reason
 admin-add_reason = Добавить причину
 # Key (a-z, 0-9, _)
 admin-key_a_z_0_9 = Ключ (a-z, 0-9, _)
 # Label
 admin-label = Подпись
+# Hint shown to the person reporting
+admin-hint_shown_to_the_person_reporting = Подсказка для того, кто жалуется
 # Add reaction
 admin-add_reaction = Добавить реакцию
 # Add group
 admin-add_group = Добавить группу
-# Forum ids
-admin-forum_ids = ID форумов
 # One per topic
 admin-one_per_topic = Одна на тему
 # Add announcement
 admin-add_announcement = Добавить объявление
+# Show from (optional)
+admin-show_from_optional = Показывать с (необязательно)
+# Show until (optional)
+admin-show_until_optional = Показывать до (необязательно)
 # A report adds the reporter's track record times the reason's weight to the post's score; at the "hide after reports" setting the post is hidden until a moderator looks. "Illegal" reasons are recorded as illegal content in DSA statements.
 admin-a_report_adds_the_reporter_s_track_record_times_the = Жалоба прибавляет к баллу сообщения репутацию жалобщика, умноженную на вес причины; по достижении настройки «скрывать после жалоб» сообщение скрывается, пока его не посмотрит модератор. «Незаконные» причины записываются как незаконный контент в обоснованиях по DSA.
 # Key
@@ -8949,8 +9187,8 @@ admin-move_name_alt_and_the_arrow_keys_also_move_it = Переместить { $
 admin-no_reactions_yet = Реакций пока нет.
 # Use New reaction above to add one.
 admin-use_new_reaction_above_to_add_one = Добавьте её кнопкой «Новая реакция» вверху.
-# Tags are slugs. Forums are ids; leave empty to allow everywhere.
-admin-tags_are_slugs_forums_are_ids_leave_empty_to_allow = Метки — это slug. Форумы — это ID; оставьте пустым, чтобы разрешить везде.
+# Tags are slugs. Leave the forums empty to allow a group everywhere.
+admin-tags_are_slugs_leave_the_forums_empty_to_allow_a_group = Метки — это короткие идентификаторы. Оставьте форумы пустыми, чтобы группа действовала везде.
 # No tag groups yet.
 admin-no_tag_groups_yet = Групп меток пока нет.
 # Use New tag group above to add one.
@@ -9117,6 +9355,16 @@ admin-move_label_down = Опустить { $label }
 admin-no_profile_fields_yet = Полей профиля пока нет
 # Use New field above to ask for a location, a website or a GitHub name.
 admin-use_new_field_above_to_ask_for_a_location_a_website_or = Нажмите «Новое поле» вверху, чтобы спросить город, сайт или имя на GitHub.
+# See it
+admin-see_it = Видеть
+# Start topics
+admin-start_topics = Создавать темы
+# Attach files
+admin-attach_files = Прикреплять файлы
+# Moderate
+admin-moderate = Модерировать
+# Category
+admin-category = Категория
 # Delete "{title}"?
 admin-delete_title = Удалить «{ $title }»?
 # Deleted "{title}"
@@ -9129,6 +9377,8 @@ admin-icon_saved = Значок сохранён
 admin-saved = Сохранено
 # Permissions saved
 admin-permissions_saved = Разрешения сохранены
+# Permissions copied
+admin-permissions_copied = Права скопированы
 # Prefixes saved
 admin-prefixes_saved = Префиксы сохранены
 # Moderators saved
@@ -9141,8 +9391,8 @@ admin-new_category_or_forum = Новая категория или форум
 admin-add = Добавить
 # Kind
 admin-kind = Вид
-# Category
-admin-category = Категория
+# Address it leads to
+admin-address_it_leads_to = Адрес перехода
 # Inside
 admin-inside = Внутри
 # No forums yet.
@@ -9197,6 +9447,12 @@ admin-posts_count_toward_members_totals = Сообщения учитывают�
 admin-new_topic_template = Шаблон новой темы
 # Starts every new topic in this forum.
 admin-starts_every_new_topic_in_this_forum = С него начинается каждая новая тема этого форума.
+# Forum rules
+admin-forum_rules = Правила форума
+# Shown above the forum's topic list.
+admin-shown_above_the_forum_s_topic_list = Показываются над списком тем форума.
+# Save rules
+admin-save_rules = Сохранить правила
 # Use the permissions of “{parent}”
 admin-use_the_permissions_of_parent = Использовать разрешения «{ $parent }»
 # Save permissions
@@ -9205,6 +9461,12 @@ admin-save_permissions = Сохранить разрешения
 admin-changes_to_the_parent_s_permissions_apply_here_too = Изменения разрешений родительского форума действуют и здесь. Выключите переключатель, чтобы задать свои.
 # Guests can never post or moderate, whatever is ticked here.
 admin-guests_can_never_post_or_moderate_whatever_is_ticked = Гости никогда не могут писать или модерировать, что бы здесь ни было отмечено.
+# Copy from
+admin-copy_from = Копировать из
+# Choose one
+admin-choose_one = Выберите
+# Copy permissions
+admin-copy_permissions = Копировать права
 # Topic prefixes, separated by commas: Question, Solved, Bug
 admin-topic_prefixes_separated_by_commas_question_solved_bug = Префиксы тем через запятую: Вопрос, Решено, Ошибка
 # Save prefixes
@@ -9237,6 +9499,8 @@ admin-everyone_who_signs_up = Все зарегистрированные
 admin-moderate_every_forum = Модерировать все форумы
 # Run the whole site
 admin-run_the_whole_site = Управлять всем сайтом
+# Added: {n}
+admin-added_n = Добавлено: { $n }
 # Administrators
 admin-administrators = Администраторы
 # Club
@@ -9257,6 +9521,16 @@ admin-deleted_name = { $name } удалено.
 admin-new_group = Новая группа
 # A group's colour and icon show beside its members' names on posts and profiles. Forum permissions are set per forum on the Forums page.
 admin-a_group_s_colour_and_icon_show_beside_its_members_names = Цвет и значок группы показываются рядом с именами её участников в сообщениях и профилях. Разрешения задаются для каждого форума на странице «Форумы».
+# Add many members
+admin-add_many_members = Добавить много участников
+# Choose members by
+admin-choose_members_by = Выбирать участников по
+# Number of posts
+admin-number_of_posts = Количество сообщений
+# At most posts (optional)
+admin-at_most_posts_optional = Сообщений не больше (необязательно)
+# Filter for the plugin
+admin-filter_for_the_plugin = Фильтр для плагина
 # Delete group
 admin-delete_group = Удалить группу
 # Create group
@@ -9435,6 +9709,12 @@ admin-settings_export_and_import = Экспорт и импорт настрое
 admin-export_changed_settings = Экспортировать изменённые настройки
 # Import settings
 admin-import_settings = Импортировать настройки
+# Site export
+admin-site_export = Экспорт сайта
+# Everything members wrote, their addresses and the forum's structure, as one JSON file. Keep it private.
+admin-everything_members_wrote_their_addresses_and_the_forum = Всё написанное участниками, их адреса и структура форума в одном файле JSON. Не передавайте его.
+# Download the site export
+admin-download_the_site_export = Скачать экспорт сайта
 # Check a member's permissions
 admin-check_a_member_s_permissions = Проверить разрешения участника
 # {user} in {forum} can: {perms}
@@ -9977,8 +10257,6 @@ admin-css = CSS
 admin-template_slots = Места в шаблонах
 # Theme is the site's default, for everyone who has not chosen one
 admin-theme_is_the_site_s_default_for_everyone_who_has_not = Эта тема оформления — по умолчанию для сайта, для всех, кто не выбрал другую
-# Theme is on
-admin-theme_is_on = Тема включена
 # Theme can be selected by members
 admin-theme_can_be_selected_by_members = Участники могут выбирать эту тему
 # The schemes this theme shows. A member's own colour choice still wins.
@@ -10273,8 +10551,6 @@ admin-delete_spammer = Удалить спамера
 admin-delete_account = Удалить учётную запись
 # Posts stay, without their name.
 admin-posts_stay_without_their_name = Сообщения остаются, без имени.
-# Deleted
-admin-deleted = Удалено
 # History
 admin-history = История
 # Nothing yet.
@@ -10291,10 +10567,14 @@ admin-suspend_this_member = Заблокировать этого участни
 admin-clear_profile_fields = Очистить поля профиля
 # Profile fields cleared
 admin-profile_fields_cleared = Поля профиля очищены
+# Queued to be sent again.
+admin-queued_to_be_sent_again = Поставлено в очередь на повторную отправку.
 # New webhook
 admin-new_webhook = Новый вебхук
 # New application
 admin-new_application = Новое приложение
+# Waiting
+admin-waiting = Ожидает
 # Webhooks and apps
 admin-webhooks_and_apps = Вебхуки и приложения
 # Tell other services what happens here, and let other apps sign members in.
@@ -10331,6 +10611,8 @@ admin-event = Событие
 admin-attempts = Попытки
 # Last result
 admin-last_result = Последний результат
+# Send again
+admin-send_again = Отправить снова
 # None yet.
 admin-none_yet_2 = Пока нет.
 # Deliveries are listed here once a webhook fires.
@@ -10419,6 +10701,10 @@ admin-suggested_topics = Предлагаемые темы
 admin-topics_to_read_next_under_a_topic = Что читать дальше, под темой
 # Not cached
 admin-not_cached = Без кеша
+# 1 minute
+admin-1_minute = 1 минута
+# 5 minutes
+admin-5_minutes = 5 минут
 # Cached {s}s
 admin-cached_s_s = Кеш { $s } с
 # Cached 5 min
@@ -10437,8 +10723,6 @@ admin-choose_a_widget = Выберите виджет
 admin-nothing_here_yet = Здесь пока ничего нет
 # Refresh
 admin-refresh = Обновить
-# 5 minutes
-admin-5_minutes = 5 минут
 # How many to show
 admin-how_many_to_show = Сколько показывать
 # Settings (JSON), for example {"plugin": "id", "key": "block"}

@@ -282,7 +282,7 @@ impl Layout {
         // Colour numbers come from the database, so only a known one becomes a class.
         let color = color.to_string().parse::<i32>().unwrap_or(0).rem_euclid(10);
         format!(
-            r#"<span class="bf-medal bf-medal-{shape}" title="{label}"><span class="bf-medal-shape bf-medal-c{color}">{}</span>{chip}</span>"#,
+            r#"<span class="bf-medal bf-medal-{shape}" role="img" aria-label="{label}" data-tip="{label}"><span class="bf-medal-shape bf-medal-c{color}">{}</span>{chip}</span>"#,
             self.icon(icon)
         )
     }
@@ -298,6 +298,11 @@ impl Layout {
             return String::new();
         }
         crate::names::link(name)
+    }
+
+    /// The same name as plain text, for inside a sentence or a link to something else.
+    pub fn member_name(&self, name: &str) -> String {
+        if name == "deleted" { self.t.msg("deleted member") } else { name.to_owned() }
     }
 
     /// The address of a member's profile, escaped for an attribute (for an avatar that links there
@@ -561,13 +566,18 @@ impl Layout {
     }
 
     /// The report form's reasons: (key, label, needs a note).
-    pub fn report_reasons(&self) -> Vec<(String, String, bool)> {
+    pub fn report_reasons(&self) -> Vec<(String, String, bool, String)> {
         let list = crate::theme::report_reasons();
         if list.is_empty() {
             // Before the first load from the database.
-            return vec![("other".into(), "Something else".into(), true)];
+            return vec![("other".into(), "Something else".into(), true, String::new())];
         }
-        list.iter().map(|(key, label, note)| (key.clone(), self.t.msg(label), *note)).collect()
+        list.iter()
+            .map(|(key, label, note, hint)| {
+                let hint = if hint.is_empty() { String::new() } else { self.t.msg(hint) };
+                (key.clone(), self.t.msg(label), *note, hint)
+            })
+            .collect()
     }
 
     pub fn slot(&self, name: &str) -> String {

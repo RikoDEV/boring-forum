@@ -118,18 +118,25 @@
    "none": "none_3"
   },
   "js": {
+   "+ Col": "col",
+   "+ Row": "row",
    "Cancel": "cancel",
    "Cancelled": "cancelled",
    "Cancelled.": "cancelled_2",
    "This account signs in without a password. Sign out and sign in again, then try once more.": "this_account_signs_in_without_a_password_sign_out_and",
    "This account signs in without a password: sign out and in again, then save.": "this_account_signs_in_without_a_password_sign_out_and_2",
-   "cancel": "cancel_2"
+   "cancel": "cancel_2",
+   "− Col": "col_2",
+   "− Row": "row_2"
   },
   "msg": {
+   "A topic": "a_topic",
    "Chat": "chat",
    "Chat message": "chat_message",
    "Closed": "closed",
    "Club": "club",
+   "Deleted": "deleted",
+   "Expires": "expires",
    "Going": "going",
    "Going:": "going_2",
    "Mute this topic": "mute_this_topic",
@@ -147,15 +154,20 @@
    "Unknown decision.": "unknown_decision",
    "Welcome": "welcome",
    "Welcome!": "welcome_2",
+   "Your account": "your_account",
+   "[deleted]": "deleted_2",
+   "a topic": "a_topic_2",
    "chat": "chat_2",
    "chat message": "chat_message_2",
    "closed": "closed_2",
    "club": "club_2",
+   "expires": "expires_2",
    "never": "never_2",
    "oldest": "oldest_2",
    "post": "post_2",
    "unknown action": "unknown_action_2",
-   "unknown decision": "unknown_decision_2"
+   "unknown decision": "unknown_decision_2",
+   "your account": "your_account_2"
   }
  }
 }

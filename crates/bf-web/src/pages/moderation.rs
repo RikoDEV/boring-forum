@@ -254,8 +254,8 @@ pub struct TransparencyView {
 pub struct TransparencyPage {
     pub layout: Layout,
     pub r: TransparencyView,
-    pub from: String,
-    pub to: String,
+    /// The first sentence, as HTML.
+    pub lead: String,
     pub period: String,
     pub periods: Vec<(String, String)>,
     pub notice_hours: Option<String>,

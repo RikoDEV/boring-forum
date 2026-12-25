@@ -123,6 +123,15 @@ pub async fn sync_reasons(pool: &PgPool, declared: &[ReasonRow], active_plugins:
 /// given with its reactions go with them, and the posts' counters follow.
 pub async fn purge_plugin(pool: &PgPool, plugin: &str) -> Result<(), Error> {
     let mut tx = pool.begin().await?;
+    sqlx::query(
+        "UPDATE users u SET reputation = u.reputation - s.score
+         FROM (SELECT p.author_id, sum(l.score)::int AS score FROM post_likes l JOIN posts p ON p.id = l.post_id
+               WHERE l.reaction_id IN (SELECT id FROM reactions WHERE plugin = $1) GROUP BY p.author_id) s
+         WHERE u.id = s.author_id",
+    )
+    .bind(plugin)
+    .execute(&mut *tx)
+    .await?;
     let posts: Vec<i64> = sqlx::query_scalar(
         "DELETE FROM post_likes WHERE reaction_id IN (SELECT id FROM reactions WHERE plugin = $1) RETURNING post_id",
     )
@@ -134,6 +143,13 @@ pub async fn purge_plugin(pool: &PgPool, plugin: &str) -> Result<(), Error> {
             .bind(&posts)
             .execute(&mut *tx)
             .await?;
+        sqlx::query(
+            "UPDATE items i SET like_count = (SELECT coalesce(sum(p.like_count), 0) FROM posts p WHERE p.item_id = i.id)
+             WHERE i.id IN (SELECT item_id FROM posts WHERE id = ANY($1))",
+        )
+        .bind(&posts)
+        .execute(&mut *tx)
+        .await?;
     }
     sqlx::query("DELETE FROM reactions WHERE plugin = $1").bind(plugin).execute(&mut *tx).await?;
     tx.commit().await

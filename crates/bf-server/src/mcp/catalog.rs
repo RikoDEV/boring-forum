@@ -214,6 +214,7 @@ pub(super) const ROUTES: &[(&str, &str, &str)] = &[
     ("POST", "/api/v1/admin/users/{id}/send-password-reset", "send_reset"),
     ("GET", "/api/v1/admin/users/{id}/trust", "member_trust"),
     ("POST", "/api/v1/admin/users/{id}/warn", "warn"),
+    ("DELETE", "/api/v1/admin/users/{id}/warnings/{warning}", "revoke_warning"),
     ("GET", "/api/v1/admin/watched-words", "list_words"),
     ("POST", "/api/v1/admin/watched-words", "add_word"),
     ("POST", "/api/v1/admin/watched-words/import", "import_words"),

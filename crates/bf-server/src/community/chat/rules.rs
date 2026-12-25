@@ -144,7 +144,8 @@ pub(super) async fn test_rule(
     admin(&state, &v, &headers, true)?;
     let rules = chat::rules(state.db()?).await.db()?;
     let rule = rules.iter().find(|r| r.id == id).ok_or(AppError::NotFound)?;
-    let line = format!("Test message from {}", state.settings().str("site_name"));
+    let line = bf_core::i18n::T::new(bf_core::i18n::site_language(state.settings().str("default_locale")))
+        .msgf("Test message from {site}", &[("site", state.settings().str("site_name"))]);
     match deliver(rule, &line).await {
         Ok(()) => Ok(Json(json!({ "ok": true })).into_response()),
         Err(e) => Err(AppError::invalid("The service refused it: {e}", &[("e", &e)])),

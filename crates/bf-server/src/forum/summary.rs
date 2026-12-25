@@ -82,7 +82,7 @@ async fn topic_card(State(state): State<AppState>, v: Viewer, Path(id): Path<i64
         "title": t.title,
         "url": topic_path(t.id, &t.slug),
         "prefix": t.prefix,
-        "forum": node.title,
+        "forum": crate::forum::translations::node_text(&v.t(), node).0,
         "forum_url": forum_path(node.id, &node.slug),
         // Null for a deleted member: the island writes the translated stand-in.
         "author": t.author,

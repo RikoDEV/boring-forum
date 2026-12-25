@@ -15,6 +15,8 @@ pub struct PostRow {
     pub cooked: String,
     pub action: Option<String>,
     pub state: String,
+    /// A moderator closed the post to its author's edits.
+    pub edit_locked: bool,
     pub edit_count: i32,
     pub like_count: i32,
     pub hidden_reason: Option<String>,
@@ -49,7 +51,7 @@ pub struct PostRow {
 /// Columns and joins of a post row as a topic page shows it. `$5` is the viewer (NULL for guests).
 macro_rules! post_select {
     () => {
-        "SELECT p.id, p.post_number, p.author_id, u.username AS author, p.cooked, p.action, p.state, p.edit_count, p.like_count, p.hidden_reason, p.wiki,
+        "SELECT p.id, p.post_number, p.author_id, u.username AS author, p.cooked, p.action, p.state, p.edit_locked, p.edit_count, p.like_count, p.hidden_reason, p.wiki,
                 rp.post_number AS reply_to_number, CASE WHEN rp.state = 'visible' THEN ru.username END AS reply_to_author, p.created_at,
                 $5::bigint IS NOT NULL AND EXISTS (SELECT 1 FROM post_likes l WHERE l.post_id = p.id AND l.user_id = $5) AS liked,
                 $5::bigint IS NOT NULL AND EXISTS (SELECT 1 FROM bookmarks b WHERE b.post_id = p.id AND b.user_id = $5) AS bookmarked,
@@ -120,6 +122,7 @@ pub async fn topic_posts_ranked(
     pool: &PgPool,
     item_id: i64,
     limit: i64,
+    offset: i64,
     include_hidden: bool,
     viewer: Option<i64>,
 ) -> Result<Vec<PostRow>, Error> {
@@ -131,13 +134,14 @@ pub async fn topic_posts_ranked(
          ORDER BY CASE WHEN p.post_number = 1 THEN 0
                        WHEN p.post_number = (SELECT solved_post_number FROM items WHERE id = $1) THEN 1 ELSE 2 END,
                   p.vote_score DESC, p.post_number
-         LIMIT $3"
+         LIMIT $3 OFFSET $6"
     ))
     .bind(item_id)
     .bind(0i32)
     .bind(limit)
     .bind(include_hidden)
     .bind(viewer)
+    .bind(offset)
     .fetch_all(pool)
     .await
 }
@@ -764,7 +768,9 @@ pub async fn post_context(pool: &PgPool, item: i64, number: i32) -> Result<Optio
 /// Removes content deleted longer ago than `days` for good.
 pub async fn purge_deleted(pool: &PgPool, days: i64) -> Result<u64, Error> {
     let items = sqlx::query(
-        "DELETE FROM items WHERE state = 'deleted' AND deleted_at < now() - make_interval(days => $1::int)",
+        // A merged topic is kept: it is what sends its old address on to the target.
+        "DELETE FROM items WHERE state = 'deleted' AND deleted_at < now() - make_interval(days => $1::int)
+           AND NOT (meta ? 'merged_into')",
     )
     .bind(days)
     .execute(pool)

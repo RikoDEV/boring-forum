@@ -206,7 +206,11 @@ async fn mirror_topic(
         .chars()
         .take(200)
         .collect();
-    let title = if title.trim().is_empty() { "Untitled".to_owned() } else { title.trim().to_owned() };
+    let title = if title.trim().is_empty() {
+        bf_core::i18n::T::new(bf_core::i18n::site_language(state.settings().str("default_locale"))).msg("Untitled")
+    } else {
+        title.trim().to_owned()
+    };
     let user = federation::ensure_shadow_user(pool, author).await.map_err(|e| e.to_string())?;
     let screened = crate::forum::posting::screen_federated(state, user, node, None, &raw).await?;
     crate::forum::posting::validate_title(state, &title).map_err(|_| "bad title".to_owned())?;
@@ -515,7 +519,10 @@ pub(crate) async fn inbound_dm(
                 .as_str()
                 .map(strip_html)
                 .filter(|s| !s.trim().is_empty())
-                .unwrap_or_else(|| format!("Message from {by}"))
+                .unwrap_or_else(|| {
+                    bf_core::i18n::T::new(bf_core::i18n::site_language(state.settings().str("default_locale")))
+                        .msgf("Message from {by}", &[("by", &by)])
+                })
                 .chars()
                 .take(120)
                 .collect();

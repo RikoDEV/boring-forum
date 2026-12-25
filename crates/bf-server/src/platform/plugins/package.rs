@@ -157,7 +157,7 @@ pub(super) fn read_package(bytes: &[u8]) -> Result<Package, String> {
         let mut out = Vec::new();
         file.take(MAX_PACKAGE as u64 + 1).read_to_end(&mut out).map_err(|e| format!("{name}: {e}"))?;
         if out.len() > MAX_PACKAGE {
-            return Err(format!("{name} is too large."));
+            return Err(crate::http::i18n::trf("{name} is too large.", &[("name", name)]));
         }
         Ok(Some(out))
     };
@@ -166,12 +166,16 @@ pub(super) fn read_package(bytes: &[u8]) -> Result<Package, String> {
         toml::from_str(&String::from_utf8_lossy(&text)).map_err(|e| format!("plugin.toml: {e}"))?;
     validate_manifest(&manifest)?;
     let module = match &manifest.server {
-        Some(s) => Some(read(&s.module)?.ok_or_else(|| format!("{} is missing.", s.module))?),
+        Some(s) => Some(
+            read(&s.module)?
+                .ok_or_else(|| crate::http::i18n::trf("{file} is missing.", &[("file", &s.module.to_string())]))?,
+        ),
         None => None,
     };
     let client = match &manifest.client {
         Some(c) if !c.entry.is_empty() => {
-            let js = read(&c.entry)?.ok_or_else(|| format!("{} is missing.", c.entry))?;
+            let js = read(&c.entry)?
+                .ok_or_else(|| crate::http::i18n::trf("{file} is missing.", &[("file", &c.entry.to_string())]))?;
             Some(String::from_utf8(js).map_err(|_| en("The client code is not text.").to_owned())?)
         }
         _ => None,
@@ -182,7 +186,10 @@ pub(super) fn read_package(bytes: &[u8]) -> Result<Package, String> {
     for panel in &mut manifest.panels {
         panel.label = extras::english(&panel.label, panel.label_key.as_deref(), &extras.locales);
         if panel.label.is_empty() {
-            return Err(format!("Panel {} has no text: add it to locales/en.json.", panel.key));
+            return Err(crate::http::i18n::trf(
+                "Panel {panel} has no text: add it to locales/en.json.",
+                &[("panel", &panel.key.to_string())],
+            ));
         }
     }
     for t in &mut manifest.content_types {
@@ -240,7 +247,8 @@ pub(super) fn read_package(bytes: &[u8]) -> Result<Package, String> {
     let mut slots = serde_json::Map::new();
     for slot in bf_web::theme::SLOTS {
         if let Some(b) = read(&format!("templates/{slot}.html"))? {
-            let src = String::from_utf8(b).map_err(|_| format!("Slot {slot} is not text."))?;
+            let src = String::from_utf8(b)
+                .map_err(|_| crate::http::i18n::trf("Slot {slot} is not text.", &[("slot", slot)]))?;
             bf_web::theme::render_slot(&src, &json!({ "site_name": "x" })).map_err(|e| format!("Slot {slot}: {e}"))?;
             slots.insert(slot.to_owned(), Value::String(src));
         }
@@ -273,20 +281,23 @@ pub(super) fn validate_manifest(m: &Manifest) -> Result<(), String> {
         return Err(en("Only wasm plugins can be installed; native ones are compiled in.").into());
     }
     if !satisfies(HOST_API, &m.api) {
-        return Err(format!("This plugin needs host API {}; this forum has {HOST_API}.", m.api));
+        return Err(crate::http::i18n::trf(
+            "This plugin needs host API {api}; this forum has {host}.",
+            &[("api", &m.api.to_string()), ("host", HOST_API)],
+        ));
     }
     for r in &m.requires {
         let (id, req) = split_requirement(r);
         let bad_req = req != "*" && super::version::parse(req.trim_start_matches(['^', '~', '=', '>'])).is_none();
         if id.is_empty() || id == m.id || bad_req {
-            return Err(format!("Bad requirement {r}."));
+            return Err(crate::http::i18n::trf("Bad requirement {name}.", &[("name", &r.to_string())]));
         }
     }
     if m.client.as_ref().is_some_and(|c| !c.entry.is_empty()) && !m.capabilities.iter().any(|c| c == "client") {
         return Err(en("A plugin that ships browser code must ask for the client capability.").into());
     }
     if let Some(c) = m.capabilities.iter().find(|c| !known_capability(c)) {
-        return Err(format!("Unknown capability {c}."));
+        return Err(crate::http::i18n::trf("Unknown capability {name}.", &[("name", &c.to_string())]));
     }
     m.registries.validate(&m.capabilities)?;
     let own_permissions: Vec<String> = m.registries.permissions.iter().map(|p| p.key.clone()).collect();
@@ -304,20 +315,20 @@ pub(super) fn validate_manifest(m: &Manifest) -> Result<(), String> {
             || !extras::plain(&x.key, 40, &[])
             || (x.label.trim().is_empty() && x.label_key.is_none())
     }) {
-        return Err(format!("Bad panel {}.", x.key));
+        return Err(crate::http::i18n::trf("Bad panel {name}.", &[("name", &x.key.to_string())]));
     }
     if let Some(s) = m
         .dynamic_slots
         .iter()
         .find(|s| !bf_web::theme::SLOTS.contains(&s.as_str()) && s.as_str() != bf_web::theme::CARD_SLOT)
     {
-        return Err(format!("Unknown slot {s}."));
+        return Err(crate::http::i18n::trf("Unknown slot {name}.", &[("name", &s.to_string())]));
     }
     if !m.dynamic_slots.is_empty() && !m.hooks.iter().any(|h| h == "slot.render") {
         return Err(en("dynamic_slots needs the slot.render hook.").into());
     }
     if let Some(h) = m.hooks.iter().find(|h| !HOOKS.contains(&h.as_str()) && h.as_str() != SCHEDULED) {
-        return Err(format!("Unknown hook {h}."));
+        return Err(crate::http::i18n::trf("Unknown hook {name}.", &[("name", &h.to_string())]));
     }
     Ok(())
 }

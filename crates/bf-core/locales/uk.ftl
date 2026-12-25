@@ -1590,6 +1590,24 @@ msg-a_trust_level_requirement_is_out_of_range = Вимога рівня дові
 msg-level_0_is_where_everyone_starts_and_has_no_requirements = З рівня 0 починають усі, вимог він не має.
 # A level can only be earned when the level below it is earned too.
 msg-a_level_can_only_be_earned_when_the_level_below_it_is = Рівень можна заробити лише тоді, коли зароблено й нижчий.
+# the passkey data could not be read
+msg-the_passkey_data_could_not_be_read = не вдалося прочитати дані ключа доступу
+# wrong ceremony type
+msg-wrong_ceremony_type = неправильний тип операції
+# challenge mismatch
+msg-challenge_mismatch = виклик не збігається
+# origin mismatch
+msg-origin_mismatch = джерело не збігається
+# relying party mismatch
+msg-relying_party_mismatch = довірена сторона не збігається
+# user was not present
+msg-user_was_not_present = користувач не був присутній
+# only ES256 passkeys are supported
+msg-only_es256_passkeys_are_supported = підтримуються лише ключі доступу ES256
+# bad signature
+msg-bad_signature = неправильний підпис
+# sign count went backwards; the authenticator may be cloned
+msg-sign_count_went_backwards_the_authenticator_may_be = лічильник підписів зменшився; автентифікатор могли клонувати
 # First Chat
 msg-first_chat = Перший чат
 # Sent a chat message
@@ -2844,6 +2862,8 @@ msg-pick_a_listed_language_a_text_size_from_90_to_125_and_a = Виберіть �
 msg-hours_run_from_0_to_23 = Години — від 0 до 23.
 # Choose up to a year.
 msg-choose_up_to_a_year = Виберіть не більше року.
+# Two-factor setup QR code
+msg-two_factor_setup_qr_code = QR-код для налаштування двофакторної перевірки
 # {browser} on {system}
 msg-browser_on_system = { $browser } на { $system }
 # Signed out.
@@ -2858,8 +2878,8 @@ msg-your_settings_were_saved = Ваші налаштування збереже�
 msg-no_expiry = без строку
 # expired
 msg-expired = строк минув
-# expires {date}
-msg-expires_date = діє до { $date }
+# expires
+msg-expires_2 = діє до
 # never
 msg-never_2 = ніколи
 # unknown choice
@@ -2888,6 +2908,8 @@ msg-signatures_cannot_contain_images = Підписи не можуть міст
 msg-an_announcement_needs_a_title_and_at_most_5000 = Оголошенню потрібна назва та не більш як 5000 символів.
 # Only a public topic can be a banner.
 msg-only_a_public_topic_can_be_a_banner = Банером може бути лише відкрита тема.
+# Read the topic
+msg-read_the_topic = Читати тему
 # Set up two-factor authentication before using the admin panel.
 msg-set_up_two_factor_authentication_before_using_the_admin = Налаштуйте двофакторну автентифікацію перед використанням панелі адміністратора.
 # A backup or restore is already running.
@@ -3238,6 +3260,54 @@ msg-widget_deleted = Віджет видалено
 msg-widgets_rearranged = Віджети переставлено
 # Plugin turned on
 msg-plugin_turned_on = Плагін увімкнено
+# Search index of meanings cleared
+msg-search_index_of_meanings_cleared = Семантичний індекс пошуку очищено
+# AI persona added
+msg-ai_persona_added = Додано ШІ-персону
+# AI persona changed
+msg-ai_persona_changed = Змінено ШІ-персону
+# AI persona deleted
+msg-ai_persona_deleted = Видалено ШІ-персону
+# Forum icon changed
+msg-forum_icon_changed = Змінено значок форуму
+# Forum prefixes changed
+msg-forum_prefixes_changed = Змінено префікси форуму
+# Forum rules changed
+msg-forum_rules_changed = Змінено правила форуму
+# Forum theme changed
+msg-forum_theme_changed = Змінено тему оформлення форуму
+# Bad email address cleared
+msg-bad_email_address_cleared = Знято позначку з недійсної адреси
+# Plugin turned off
+msg-plugin_turned_off = Плагін вимкнено
+# Plugin installed
+msg-plugin_installed = Плагін установлено
+# Plugin upgraded
+msg-plugin_upgraded = Плагін оновлено
+# Plugin rolled back
+msg-plugin_rolled_back = Плагін повернуто до попередньої версії
+# Plugin removed
+msg-plugin_removed = Плагін видалено
+# Plugin settings changed
+msg-plugin_settings_changed = Змінено налаштування плагіна
+# Plugin permission changed
+msg-plugin_permission_changed = Змінено дозвіл плагіна
+# Profile field added
+msg-profile_field_added = Додано поле профілю
+# Profile field changed
+msg-profile_field_changed = Змінено поле профілю
+# Profile fields reordered
+msg-profile_fields_reordered = Змінено порядок полів профілю
+# Profile field deleted
+msg-profile_field_deleted = Видалено поле профілю
+# Tag added
+msg-tag_added = Додано мітку
+# Tag renamed
+msg-tag_renamed = Мітку перейменовано
+# Tag deleted
+msg-tag_deleted = Мітку видалено
+# Warning taken back
+msg-warning_taken_back = Попередження відкликано
 # Action: {action}
 msg-action_action = Дія: { $action }
 # Reason
@@ -3444,6 +3514,30 @@ msg-new_topics_since_your_last_digest = Нові теми з часу остан
 msg-you_have_count_unread_notifications = Непрочитаних сповіщень: { $count }.
 # The text must contain {name}.
 msg-the_text_must_contain_name = Текст має містити { $name }.
+# See it
+msg-see_it = Бачити
+# Read
+msg-read = Читання
+# Start topics
+msg-start_topics = Створювати теми
+# Reply
+msg-reply = Відповісти
+# Attach files
+msg-attach_files = Прикріплювати файли
+# Download
+msg-download = Завантажити
+# Moderate
+msg-moderate = Модерувати
+# administrator: every permission
+msg-administrator_every_permission = адміністратор: усі дозволи
+# scoped moderator of this forum
+msg-scoped_moderator_of_this_forum = модератор цього форуму
+# silenced: read-only
+msg-silenced_read_only = заглушений: лише читання
+# awaiting account approval: read-only
+msg-awaiting_account_approval_read_only = обліковий запис очікує схвалення: лише читання
+# a parent category is hidden from this member
+msg-a_parent_category_is_hidden_from_this_member = батьківська категорія прихована від цього учасника
 # An address is up to three parts of lowercase letters, digits and dashes, like /about or /help/rules.
 msg-an_address_is_up_to_three_parts_of_lowercase_letters = Адреса — до трьох частин з малих літер, цифр і дефісів, як-от /about або /help/rules.
 # A page needs a title of up to 150 characters.
@@ -3614,6 +3708,8 @@ msg-too_many_files_in_the_package = Забагато файлів у пакун�
 msg-the_package_is_too_large_when_unpacked = Пакунок завеликий після розпакування.
 # The package has no theme.toml.
 msg-the_package_has_no_theme_toml = У пакунку немає theme.toml.
+# {name} is not text.
+msg-name_is_not_text = { $name } не є текстом.
 # That area is not part of this page's layout.
 msg-that_area_is_not_part_of_this_page_s_layout = Ця область не входить у макет цієї сторінки.
 # That block only works on the home page.
@@ -4268,8 +4364,8 @@ msg-reported_messages = Повідомлення зі скаргами
 msg-reported_conversation = Розмова зі скаргою
 # Report by {name}
 msg-report_by_name = Скарга від { $name }
-# deleted member
-msg-deleted_member = видалений учасник
+# Read the conversation
+msg-read_the_conversation = Читати розмову
 # Reason: {reason}
 msg-reason_reason = Причина: { $reason }
 # Close report
@@ -4469,8 +4565,6 @@ msg-choose_at_most_n_options = Виберіть не більше варіант
 msg-a_topic_with_this_title_already_exists = Тема з такою назвою вже є.
 # post #{n}
 msg-post_n = допис №{ $n }
-# Reply
-msg-reply = Відповісти
 # A group rule needs a name, at least one condition and a group (not a staff group). Trust levels are set in Settings.
 msg-a_group_rule_needs_a_name_at_least_one_condition_and_a = Правилу групи потрібні назва, щонайменше одна умова та група (не з команди). Рівні довіри задаються в налаштуваннях.
 # Referrals
@@ -4587,6 +4681,8 @@ msg-filter_must_be_follow_watch_or_mute = Фільтр має бути follow, w
 msg-this_provider_needs_its_address_and_token = Цьому постачальнику потрібні адреса й токен.
 # This provider needs a channel.
 msg-this_provider_needs_a_channel = Цьому постачальнику потрібен канал.
+# Test message from {site}
+msg-test_message_from_site = Тестове повідомлення від { $site }
 # Chat integration rule {id} ({provider}) failed: {error}
 msg-chat_integration_rule_id_provider_failed_error = Правило інтеграції чату { $id } ({ $provider }) не спрацювало: { $error }
 # Provider must be one of {n}.
@@ -4623,6 +4719,10 @@ msg-choose_a_forum_guests_can_read_what_arrives_there_is = Виберіть фо
 msg-that_is_a_person_not_a_group_or_community = Це людина, а не група чи спільнота.
 # Another forum already mirrors that group.
 msg-another_forum_already_mirrors_that_group = Інший форум уже віддзеркалює цю групу.
+# Untitled
+msg-untitled = Без назви
+# Message from {by}
+msg-message_from_by = Повідомлення від { $by }
 # Could not find that group: {e}
 msg-could_not_find_that_group_e = Не вдалося знайти цю групу: { $e }
 # Could not read the new account: {e}
@@ -4631,12 +4731,20 @@ msg-could_not_read_the_new_account_e = Не вдалося прочитати н
 msg-first_add_me_as_an_alias_also_known_as_on_the_new = Спершу додайте { $me } як псевдонім («також відомий як») у новому обліковому записі.
 # This post was deleted on the server it came from.
 msg-this_post_was_deleted_on_the_server_it_came_from = Цей допис видалено на сервері, звідки він прийшов.
+# Federated report from {domain}
+msg-federated_report_from_domain = Федеративна скарга з { $domain }
+# Edited on the author's server
+msg-edited_on_the_author_s_server = Змінено на сервері автора
 # Turn federation on first.
 msg-turn_federation_on_first = Спершу увімкніть федерацію.
 # Fediverse
 msg-fediverse = Федіверс
 # This account has moved to {account}.
 msg-this_account_has_moved_to_account = Цей обліковий запис переїхав на { $account }.
+# Cancelling shows this account as your own again. Followers who already followed the new one stay there.
+msg-cancelling_shows_this_account_as_your_own_again = Після скасування цей обліковий запис знову показуватиметься як ваш. Читачі, які вже перейшли на новий, залишаться там.
+# Cancel the move
+msg-cancel_the_move = Скасувати переїзд
 # Your fediverse address
 msg-your_fediverse_address = Ваша адреса у федіверсі
 # People on Mastodon and other servers can follow you by this name. Your actor is {actor}.
@@ -4677,6 +4785,8 @@ msg-choose_when_to_be_reminded = Виберіть, коли нагадати.
 msg-comments_on = Коментарі до
 # Anonymous
 msg-anonymous = Анонім
+# deleted member
+msg-deleted_member = видалений учасник
 # Join the discussion
 msg-join_the_discussion = Долучитися до обговорення
 # Starting topics here needs trust level {need} ({name}). You are at level {have}.
@@ -5002,6 +5112,10 @@ msg-please_wait_n_more_seconds_before_posting_again = Зачекайте ще { 
 msg-your_group_can_post_max_times_a_day_please_come_back = Ваша група може писати стільки разів на день: { $max }. Поверніться завтра.
 # bad click
 msg-bad_click = неправильний клік
+# [pending]
+msg-pending = [очікує]
+# [deleted]
+msg-deleted_2 = [видалено]
 # Idempotency-Key must be 1 to 255 visible ASCII characters.
 msg-idempotency_key_must_be_1_to_255_visible_ascii = Idempotency-Key має містити від 1 до 255 видимих символів ASCII.
 # The request body could not be read.
@@ -5164,10 +5278,18 @@ msg-animal_welfare = Захист тварин
 msg-outside_the_scope_of_this_site_terms_of_service = Поза межами цього сайту (умови користування)
 # Something else
 msg-something_else = Інше
+# your account
+msg-your_account_2 = ваш обліковий запис
+# one of your posts
+msg-one_of_your_posts = один із ваших дописів
 # No further details were given.
 msg-no_further_details_were_given = Додаткових подробиць не наведено.
 # Hidden after a legal notice
 msg-hidden_after_a_legal_notice = Приховано після юридичного повідомлення
+# reversed
+msg-reversed = скасовано
+# upheld
+msg-upheld = залишено в силі
 # You have sent several notices recently. Please try again later.
 msg-you_have_sent_several_notices_recently_please_try_again = Ви нещодавно надіслали кілька повідомлень. Спробуйте пізніше.
 # Give the full address of the content on this site, starting with {base}/.
@@ -5406,6 +5528,8 @@ msg-by_name = від { $name }
 msg-warnings = Попередження
 # Active warning points reached the limit the site sets for this action.
 msg-active_warning_points_reached_the_limit_the_site_sets = Чинні бали попереджень досягли межі, яку сайт установив для цього заходу.
+# Take back
+msg-take_back = Відкликати
 # No warnings.
 msg-no_warnings = Попереджень немає.
 # action must be block, censor, require_approval, replace, link, tag, flag or silence; pattern is one word
@@ -5456,6 +5580,12 @@ msg-a_scheduled_rule_can_only_start_topics_there_is_no = Заплановане 
 msg-an_action_s_text_is_too_long = Текст дії задовгий.
 # Conditions must be an object.
 msg-conditions_must_be_an_object = Умови мають бути об’єктом.
+# {author} posted in {title}: {url}
+msg-author_posted_in_title_url = { $author } пише в «{ $title }»: { $url }
+# someone
+msg-someone = хтось
+# a topic
+msg-a_topic_2 = темі
 # This looks like spam, so it was not posted.
 msg-this_looks_like_spam_so_it_was_not_posted = Це схоже на спам, тож не опубліковано.
 # Popular topics this month:
@@ -5566,6 +5696,42 @@ msg-too_many_buttons = Забагато кнопок.
 msg-too_many_emoji = Забагато емодзі.
 # Too many widgets or admin pages.
 msg-too_many_widgets_or_admin_pages = Забагато віджетів чи адмінських сторінок.
+# CSS may not contain {bad}
+msg-css_may_not_contain_bad = CSS не може містити { $bad }
+# {file}: name it after a language, like locales/pl.json.
+msg-file_name_it_after_a_language_like_locales_pl_json = { $file }: назвіть його за мовою, наприклад locales/pl.json.
+# {file} is missing.
+msg-file_is_missing = Бракує { $file }.
+# {file} is too large.
+msg-file_is_too_large = { $file } завеликий.
+# {file} must be a JSON object.
+msg-file_must_be_a_json_object = { $file } має бути об'єктом JSON.
+# {file} must map keys to texts of up to 2000 characters.
+msg-file_must_map_keys_to_texts_of_up_to_2000_characters = { $file } має зіставляти ключам тексти до 2000 символів.
+# Bad style sheet path {path}.
+msg-bad_style_sheet_path_path = Неправильний шлях таблиці стилів { $path }.
+# {path} is missing.
+msg-path_is_missing = Бракує { $path }.
+# {path} is too large.
+msg-path_is_too_large = { $path } завеликий.
+# {path} is not text.
+msg-path_is_not_text = { $path } не є текстом.
+# {file}: only images and fonts can go in assets/.
+msg-file_only_images_and_fonts_can_go_in_assets = { $file }: в assets/ можна класти лише зображення та шрифти.
+# {file} is too large; assets/ may hold 1 MB a file and 3 MB in all.
+msg-file_is_too_large_assets_may_hold_1_mb_a_file_and_3_mb = { $file } завеликий; в assets/ до 1 МБ на файл і 3 МБ загалом.
+# Bad button {name}.
+msg-bad_button_name = Неправильна кнопка { $name }.
+# Bad icon on button {name}.
+msg-bad_icon_on_button_name = Неправильний значок кнопки { $name }.
+# Bad emoji {name}: it needs an image file in assets/.
+msg-bad_emoji_name_it_needs_an_image_file_in_assets = Неправильний емодзі { $name }: потрібен файл зображення в assets/.
+# Emoji {name} is declared twice.
+msg-emoji_name_is_declared_twice = Емодзі { $name } оголошено двічі.
+# Bad widget {name}.
+msg-bad_widget_name = Неправильний віджет { $name }.
+# Bad admin page {name}.
+msg-bad_admin_page_name = Неправильна сторінка адмінпанелі { $name }.
 # {key} must be a number in its allowed range.
 msg-key_must_be_a_number_in_its_allowed_range = { $key } має бути числом у дозволеному діапазоні.
 # {key} must be one of the listed choices.
@@ -5578,6 +5744,10 @@ msg-key_must_be_on_or_off = { $key } має бути увімкнено або �
 msg-key_must_be_a_web_address_or_a_path_on_this_site = { $key } має бути вебадресою або шляхом на цьому сайті.
 # Too many form fields.
 msg-too_many_form_fields = Забагато полів форми.
+# Bad form field {name}.
+msg-bad_form_field_name = Неправильне поле форми { $name }.
+# Form field {name} is declared twice.
+msg-form_field_name_is_declared_twice = Поле форми { $name } оголошено двічі.
 # Too many outbound requests or writes in one call.
 msg-too_many_outbound_requests_or_writes_in_one_call = Забагато вихідних запитів або записів за один виклик.
 # Too many outbound requests in one call.
@@ -5725,6 +5895,22 @@ msg-routes_need_the_page_request_hook = Маршрутам потрібен ху
 msg-a_plugin_that_declares_tables_must_ask_for_the_tables = Плагін, що оголошує таблиці, має запитати можливість tables.
 # dynamic_slots needs the slot.render hook.
 msg-dynamic_slots_needs_the_slot_render_hook = dynamic_slots потребує хука slot.render.
+# {name} is too large.
+msg-name_is_too_large = { $name } завеликий.
+# Panel {panel} has no text: add it to locales/en.json.
+msg-panel_panel_has_no_text_add_it_to_locales_en_json = Панель { $panel } не має тексту: додайте його до locales/en.json.
+# Slot {slot} is not text.
+msg-slot_slot_is_not_text = Слот { $slot } не є текстом.
+# This plugin needs host API {api}; this forum has {host}.
+msg-this_plugin_needs_host_api_api_this_forum_has_host = Плагіну потрібен API хоста { $api }; у цього форуму { $host }.
+# Bad requirement {name}.
+msg-bad_requirement_name = Неправильна вимога { $name }.
+# Unknown capability {name}.
+msg-unknown_capability_name = Невідома можливість { $name }.
+# Bad panel {name}.
+msg-bad_panel_name = Неправильна панель { $name }.
+# Unknown hook {name}.
+msg-unknown_hook_name = Невідомий хук { $name }.
 # No such group.
 msg-no_such_group = Такої групи немає.
 # No such profile field.
@@ -6079,6 +6265,8 @@ msg-connected_logins = Під’єднані способи входу
 msg-automatic_from_your_browser = Автоматично (з вашого браузера)
 # Set by your outside login
 msg-set_by_your_outside_login = Задається зовнішнім входом
+# Set password
+msg-set_password = Встановити пароль
 # Push
 msg-push = Push
 # Remembered devices skip the code for 30 days: {n}
@@ -6323,8 +6511,12 @@ js-copy = Копіювати
 js-copied = Скопійовано
 # Spoiler
 js-spoiler = Спойлер
+# ⟦hidden content: reply to see it⟧
+js-hidden_content_reply_to_see_it = ⟦прихований вміст: відповідайте, щоб побачити⟧
 # Back to where you were (#{n})
 js-back_to_where_you_were_n = Назад, де ви були (#{ $n })
+# [deleted]
+js-deleted = [видалено]
 # Dismiss
 js-dismiss = Сховати
 # {name} is typing…
@@ -6639,8 +6831,8 @@ js-your_trust_level_is_too_low_to_start_a_channel_yet = Ваш рівень до
 js-description = Опис
 # People in {channel}
 js-people_in_channel = Люди в { $channel }
-# Add someone: type a username and press Enter
-js-add_someone_type_a_username_and_press_enter = Додайте когось: введіть ім’я користувача й натисніть Enter
+# Add someone
+js-add_someone = Додати людину
 # An administrator has not added any channels yet.
 js-an_administrator_has_not_added_any_channels_yet = Адміністратор ще не додав каналів.
 # Join
@@ -6681,6 +6873,8 @@ js-a_message_by_name_was_deleted = Повідомлення від { $name } в�
 js-a_message_was_deleted = Повідомлення видалено
 # Deleted message
 js-deleted_message = Видалене повідомлення
+# (edited)
+js-edited = (змінено)
 # Load older messages
 js-load_older_messages = Завантажити старіші повідомлення
 # Editing message
@@ -6785,6 +6979,8 @@ js-hidden_until_someone_replies = Приховано, доки хтось не �
 js-math = Формула
 # Math block
 js-math_block = Блок формул
+# custom
+js-custom = власний
 # Group
 js-group = Група
 # In this topic
@@ -6793,18 +6989,40 @@ js-in_this_topic = У цій темі
 js-tag = Мітка
 # Forum
 js-forum = Форум
+# Red
+js-red = Червоний
+# Orange
+js-orange = Помаранчевий
+# Yellow
+js-yellow = Жовтий
+# Green
+js-green = Зелений
+# Blue
+js-blue = Синій
+# Purple
+js-purple = Фіолетовий
+# Gray
+js-gray = Сірий
 # Drag to move
 js-drag_to_move = Перетягніть, щоб перемістити
 # Drag to resize
 js-drag_to_resize = Перетягніть, щоб змінити розмір
+# + Col
+js-col = + Стовп.
 # Add column
 js-add_column = Додати стовпець
 # Column {n}
 js-column_n = Стовпець { $n }
+# + Row
+js-row = + Рядок
 # Add row
 js-add_row = Додати рядок
+# − Col
+js-col_2 = − Стовп.
 # Delete column
 js-delete_column = Видалити стовпець
+# − Row
+js-row_2 = − Рядок
 # Delete row
 js-delete_row = Видалити рядок
 # Pick a size
@@ -7837,6 +8055,20 @@ admin-suspended = Заблоковані
 admin-silenced = Без права писати
 # Unverified
 admin-unverified = Непідтверджені
+# Waiting for approval
+admin-waiting_for_approval = Чекає на схвалення
+# Deleted
+admin-deleted = Видалено
+# Hidden
+admin-hidden = Прихована
+# Open
+admin-open = Відкрити
+# Resolved
+admin-resolved = Вирішено
+# Rejected
+admin-rejected = Відхилено
+# Dismissed
+admin-dismissed = Відхилено
 # Likes received
 admin-likes_received = Отримані вподобання
 # Likes given
@@ -7873,6 +8105,10 @@ admin-points = Бали
 admin-active = Чинне
 # Expired
 admin-expired = Минуло
+# Warning taken back
+admin-warning_taken_back = Попередження відкликано
+# Take back
+admin-take_back = Відкликати
 # No warnings.
 admin-no_warnings = Попереджень немає.
 # Staff notes
@@ -8125,6 +8361,8 @@ admin-n_awaiting_approval = Чекають на схвалення: { $n }
 admin-new_topics = Нові теми
 # New members
 admin-new_members = Нові учасники
+# Emails sent
+admin-emails_sent = Надіслані листи
 # Reports and reviews
 admin-reports_and_reviews = Скарги та перевірки
 # Chat messages
@@ -8725,6 +8963,12 @@ admin-the_file_as_served = Файл у тому вигляді, в якому в
 admin-reset_to_default = Повернути типове
 # Block
 admin-block = Заблокувати
+# watch
+admin-watch = спостерігати
+# follow
+admin-follow_2 = стежити
+# mute
+admin-mute = приглушити
 # All members
 admin-all_members = Усі учасники
 # Chosen groups
@@ -8757,20 +9001,14 @@ admin-add_everyone_every_member_joins_this_channel_and_so = Додати всі�
 admin-service = Сервіс
 # Filter
 admin-filter = Фільтрувати
-# watch
-admin-watch = спостерігати
-# follow
-admin-follow_2 = стежити
-# mute
-admin-mute = приглушити
 # Webhook or server address
 admin-webhook_or_server_address = Адреса вебхука або сервера
 # Token
 admin-token = Токен
 # Channel, chat or room
 admin-channel_chat_or_room = Канал, чат або кімната
-# Forum id (empty for all)
-admin-forum_id_empty_for_all = ID форуму (порожньо — усі)
+# All forums
+admin-all_forums = Усі форуми
 # Tag (empty for all)
 admin-tag_empty_for_all = Мітка (порожньо — усі)
 # Messages
@@ -8801,8 +9039,6 @@ admin-as_token_and = як токен, і
 admin-the_others_need_an_incoming_webhook_address = . Решті потрібна адреса вхідного вебхука.
 # Sends to
 admin-sends_to = Надсилає в
-# All forums
-admin-all_forums = Усі форуми
 # Test
 admin-test = Перевірити
 # No integrations yet.
@@ -8861,8 +9097,6 @@ admin-default = Типова
 admin-default_light = Типова, світла
 # Default, dark
 admin-default_dark = Типова, темна
-# Hidden
-admin-hidden = Прихована
 # Make default
 admin-make_default = Зробити типовою
 # More for {name}
@@ -8901,24 +9135,28 @@ admin-at_least_days = Щонайменше днів
 admin-at_least_reputation = Щонайменше репутації
 # At least topics read
 admin-at_least_topics_read = Щонайменше прочитаних тем
-# Add to group id
-admin-add_to_group_id = Додати до групи з ID
+# Add to group
+admin-add_to_group = Додати до групи
 # Add reason
 admin-add_reason = Додати причину
 # Key (a-z, 0-9, _)
 admin-key_a_z_0_9 = Ключ (a-z, 0-9, _)
 # Label
 admin-label = Підпис
+# Hint shown to the person reporting
+admin-hint_shown_to_the_person_reporting = Підказка для того, хто скаржиться
 # Add reaction
 admin-add_reaction = Додати реакцію
 # Add group
 admin-add_group = Додати групу
-# Forum ids
-admin-forum_ids = ID форумів
 # One per topic
 admin-one_per_topic = Одна на тему
 # Add announcement
 admin-add_announcement = Додати оголошення
+# Show from (optional)
+admin-show_from_optional = Показувати з (необов'язково)
+# Show until (optional)
+admin-show_until_optional = Показувати до (необов'язково)
 # A report adds the reporter's track record times the reason's weight to the post's score; at the "hide after reports" setting the post is hidden until a moderator looks. "Illegal" reasons are recorded as illegal content in DSA statements.
 admin-a_report_adds_the_reporter_s_track_record_times_the = Скарга додає до балу допису репутацію скаржника, помножену на вагу причини; коли досягнуто налаштування «приховати після скарг», допис ховається, доки його не перегляне модератор. «Незаконні» причини записуються як незаконний вміст у поясненнях за DSA.
 # Key
@@ -8949,8 +9187,8 @@ admin-move_name_alt_and_the_arrow_keys_also_move_it = Перемістити { $
 admin-no_reactions_yet = Реакцій ще немає.
 # Use New reaction above to add one.
 admin-use_new_reaction_above_to_add_one = Додайте її кнопкою «Нова реакція» вгорі.
-# Tags are slugs. Forums are ids; leave empty to allow everywhere.
-admin-tags_are_slugs_forums_are_ids_leave_empty_to_allow = Мітки — це slug. Форуми — це ID; лишіть порожнім, щоб дозволити всюди.
+# Tags are slugs. Leave the forums empty to allow a group everywhere.
+admin-tags_are_slugs_leave_the_forums_empty_to_allow_a_group = Мітки — це короткі ідентифікатори. Залиште форуми порожніми, щоб група діяла всюди.
 # No tag groups yet.
 admin-no_tag_groups_yet = Груп міток ще немає.
 # Use New tag group above to add one.
@@ -9117,6 +9355,16 @@ admin-move_label_down = Опустити { $label }
 admin-no_profile_fields_yet = Полів профілю ще немає
 # Use New field above to ask for a location, a website or a GitHub name.
 admin-use_new_field_above_to_ask_for_a_location_a_website_or = Натисніть «Нове поле» вгорі, щоб запитати місто, вебсайт чи ім’я на GitHub.
+# See it
+admin-see_it = Бачити
+# Start topics
+admin-start_topics = Створювати теми
+# Attach files
+admin-attach_files = Прикріплювати файли
+# Moderate
+admin-moderate = Модерувати
+# Category
+admin-category = Категорія
 # Delete "{title}"?
 admin-delete_title = Видалити «{ $title }»?
 # Deleted "{title}"
@@ -9129,6 +9377,8 @@ admin-icon_saved = Значок збережено
 admin-saved = Збережено
 # Permissions saved
 admin-permissions_saved = Дозволи збережено
+# Permissions copied
+admin-permissions_copied = Дозволи скопійовано
 # Prefixes saved
 admin-prefixes_saved = Префікси збережено
 # Moderators saved
@@ -9141,8 +9391,8 @@ admin-new_category_or_forum = Нова категорія чи форум
 admin-add = Додати
 # Kind
 admin-kind = Вид
-# Category
-admin-category = Категорія
+# Address it leads to
+admin-address_it_leads_to = Адреса переходу
 # Inside
 admin-inside = Усередині
 # No forums yet.
@@ -9197,6 +9447,12 @@ admin-posts_count_toward_members_totals = Дописи рахуються в п�
 admin-new_topic_template = Шаблон нової теми
 # Starts every new topic in this forum.
 admin-starts_every_new_topic_in_this_forum = З нього починається кожна нова тема цього форуму.
+# Forum rules
+admin-forum_rules = Правила форуму
+# Shown above the forum's topic list.
+admin-shown_above_the_forum_s_topic_list = Показуються над списком тем форуму.
+# Save rules
+admin-save_rules = Зберегти правила
 # Use the permissions of “{parent}”
 admin-use_the_permissions_of_parent = Використовувати дозволи «{ $parent }»
 # Save permissions
@@ -9205,6 +9461,12 @@ admin-save_permissions = Зберегти дозволи
 admin-changes_to_the_parent_s_permissions_apply_here_too = Зміни дозволів батьківського форуму діють і тут. Вимкніть перемикач, щоб задати власні.
 # Guests can never post or moderate, whatever is ticked here.
 admin-guests_can_never_post_or_moderate_whatever_is_ticked = Гості ніколи не можуть писати чи модерувати, хоч що тут позначено.
+# Copy from
+admin-copy_from = Копіювати з
+# Choose one
+admin-choose_one = Виберіть
+# Copy permissions
+admin-copy_permissions = Копіювати дозволи
 # Topic prefixes, separated by commas: Question, Solved, Bug
 admin-topic_prefixes_separated_by_commas_question_solved_bug = Префікси тем через кому: Питання, Розв’язано, Помилка
 # Save prefixes
@@ -9237,6 +9499,8 @@ admin-everyone_who_signs_up = Усі зареєстровані
 admin-moderate_every_forum = Модерувати всі форуми
 # Run the whole site
 admin-run_the_whole_site = Керувати всім сайтом
+# Added: {n}
+admin-added_n = Додано: { $n }
 # Administrators
 admin-administrators = Адміністратори
 # Club
@@ -9257,6 +9521,16 @@ admin-deleted_name = { $name } видалено.
 admin-new_group = Нова група
 # A group's colour and icon show beside its members' names on posts and profiles. Forum permissions are set per forum on the Forums page.
 admin-a_group_s_colour_and_icon_show_beside_its_members_names = Колір і значок групи показуються біля імен її учасників на дописах і в профілях. Дозволи задаються для кожного форуму на сторінці «Форуми».
+# Add many members
+admin-add_many_members = Додати багато учасників
+# Choose members by
+admin-choose_members_by = Обирати учасників за
+# Number of posts
+admin-number_of_posts = Кількість дописів
+# At most posts (optional)
+admin-at_most_posts_optional = Дописів щонайбільше (необов'язково)
+# Filter for the plugin
+admin-filter_for_the_plugin = Фільтр для плагіна
 # Delete group
 admin-delete_group = Видалити групу
 # Create group
@@ -9435,6 +9709,12 @@ admin-settings_export_and_import = Експорт та імпорт налашт
 admin-export_changed_settings = Експортувати змінені налаштування
 # Import settings
 admin-import_settings = Імпортувати налаштування
+# Site export
+admin-site_export = Експорт сайту
+# Everything members wrote, their addresses and the forum's structure, as one JSON file. Keep it private.
+admin-everything_members_wrote_their_addresses_and_the_forum = Усе написане учасниками, їхні адреси та структура форуму в одному файлі JSON. Не поширюйте його.
+# Download the site export
+admin-download_the_site_export = Завантажити експорт сайту
 # Check a member's permissions
 admin-check_a_member_s_permissions = Перевірити дозволи учасника
 # {user} in {forum} can: {perms}
@@ -9977,8 +10257,6 @@ admin-css = CSS
 admin-template_slots = Місця в шаблонах
 # Theme is the site's default, for everyone who has not chosen one
 admin-theme_is_the_site_s_default_for_everyone_who_has_not = Ця тема оформлення типова для сайту — для всіх, хто не вибрав іншу
-# Theme is on
-admin-theme_is_on = Тему увімкнено
 # Theme can be selected by members
 admin-theme_can_be_selected_by_members = Учасники можуть вибирати цю тему
 # The schemes this theme shows. A member's own colour choice still wins.
@@ -10273,8 +10551,6 @@ admin-delete_spammer = Видалити спамера
 admin-delete_account = Видалити обліковий запис
 # Posts stay, without their name.
 admin-posts_stay_without_their_name = Дописи залишаються, без імені.
-# Deleted
-admin-deleted = Видалено
 # History
 admin-history = Історія
 # Nothing yet.
@@ -10291,10 +10567,14 @@ admin-suspend_this_member = Заблокувати цього учасника
 admin-clear_profile_fields = Очистити поля профілю
 # Profile fields cleared
 admin-profile_fields_cleared = Поля профілю очищено
+# Queued to be sent again.
+admin-queued_to_be_sent_again = Поставлено в чергу на повторне надсилання.
 # New webhook
 admin-new_webhook = Новий вебхук
 # New application
 admin-new_application = Новий застосунок
+# Waiting
+admin-waiting = Очікує
 # Webhooks and apps
 admin-webhooks_and_apps = Вебхуки та застосунки
 # Tell other services what happens here, and let other apps sign members in.
@@ -10331,6 +10611,8 @@ admin-event = Подія
 admin-attempts = Спроби
 # Last result
 admin-last_result = Останній результат
+# Send again
+admin-send_again = Надіслати знову
 # None yet.
 admin-none_yet_2 = Ще немає.
 # Deliveries are listed here once a webhook fires.
@@ -10419,6 +10701,10 @@ admin-suggested_topics = Пропоновані теми
 admin-topics_to_read_next_under_a_topic = Що читати далі, під темою
 # Not cached
 admin-not_cached = Без кешу
+# 1 minute
+admin-1_minute = 1 хвилина
+# 5 minutes
+admin-5_minutes = 5 хвилин
 # Cached {s}s
 admin-cached_s_s = Кеш { $s } с
 # Cached 5 min
@@ -10437,8 +10723,6 @@ admin-choose_a_widget = Виберіть віджет
 admin-nothing_here_yet = Тут ще нічого немає
 # Refresh
 admin-refresh = Оновити
-# 5 minutes
-admin-5_minutes = 5 хвилин
 # How many to show
 admin-how_many_to_show = Скільки показувати
 # Settings (JSON), for example {"plugin": "id", "key": "block"}

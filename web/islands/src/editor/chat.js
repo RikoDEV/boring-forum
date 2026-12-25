@@ -1,6 +1,7 @@
 // Chat, laid out like Discourse's: a full page with channels and personal chats in a sidebar, or
 // a drawer docked at the bottom corner that shows one view at a time.
 import { dialog } from "../dialog.js";
+import { tagInputs } from "../tags.js";
 import {
   LOCALE,
   announce,
@@ -263,6 +264,9 @@ export function startChat(root, props, tools) {
     const c = current;
     modal(tr("People in {channel}", { channel: c.name }), (body) => {
       const input = mk("input", { autocomplete: "off" });
+      input.dataset.peopleInput = "";
+      input.dataset.max = "1";
+      input.setAttribute("aria-label", tr("Add someone"));
       const list = make("div", "chat-members");
       const problem = notice();
       const fail = (e) => show(problem, e.message);
@@ -282,20 +286,21 @@ export function startChat(root, props, tools) {
           }),
         );
       };
-      input.addEventListener("keydown", (e) => {
-        if (e.key !== "Enter" || composing(e) || !input.value.trim()) return;
-        e.preventDefault();
+      // Picking a name adds that person.
+      input.addEventListener("bf:picked", () => {
+        const username = input.value.trim();
+        if (!username) return;
         problem.hidden = true;
-        api("POST", `/channels/${c.id}/members`, { username: input.value })
-          .then(() => {
-            input.value = "";
-            return refresh();
-          })
-          .catch(fail);
+        input.value = "";
+        input.dispatchEvent(new Event("bf:set"));
+        api("POST", `/channels/${c.id}/members`, { username }).then(refresh).catch(fail);
       });
-      body.append(field(input, tr("Add someone: type a username and press Enter")), problem, list);
+      const pick = make("div", "chat-pick");
+      pick.append(make("span", "small muted", tr("Add someone")), input);
+      body.append(pick, problem, list);
+      tagInputs(pick);
       refresh().catch(fail);
-      input.focus();
+      pick.querySelector("[role=combobox]")?.focus();
     });
   }
   function browse() {
@@ -521,7 +526,7 @@ export function startChat(root, props, tools) {
     text.innerHTML = policy.createHTML(m.cooked); // cooked and sanitized by the server
     if (m.edited) {
       const last = text.lastElementChild ?? text;
-      last.append(make("span", "chat-edited", " (edited)"));
+      last.append(make("span", "chat-edited", ` ${tr("(edited)")}`));
     }
     body.append(text);
     if (m.reactions.length) {
@@ -795,10 +800,24 @@ export function startChat(root, props, tools) {
     joinBar.hidden = !current.archived;
     if (current.archived) joinBar.textContent = tr("This channel is archived.");
     const page = await loadMessages();
+    await showLinked(page);
     markRead(page[0]?.id);
     connect();
     if (!current.archived && !matchMedia("(pointer: coarse)").matches) input.focus();
   }
+  // A copied message link (`/chat/3#m120`): older pages are loaded until it is there.
+  async function showLinked(page) {
+    const want = Number(/^#m(\d+)$/.exec(location.hash)?.[1]);
+    if (!want) return;
+    for (let i = 0; i < 40 && !byId.has(want) && page.length === 50 && order[0] > want; i++)
+      page = await loadMessages(order[0]);
+    const el = log.querySelector(`#m${want}`);
+    if (!el) return;
+    el.scrollIntoView({ block: "center" });
+    el.classList.add("is-linked");
+    down.hidden = atBottom();
+  }
+  addEventListener("hashchange", () => current && showLinked([]).catch(say));
   const markRead = (id) => {
     if (current && id && (current.joined || current.kind === "dm")) {
       api("POST", `/channels/${current.id}/read`, { id })

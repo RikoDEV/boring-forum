@@ -85,10 +85,18 @@ admin_get!(bad_emails(state) bf_db::platform::mail::bad_emails(state.db()?)
 
 pub(super) async fn clear_bad_email(
     State(state): State<AppState>,
-    Admin(..): AdminWrite,
+    Admin(who, ..): AdminWrite,
     Path(id): Path<i64>,
 ) -> Result<Response, AppError> {
     bf_db::platform::mail::clear_bad_email(state.db()?, id).await.found()?;
+    crate::admin::api::audit_log(
+        state.db()?,
+        who,
+        "mail.address_cleared",
+        &format!("user:{id}"),
+        serde_json::json!({}),
+    )
+    .await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 

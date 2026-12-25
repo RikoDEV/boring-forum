@@ -131,7 +131,9 @@ async fn register(
     }
     let cred =
         wa::verify_registration(&rp(&state)?, &challenge, &unb64(&b.client_data_json)?, &unb64(&b.attestation_object)?)
-            .map_err(|e| AppError::invalid("The passkey could not be added: {e}.", &[("e", &e)]))?;
+            .map_err(|e| {
+                AppError::invalid("The passkey could not be added: {e}.", &[("e", &crate::http::i18n::tr(e.text()))])
+            })?;
     let name: String = b.name.trim().chars().take(60).collect();
     let name = if name.is_empty() { "Passkey".to_owned() } else { name };
     let pool = state.db()?;

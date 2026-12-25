@@ -14,7 +14,7 @@ mod rules;
 
 use self::compose::{autocomplete, invite_to_topic, preview};
 use self::edit::{change_author, post_raw, post_source};
-pub(crate) use self::edit::{delete, edit};
+pub(crate) use self::edit::{delete, edit, within_edit_window};
 use self::new_topic::{new_topic, new_topic_form, pin_options};
 pub(crate) use self::notify::PostRef;
 use self::notify::{after_post, check_anonymous_post};

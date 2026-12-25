@@ -1,10 +1,10 @@
 {#- One post of a topic, or a small-action line ("closed the topic") in its place. -#}
 {% if let Some(gap) = p.time_gap %}<div class="bf-time-gap"><span>{{ gap }}</span></div>{% endif %}
 {% if let Some(note) = p.author_note %}
-<p class="action-entry"><time class="muted" datetime="{{ p.created_iso }}">{{ p.created }}</time> <span><a href="{{ p.author_url }}">{{ p.author }}</a> {{ note }}</span></p>
+<p class="action-entry"><time class="muted" datetime="{{ p.created_iso }}">{{ p.created }}</time> <span>{{ layout.user_link(p.author.as_str())|safe }} {{ note }}</span></p>
 {% endif %}
 {% if let Some(a) = p.action %}
-<p class="action-entry" id="post-{{ p.number }}"><time class="muted" datetime="{{ p.created_iso }}">{{ p.created }}</time> <span>{{ layout.icon(p.action_icon)|safe }} <a href="{{ p.author_url }}">{{ p.author }}</a> {{ a }}{% if let Some(d) = p.action_detail %} <em>{{ d }}</em>{% endif %}</span></p>
+<p class="action-entry" id="post-{{ p.number }}"><time class="muted" datetime="{{ p.created_iso }}">{{ p.created }}</time> <span>{{ layout.icon(p.action_icon)|safe }} {{ layout.user_link(p.author.as_str())|safe }} {{ a }}{% if let Some(d) = p.action_detail %} <em>{{ d }}</em>{% endif %}</span></p>
 {% else %}
 <article class="panel post bf-post{% if p.deleted %} is-deleted{% endif %}" id="post-{{ p.number }}" data-post="{{ p.id }}"{% if p.wiki %} data-wiki{% endif %}>
   {% if p.ignored %}<details class="bf-disclosure is-small"><summary>{{ layout.t.f("post.ignored", [("name", p.author.as_str())]) }}</summary>{% endif %}
@@ -12,7 +12,7 @@
   {#- The author column (classic style). #}
   <aside class="bf-author">
     <span class="bf-author-name">
-      {%- if let Some(x) = layout.partial("post_author", [("author", p.author.as_str()), ("url", p.author_url.as_str())]) %}{{ x|safe }}{% else %}<a href="{{ p.author_url }}">{{ p.author }}</a>{% endif -%}
+      {%- if let Some(x) = layout.partial("post_author", [("author", p.author.as_str()), ("url", p.author_url.as_str())]) %}{{ x|safe }}{% else %}{{ layout.user_link(p.author.as_str())|safe }}{% endif -%}
     </span>
     <span class="bf-presence"><img class="avatar" src="/avatar/{{ p.author }}.svg" width="96" height="96" alt="" loading="lazy">{%- if let Some((n, name)) = p.author_trust %}<span class="bf-lvl" data-tip="{{ layout.t.msgf("Trust level {n}: {name}", [("n", n.to_string().as_str()), ("name", name.as_str())]) }}">{{ n }}</span>{% endif -%}</span>
     {% if !p.author_group.is_empty() %}
@@ -29,7 +29,7 @@
 
   <div class="bf-post-main">
     <header class="post-head small">
-      <span class="bf-post-compact"><span class="bf-presence"><img class="avatar" src="/avatar/{{ p.author }}.svg" width="32" height="32" alt="" loading="lazy">{%- if let Some((n, name)) = p.author_trust %}<span class="bf-lvl is-small" data-tip="{{ layout.t.msgf("Trust level {n}: {name}", [("n", n.to_string().as_str()), ("name", name.as_str())]) }}">{{ n }}</span>{% endif -%}</span> <a href="{{ p.author_url }}"><strong>{{ p.author }}</strong></a>
+      <span class="bf-post-compact"><span class="bf-presence"><img class="avatar" src="/avatar/{{ p.author }}.svg" width="32" height="32" alt="" loading="lazy">{%- if let Some((n, name)) = p.author_trust %}<span class="bf-lvl is-small" data-tip="{{ layout.t.msgf("Trust level {n}: {name}", [("n", n.to_string().as_str()), ("name", name.as_str())]) }}">{{ n }}</span>{% endif -%}</span> <strong>{{ layout.user_link(p.author.as_str())|safe }}</strong>
         {%- if !p.author_group.is_empty() %} <span class="bf-post-group muted"{% if let Some(c) = p.author_group_colour %} data-group-colour="{{ c }}"{% endif %}>
           {%- if let Some(src) = p.author_group_image %}<img class="bf-group-image" src="{{ src }}" alt="" width="20" height="20" loading="lazy">{% else if let Some(i) = p.author_group_icon %}{{ layout.icon(i)|safe }}{% endif %}{{ p.author_group }}</span>
         {%- endif -%}
@@ -50,7 +50,7 @@
     </header>
 
     {% if let Some((n, who)) = p.reply_to %}
-    <p class="small muted reply-to">{{ layout.icon("corner-down-right")|safe }} {{ layout.t.t("post.in_reply_to") }} <a href="/t/x/{{ id }}/{{ n }}" data-context="{{ n }}" data-topic="{{ id }}">{{ who }} #{{ n }}</a></p>
+    <p class="small muted reply-to">{{ layout.icon("corner-down-right")|safe }} {{ layout.t.t("post.in_reply_to") }} <a href="/t/x/{{ id }}/{{ n }}" data-context="{{ n }}" data-topic="{{ id }}">{{ layout.member_name(who.as_str()) }} #{{ n }}</a></p>
     {% endif %}
     {% if let Some(reason) = p.hidden_reason %}<p class="small error">{{ layout.t.t("post.hidden") }}{% if !reason.is_empty() %}: {{ layout.t.stored(reason) }}{% endif %}</p>{% endif %}
     <div class="cooked">{{ p.cooked|safe }}</div>
@@ -217,10 +217,11 @@
               <input type="hidden" name="csrf" value="{{ layout.csrf }}">
               <label class="bf-field">
                 <select name="reason">
-                  {%- for (rkey, rlabel, rnote) in layout.report_reasons() %}<option value="{{ rkey }}"{% if rnote %} data-needs-note{% endif %}>{{ rlabel }}{% if rnote %} {{ layout.t.t("post.report_explain") }}{% endif %}</option>{% endfor -%}
+                  {%- for (rkey, rlabel, rnote, rhint) in layout.report_reasons() %}<option value="{{ rkey }}"{% if rnote %} data-needs-note{% endif %}{% if !rhint.is_empty() %} data-hint="{{ rhint }}"{% endif %}>{{ rlabel }}{% if rnote %} {{ layout.t.t("post.report_explain") }}{% endif %}</option>{% endfor -%}
                 </select>
                 <span class="bf-field-label">{{ layout.t.t("post.report_reason") }}</span>
               </label>
+              <p class="small muted" data-reason-hint hidden></p>
               <label class="bf-field"><textarea name="note" rows="2" placeholder=" "></textarea><span class="bf-field-label">{{ layout.t.t("post.report_details") }}</span></label>
               <button class="btn">{{ layout.t.t("post.report_send") }}</button>
             </form>

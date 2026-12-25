@@ -3,7 +3,7 @@
 use crate::http::i18n::trh;
 use crate::http::render::{DbResult, ago};
 use crate::http::ui::{simple_page, user_link};
-use crate::http::viewer::{Viewer, is_staff};
+use crate::http::viewer::{CsrfForm, Viewer, is_staff};
 use crate::state::AppState;
 use axum::extract::{Path, State};
 use axum::response::{IntoResponse, Redirect, Response};
@@ -17,7 +17,10 @@ use serde::Deserialize;
 use serde_json::json;
 
 pub fn router() -> Router<AppState> {
-    Router::new().route("/u/{id}/warn", post(warn)).route("/u/{id}/warnings", get(warnings))
+    Router::new()
+        .route("/u/{id}/warn", post(warn))
+        .route("/u/{id}/warnings", get(warnings))
+        .route("/u/{id}/warnings/{warning}/revoke", post(revoke))
 }
 
 #[derive(Deserialize)]
@@ -43,6 +46,36 @@ async fn warn(
         return Ok(Redirect::to(&crate::moderation::discipline::back_to(&f.back, "warn")).into_response());
     }
     Ok(Redirect::to(&url).into_response())
+}
+
+async fn revoke(
+    State(state): State<AppState>,
+    v: Viewer,
+    Path((id, warning)): Path<(i64, i64)>,
+    Form(f): Form<CsrfForm>,
+) -> Result<Response, AppError> {
+    v.check_csrf(&f.csrf)?;
+    take_back(&state, &v, id, warning).await?;
+    Ok(Redirect::to(&format!("/u/{id}/warnings")).into_response())
+}
+
+/// Takes back a warning, under the same rules about who may act on whom as giving one. What the
+/// points already did (silence, suspension) is lifted where those are.
+pub(crate) async fn take_back(state: &AppState, v: &Viewer, id: i64, warning: i64) -> Result<(), AppError> {
+    let user = v.require_user()?;
+    let pool = state.db()?;
+    if !is_staff(v) || user.id == id {
+        return Err(AppError::Forbidden);
+    }
+    let target = bf_db::accounts::users::user_by_id(pool, id.into()).await.db()?.ok_or(AppError::NotFound)?;
+    if !v.actor.is_admin && target.groups.contains(&bf_core::ids::GroupId::MODERATORS) {
+        return Err(AppError::Forbidden);
+    }
+    if !warnings::revoke(pool, id, warning).await.db()? {
+        return Err(AppError::NotFound);
+    }
+    let details = json!({ "warning": warning });
+    crate::admin::api::audit_log(pool, Some(user.id.get()), "warning.revoke", &format!("user:{id}"), details).await
 }
 
 /// Gives a member a warning, applies the automatic action the points reach, and tells them.
@@ -114,6 +147,8 @@ async fn warnings(State(state): State<AppState>, v: Viewer, Path(id): Path<i64>)
     let rows = warnings::warnings_of(pool, id).await.db()?;
     let now = bf_core::time::Utc::now();
     let t = v.t();
+    let may_revoke = is_staff(&v) && user.id != id;
+    let token = crate::http::ui::begin(&state, &v).token;
     let items: String = rows
         .iter()
         .map(|w| {
@@ -122,8 +157,18 @@ async fn warnings(State(state): State<AppState>, v: Viewer, Path(id): Path<i64>)
             // the name anywhere.
             let by = esc(&t.msgf("by {name}", &[("name", "\u{e000}")]))
                 .replace('\u{e000}', &user_link(w.moderator.as_deref()));
+            let take_back = if may_revoke && w.expires_at > now {
+                format!(
+                    "<form method=\"post\" action=\"/u/{id}/warnings/{}/revoke\">{}<button class=\"btn\">{}</button></form>",
+                    w.id,
+                    crate::http::ui::hidden_csrf(&token),
+                    trh("Take back")
+                )
+            } else {
+                String::new()
+            };
             format!(
-                "<li><strong>{}</strong> · {} · {} · {by}<p class=\"small\">{}</p></li>",
+                "<li><strong>{}</strong> · {} · {} · {by}<p class=\"small\">{}</p>{take_back}</li>",
                 esc(&t.n("count.warning_points", w.points)),
                 ago(w.created_at),
                 esc(&state),

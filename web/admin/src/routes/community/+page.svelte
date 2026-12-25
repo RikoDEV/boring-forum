@@ -11,6 +11,9 @@
   import sprite from "../../../../../themes/default/icons.svg?url";
   import EditDialog from "#lib/EditDialog.svelte";
   import Empty from "#lib/Empty.svelte";
+  import RowSwitch from "#lib/RowSwitch.svelte";
+  import MultiSelect from "#lib/MultiSelect.svelte";
+  import { orderTree } from "#lib/tree.js";
   let tab = $state("reactions");
   followTabHash(["reactions", "tags", "rules", "news", "reasons", "settings"], (key) => (tab = key));
   let reactions = $state([]);
@@ -18,6 +21,19 @@
   let rules = $state([]);
   let notices = $state([]);
   let reasons = $state([]);
+  let forums = $state([]);
+  let memberGroups = $state([]);
+  const forumOptions = $derived(orderTree(forums).map((n) => ({ value: n.id, label: n.title })));
+  // A group rule can only add to groups that are not built in (guests, members, staff).
+  const groupOptions = $derived([["", tr("None")], ...memberGroups.filter((g) => g.id > 4).map((g) => [g.id, g.name])]);
+  // A datetime-local field works in the browser's zone; the server keeps UTC.
+  const toLocal = (iso) =>
+    iso ? new Date(Date.parse(iso) - new Date(iso).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
+  const noticeBody = (a) => ({
+    ...a,
+    starts_at: a.starts_at ? new Date(a.starts_at).toISOString() : null,
+    ends_at: a.ends_at ? new Date(a.ends_at).toISOString() : null,
+  });
   const status = new Status();
   let loaded = $state(false);
   const load = () =>
@@ -27,17 +43,21 @@
       get("/promotion-rules"),
       get("/announcements"),
       get("/report-reasons"),
+      get("/tree"),
+      get("/groups"),
     ])
-      .then(([a, b, c, d, e]) => {
+      .then(([a, b, c, d, e, tree, all]) => {
+        forums = tree.nodes;
+        memberGroups = all;
         reasons = e;
         reactions = a;
-        groups = b.map((g) => ({ ...g, tagsText: g.tags.join(", "), nodesText: g.nodes.join(", ") }));
+        groups = b.map((g) => ({ ...g, tagsText: g.tags.join(", ") }));
         rules = c;
-        notices = d;
+        notices = d.map((a) => ({ ...a, starts_at: toLocal(a.starts_at), ends_at: toLocal(a.ends_at) }));
       }, status.fail)
       .finally(() => (loaded = true));
   const blankReaction = () => ({ name: "", icon: "", score: 1, enabled: true, position: 10 });
-  const blankGroup = () => ({ name: "", one_per_topic: false, tagsText: "", nodesText: "" });
+  const blankGroup = () => ({ name: "", one_per_topic: false, tagsText: "", nodes: [] });
   const blankRule = () => ({
     name: "",
     enabled: true,
@@ -72,10 +92,7 @@
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean),
-    nodes: g.nodesText
-      .split(",")
-      .map((s) => Number(s.trim()))
-      .filter(Boolean),
+    nodes: g.nodes,
   });
   const ruleBody = (r) => ({ ...r, set_trust_level: null, add_group: num(r.add_group) });
   // Reactions are ordered by grabbing a row's handle and dropping it above or below another row.
@@ -164,7 +181,7 @@
   <Field label={tr("At least days")} type="number" min="0" bind:value={r.min_days} />
   <Field label={tr("At least reputation")} type="number" min="0" bind:value={r.min_reputation} />
   <Field label={tr("At least topics read")} type="number" min="0" bind:value={r.min_topics_read} />
-  <Field label={tr("Add to group id")} type="number" min="1" bind:value={r.add_group} />
+  <Field label={tr("Add to group")} bind:value={r.add_group} options={groupOptions} />
 {/snippet}
 <PageHead title={tr("Community")} status={dialog ? null : status} reserve>
   {#if NEW[tab]}<button onclick={open(NEW[tab][0])}>{NEW[tab][1]}</button>{/if}
@@ -191,6 +208,7 @@
       <Field label={tr("Key (a-z, 0-9, _)")} bind:value={newReason.key} required pattern="[a-z0-9_]+" />
       <Field label={tr("Label")} bind:value={newReason.label} required />
       <Field label={tr("Weight")} type="number" step="0.25" min="0" max="10" bind:value={newReason.weight} />
+      <Field label={tr("Hint shown to the person reporting")} bind:value={newReason.hint} maxlength="200" wide />
     </div>
   </EditDialog>
 {:else if dialog === "reaction"}
@@ -227,7 +245,14 @@
     <div class="acp-form">
       <Field label={tr("Name")} bind:value={newGroup.name} required />
       <Field label={tr("Tags")} bind:value={newGroup.tagsText} />
-      <Field label={tr("Forum ids")} bind:value={newGroup.nodesText} />
+      <div class="acp-wide">
+        <MultiSelect
+          label={tr("Forums")}
+          placeholder={tr("All forums")}
+          options={forumOptions}
+          bind:value={newGroup.nodes}
+        />
+      </div>
       <div class="acp-wide">
         <Section switches><Switch label={tr("One per topic")} bind:checked={newGroup.one_per_topic} /></Section>
       </div>
@@ -261,13 +286,15 @@
     onsubmit={(e) =>
       create(
         e,
-        () => post("/announcements", newNotice),
+        () => post("/announcements", noticeBody(newNotice)),
         () => (newNotice = blankNotice()),
       )}
   >
     <div class="acp-form">
       <Field label={tr("Title")} bind:value={newNotice.title} required wide />
       <MarkdownField label={tr("Text")} rows="4" bind:value={newNotice.body} />
+      <Field label={tr("Show from (optional)")} type="datetime-local" bind:value={newNotice.starts_at} />
+      <Field label={tr("Show until (optional)")} type="datetime-local" bind:value={newNotice.ends_at} />
       <div class="acp-wide">
         <Section switches><Switch label={tr("On")} bind:checked={newNotice.enabled} /></Section>
       </div>
@@ -304,7 +331,14 @@
           <tr>
             <td><code>{r.key}</code></td>
             <td>
-              <input bind:value={r.label} aria-label={tr("Label")} disabled={!!r.plugin} />{#if r.plugin}<div>
+              <input bind:value={r.label} aria-label={tr("Label")} disabled={!!r.plugin} />
+              <input
+                bind:value={r.hint}
+                aria-label={tr("Hint shown to the person reporting")}
+                placeholder={tr("Hint shown to the person reporting")}
+                maxlength="200"
+                disabled={!!r.plugin}
+              />{#if r.plugin}<div>
                   <span class="acp-pill is-muted">{tr("From plugin {plugin}", { plugin: r.plugin })}</span>
                 </div>{/if}
             </td>
@@ -328,7 +362,22 @@
               />
             </td>
             <td><input type="number" bind:value={r.position} aria-label={tr("Order")} style:width="5rem" /></td>
-            <td><Switch bind:checked={r.enabled} aria-label={tr("Enabled")} disabled={r.key === "other"} /></td>
+            <td>
+              <RowSwitch
+                on={r.enabled}
+                label={tr("Enabled")}
+                disabled={r.key === "other" || !!r.plugin}
+                onflip={(enabled) =>
+                  saveRow(
+                    put(`/report-reasons/${r.key}`, {
+                      ...r,
+                      enabled,
+                      weight: Number(r.weight),
+                      position: Number(r.position),
+                    }).then(() => (r.enabled = enabled)),
+                  )}
+              />
+            </td>
             <td class="acp-cell-end">
               {#if !r.plugin}<button
                   onclick={() =>
@@ -409,7 +458,15 @@
                 <option value={1}>+1</option><option value={0}>0</option><option value={-1}>-1</option>
               </select>
             </td>
-            <td><Switch bind:checked={r.enabled} aria-label={tr("Enabled")} /></td>
+            <td>
+              <RowSwitch
+                on={r.enabled}
+                label={tr("Enabled")}
+                disabled={!!r.plugin}
+                onflip={(enabled) =>
+                  saveRow(put(`/reactions/${r.id}`, { ...r, enabled }).then(() => (r.enabled = enabled)))}
+              />
+            </td>
             <td class="acp-cell-end">
               {#if !r.plugin}<button onclick={() => saveRow(put(`/reactions/${r.id}`, r))}>{tr("Save")}</button>
                 {#if !r.is_like}<button class="is-danger" onclick={() => removeReaction(r)}>
@@ -424,7 +481,7 @@
     </table>
   </div>
 {:else if tab === "tags"}
-  <p class="muted"><small>{tr("Tags are slugs. Forums are ids; leave empty to allow everywhere.")}</small></p>
+  <p class="muted"><small>{tr("Tags are slugs. Leave the forums empty to allow a group everywhere.")}</small></p>
   <div class="acp-card-list">
     {#each groups as g (g.id)}
       <section class="acp-box">
@@ -432,7 +489,14 @@
         <div class="acp-form">
           <Field label={tr("Name")} bind:value={g.name} />
           <Field label={tr("Tags")} bind:value={g.tagsText} />
-          <Field label={tr("Forum ids")} bind:value={g.nodesText} />
+          <div class="acp-wide">
+            <MultiSelect
+              label={tr("Forums")}
+              placeholder={tr("All forums")}
+              options={forumOptions}
+              bind:value={g.nodes}
+            />
+          </div>
           <div class="acp-wide">
             <Section switches><Switch label={tr("One per topic")} bind:checked={g.one_per_topic} /></Section>
           </div>
@@ -464,7 +528,12 @@
       <section class="acp-box">
         <div class="acp-box-head">
           <h2>{r.name}</h2>
-          <Switch label={tr("On")} bind:checked={r.enabled} />
+          <RowSwitch
+            on={r.enabled}
+            label={tr("On")}
+            onflip={(enabled) =>
+              saveRow(put(`/promotion-rules/${r.id}`, ruleBody({ ...r, enabled })).then(() => (r.enabled = enabled)))}
+          />
         </div>
         <div class="acp-form">
           <Field label={tr("Name")} bind:value={r.name} wide />
@@ -492,13 +561,20 @@
       <section class="acp-box">
         <div class="acp-box-head">
           <h2>{a.title}</h2>
-          <Switch label={tr("On")} bind:checked={a.enabled} />
+          <RowSwitch
+            on={a.enabled}
+            label={tr("On")}
+            onflip={(enabled) =>
+              saveRow(put(`/announcements/${a.id}`, noticeBody({ ...a, enabled })).then(() => (a.enabled = enabled)))}
+          />
         </div>
         <div class="acp-form">
           <Field label={tr("Title")} bind:value={a.title} wide />
           {#key a.id}<MarkdownField label={tr("Text")} rows="3" bind:value={a.body} />{/key}
+          <Field label={tr("Show from (optional)")} type="datetime-local" bind:value={a.starts_at} />
+          <Field label={tr("Show until (optional)")} type="datetime-local" bind:value={a.ends_at} />
           <div class="acp-actions">
-            <button onclick={() => saveRow(put(`/announcements/${a.id}`, a))}>{tr("Save")}</button><button
+            <button onclick={() => saveRow(put(`/announcements/${a.id}`, noticeBody(a)))}>{tr("Save")}</button><button
               class="is-danger acp-end"
               onclick={() =>
                 removeRow(del(`/announcements/${a.id}`), () => (notices = notices.filter((x) => x.id !== a.id)))}

@@ -23,6 +23,8 @@ use super::{Form1, form_page, mask_email, now_unix, settings_page, settings_page
 #[derive(Deserialize)]
 pub(super) struct ChangePasswordForm {
     pub(super) csrf: String,
+    /// Not on the form of an account that has no password yet.
+    #[serde(default)]
     pub(super) current: String,
     pub(super) new: String,
 }
@@ -39,8 +41,10 @@ pub(super) async fn change_password(
     let user = v.require_user()?;
     let pool = state.db()?;
     let acct = security::account(pool, user.id).await.db()?.ok_or(AppError::NotFound)?;
-    let (current, hash) = (f.current, acct.password_hash.unwrap_or_default());
-    let ok = tokio::task::spawn_blocking(move || auth::verify_password(&current, &hash))
+    // An account made through a provider or a passkey has no password to repeat: the fresh
+    // confirmation `sudo_redirect` asked for above is the proof.
+    let (current, hash) = (f.current, acct.password_hash);
+    let ok = tokio::task::spawn_blocking(move || hash.is_none_or(|h| auth::verify_password(&current, &h)))
         .await
         .map_err(AppError::internal)?;
     if !ok {
@@ -292,6 +296,7 @@ pub(super) async fn backup_codes(
 pub(super) struct EmailChangeForm {
     pub(super) csrf: String,
     pub(super) email: String,
+    #[serde(default)]
     pub(super) password: String,
 }
 
@@ -311,8 +316,12 @@ pub(super) async fn change_email(
         return settings_page(&state, &v, false, None, Some(crate::auth::external::managed_message(&v))).await;
     }
     let acct = security::account(pool, user.id).await.db()?.ok_or(AppError::NotFound)?;
-    let (pw, hash) = (f.password, acct.password_hash.clone().unwrap_or_default());
-    if !tokio::task::spawn_blocking(move || auth::verify_password(&pw, &hash)).await.map_err(AppError::internal)? {
+    // Without a password, the confirmation asked for above is the proof.
+    let (pw, hash) = (f.password, acct.password_hash.clone());
+    if !tokio::task::spawn_blocking(move || hash.is_none_or(|h| auth::verify_password(&pw, &h)))
+        .await
+        .map_err(AppError::internal)?
+    {
         return settings_page(&state, &v, false, None, Some(v.t().msg("Your password is not correct."))).await;
     }
     let Some(email) = auth::normalize_email(&f.email) else {

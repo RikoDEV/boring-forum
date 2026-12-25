@@ -49,7 +49,7 @@ pub(crate) async fn load(state: &AppState) -> Result<(), AppError> {
     bf_web::theme::set_report_reasons(
         rows.iter()
             .filter(|r| r.enabled)
-            .map(|r| (r.key.clone(), r.label.clone(), r.needs_note || r.message_user))
+            .map(|r| (r.key.clone(), r.label.clone(), r.needs_note || r.message_user, r.hint.clone()))
             .collect(),
     );
     *REASONS.write().unwrap_or_else(std::sync::PoisonError::into_inner) = Arc::new(rows);

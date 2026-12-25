@@ -80,8 +80,10 @@ async fn test(State(state): State<AppState>, Admin(..): AdminWrite) -> Result<Re
     Ok(Json(out).into_response())
 }
 
-async fn reset(State(state): State<AppState>, Admin(..): AdminWrite) -> Result<Response, AppError> {
+async fn reset(State(state): State<AppState>, Admin(who, ..): AdminWrite) -> Result<Response, AppError> {
     let n = super::embeddings::reset(&state).await?;
+    crate::admin::api::audit_log(state.db()?, who, "ai.embeddings_reset", "", serde_json::json!({ "removed": n }))
+        .await?;
     Ok(Json(json!({ "removed": n })).into_response())
 }
 
@@ -118,17 +120,25 @@ async fn check(state: &AppState, p: &Persona, id: Option<i64>) -> Result<(), App
 
 async fn create(
     State(state): State<AppState>,
-    Admin(..): AdminWrite,
+    Admin(who, ..): AdminWrite,
     Json(p): Json<Persona>,
 ) -> Result<Response, AppError> {
     check(&state, &p, None).await?;
     let id = bf_db::ai::save_persona(state.db()?, None, &p).await.db()?;
+    crate::admin::api::audit_log(
+        state.db()?,
+        who,
+        "ai.persona_create",
+        &format!("persona:{id:?}"),
+        serde_json::json!({ "name": p.name }),
+    )
+    .await?;
     Ok((StatusCode::CREATED, Json(json!({ "id": id }))).into_response())
 }
 
 async fn update(
     State(state): State<AppState>,
-    Admin(..): AdminWrite,
+    Admin(who, ..): AdminWrite,
     Path(id): Path<i64>,
     Json(p): Json<Persona>,
 ) -> Result<Response, AppError> {
@@ -136,14 +146,30 @@ async fn update(
     if bf_db::ai::save_persona(state.db()?, Some(id), &p).await.db()?.is_none() {
         return Err(AppError::NotFound);
     }
+    crate::admin::api::audit_log(
+        state.db()?,
+        who,
+        "ai.persona_update",
+        &format!("persona:{id}"),
+        serde_json::json!({ "name": p.name }),
+    )
+    .await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
 async fn remove(
     State(state): State<AppState>,
-    Admin(..): AdminWrite,
+    Admin(who, ..): AdminWrite,
     Path(id): Path<i64>,
 ) -> Result<Response, AppError> {
     bf_db::ai::delete_persona(state.db()?, id).await.found()?;
+    crate::admin::api::audit_log(
+        state.db()?,
+        who,
+        "ai.persona_delete",
+        &format!("persona:{id}"),
+        serde_json::json!({}),
+    )
+    .await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }

@@ -46,6 +46,18 @@
     () => {},
   );
   loadNotices();
+  // Sent mail is counted by its own report (the last 30 days), which lists only days with mail.
+  let mailed = $state([]);
+  get("/reports/emails").then(
+    (rows) => {
+      const sent = new Map(rows.map((r) => [r.day, r.count]));
+      mailed = Array.from({ length: 30 }, (_, i) => {
+        const iso = new Date(Date.now() - (29 - i) * 86400000).toISOString().slice(0, 10);
+        return { iso, value: sent.get(iso) ?? 0 };
+      });
+    },
+    () => {},
+  );
 
   const day = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(locale(), { month: "short", day: "numeric" });
   const series = (key) => analytics.daily.map((d) => ({ label: day(d.day), value: d[key] }));
@@ -185,6 +197,9 @@
     <section class="acp-box"><BarChart title={tr("New topics")} data={series("topics")} /></section>
     <section class="acp-box"><BarChart title={tr("New members")} data={series("signups")} /></section>
     <section class="acp-box"><BarChart title={tr("Likes")} data={series("likes")} /></section>
+    {#if mailed.some((d) => d.value)}<section class="acp-box">
+        <BarChart title={tr("Emails sent")} data={mailed.map((d) => ({ label: day(d.iso), value: d.value }))} />
+      </section>{/if}
     <section class="acp-box"><BarChart title={tr("Reports and reviews")} data={series("reports")} /></section>
     {#if sum("chats")}<section class="acp-box">
         <BarChart title={tr("Chat messages")} data={series("chats")} />
