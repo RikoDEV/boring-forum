@@ -1,4 +1,5 @@
 // Colour schemes: admins edit palettes, the site's default reaches everyone, members pick one.
+import { createHash } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { Client, useForum } from "../lib/forum.ts";
 import { seed, type Seed } from "../lib/seed.ts";
@@ -6,8 +7,15 @@ import { seed, type Seed } from "../lib/seed.ts";
 const forum = useForum();
 let s: Seed, alice: Client, bob: Client, guest: Client;
 
-const link = (html: string) => html.match(/<link rel="stylesheet" href="(\/scheme\/[0-9a-f]+\.css)">/)?.[1];
-const sheet = async (c: Client) => (await c.get(link((await c.get("/")).text)!)).text;
+// The schemes' stylesheet is inline in every page; its policy must name it, or the browser drops it.
+const inline = (html: string) => html.match(/<style>(:root\{--bf-color[\s\S]*?)<\/style>/)?.[1];
+const sheet = async (c: Client) => {
+  const page = await c.get("/");
+  const css = inline(page.text)!;
+  const hash = createHash("sha256").update(css).digest("base64");
+  expect(page.headers.get("content-security-policy")).toContain(`'sha256-${hash}'`);
+  return css;
+};
 const json = (r: { text: string }) => JSON.parse(r.text);
 const api = (c: Client, path: string, body: unknown, method = "POST") => c.api(`/api/v1/admin/color-schemes${path}`, body, { method });
 
@@ -28,12 +36,12 @@ describe("colour schemes", () => {
     expect(r.schemes[1].light.accent).toBe("#17693c");
   });
 
-  it("are one stylesheet linked from every page, with the default applied to everyone", async () => {
+  it("are one stylesheet inline in every page, with the default applied to everyone", async () => {
     const css = await sheet(guest);
     expect(css).toContain(":root{--bf-color-bg:light-dark(#f5f6f8,#111419)");
     expect(css).toContain('[data-scheme="forest"]');
     expect(css).toContain("--bf-color-accent-soft:color-mix(");
-    expect(link((await bob.get("/")).text)).toBe(link((await guest.get("/")).text));
+    expect(inline((await bob.get("/")).text)).toBe(inline((await guest.get("/")).text));
   });
 
   it("can be made, edited, and refuse a colour that is not a plain hex value", async () => {
@@ -56,7 +64,7 @@ describe("colour schemes", () => {
   it("are picked by members, and made the site's default by an admin", async () => {
     expect((await bob.form("/settings/theme", { theme: "", scheme: "night-owl" })).status).toBe(303);
     expect((await bob.get("/")).text).toMatch(/<html[^>]*data-scheme="night-owl"/);
-    expect((await guest.get("/")).text).not.toContain("data-scheme=");
+    expect((await guest.get("/")).text).not.toMatch(/<html[^>]*data-scheme=/);
     const list = json(await alice.get("/api/v1/admin/color-schemes")).schemes;
     const owl = list.find((x: any) => x.slug === "night-owl");
     expect((await api(alice, "/default", { id: owl.id, light: true, dark: true }, "PUT")).status).toBe(204);
@@ -71,7 +79,7 @@ describe("colour schemes", () => {
     expect(await sheet(guest)).toMatch(/^:root\{[^}]*--bf-color-accent:light-dark\(#0b64c0,#[0-9a-f]{6}\)/);
     expect((await api(alice, "/default", { id: standard.id, dark: true }, "PUT")).status).toBe(204);
     expect((await api(alice, `/${owl.id}`, undefined, "DELETE")).status).toBe(204);
-    expect((await bob.get("/")).text).not.toContain("data-scheme=");
+    expect((await bob.get("/")).text).not.toMatch(/<html[^>]*data-scheme=/);
     expect(await sheet(guest)).not.toContain('data-scheme="night-owl"');
   });
 });
