@@ -1036,22 +1036,19 @@ mod erasure_tests {
         let url = std::env::var("BF_DATABASE_URL").unwrap();
         let pool = crate::connect(&url, 1).await.unwrap();
         crate::migrate(&pool).await.unwrap();
-        let table = format!("{}notes", table_prefix("erasure_probe"));
-        let clean =
-            [format!("DROP TABLE IF EXISTS \"{table}\""), "DELETE FROM plugins WHERE id = 'erasure_probe'".into()];
-        for sql in &clean {
-            sqlx::query(sqlx::AssertSqlSafe(sql.clone())).execute(&pool).await.unwrap();
-        }
-        let setup = [
-            format!("CREATE TABLE \"{table}\" (id bigserial PRIMARY KEY, owner bigint, body text)"),
-            format!("INSERT INTO \"{table}\" (owner, body) VALUES (3, 'alice note'), (4, 'bob note')"),
-            r#"INSERT INTO plugins (id, name, version, checksum, package, schema) VALUES ('erasure_probe', 'Probe', '1', '', '',
-               '{"x-tables":[{"name":"notes","columns":{"owner":"int","body":"text"},"user_column":"owner"}]}')"#
-                .into(),
-        ];
-        for sql in setup {
-            sqlx::query(sqlx::AssertSqlSafe(sql)).execute(&pool).await.unwrap();
-        }
+        // Fixed SQL, so the table's name is written out: check it is the one the plugin gets.
+        assert_eq!(table_prefix("erasure_probe"), "p_erasure_probe__");
+        let clean = "DROP TABLE IF EXISTS p_erasure_probe__notes; DELETE FROM plugins WHERE id = 'erasure_probe';";
+        sqlx::raw_sql(clean).execute(&pool).await.unwrap();
+        sqlx::raw_sql(
+            r#"CREATE TABLE p_erasure_probe__notes (id bigserial PRIMARY KEY, owner bigint, body text);
+               INSERT INTO p_erasure_probe__notes (owner, body) VALUES (3, 'alice note'), (4, 'bob note');
+               INSERT INTO plugins (id, name, version, checksum, package, schema) VALUES ('erasure_probe', 'Probe', '1', '', '',
+               '{"x-tables":[{"name":"notes","columns":{"owner":"int","body":"text"},"user_column":"owner"}]}');"#,
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
 
         let before = export_user(&pool, 3).await.unwrap();
         assert_eq!(before["erasure_probe"]["notes"][0]["body"], "alice note", "{before}");
@@ -1063,9 +1060,7 @@ mod erasure_tests {
         let bob = export_user(&pool, 4).await.unwrap();
         assert_eq!(bob["erasure_probe"]["notes"][0]["body"], "bob note", "bob keeps his rows");
 
-        for sql in &clean {
-            sqlx::query(sqlx::AssertSqlSafe(sql.clone())).execute(&pool).await.unwrap();
-        }
+        sqlx::raw_sql(clean).execute(&pool).await.unwrap();
     }
 }
 
