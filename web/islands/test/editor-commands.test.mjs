@@ -107,6 +107,11 @@ test("pasted tables become tables, unless they only lay out a page", () => {
     md(["table", {}, ["tbody", {}, row(["b", {}, "Name"], "Age"), row("A|n", "30")]]),
     "| **Name** | Age |\n| --- | --- |\n| A\\|n | 30 |",
   );
+  // Backslashes before a pipe are escaped with it; any other is left as it is.
+  assert.equal(
+    md(["table", {}, row("a\\|b", "a\\\\|b"), row("C:\\dir", "||")]),
+    String.raw`| a\\\|b | a\\\\\|b |` + "\n| --- | --- |\n" + String.raw`| C:\dir | \|\| |`,
+  );
   assert.equal(md(["table", {}, row("a"), row("b")]), "a\n\nb");
 });
 test("pasted marks and links stay whole", () => {

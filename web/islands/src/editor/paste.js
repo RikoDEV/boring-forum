@@ -37,6 +37,9 @@ export function toMarkdown(body) {
     }
     return out;
   };
+  // A pipe would end its cell. The backslashes before it are doubled, so they stay text; others are left
+  // alone, as inside code each one is shown.
+  const pipe = (m) => (m.endsWith("|") ? `${m.slice(0, -1).repeat(2)}\\|` : m);
   // A table of data. One that only lays a page out (a single column, or blocks in its cells) is its text.
   const table = (n, ctx) => {
     const rows = [...n.querySelectorAll("tr")].filter((r) => r.closest("table") === n);
@@ -50,7 +53,7 @@ export function toMarkdown(body) {
           kids(c, ctx)
             .trim()
             .replace(/\s*\n\s*/g, " ")
-            .replace(/\|/g, "\\|"),
+            .replace(/\\+\|?|\|/g, pipe),
           ...Array(Math.max(0, (Number(c.colSpan) || 1) - 1)).fill(""),
         ]);
         while (texts.length < width) texts.push("");
