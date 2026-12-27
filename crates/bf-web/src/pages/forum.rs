@@ -45,6 +45,10 @@ pub struct TopicLine {
     pub author: String,
     pub pinned: bool,
     pub locked: bool,
+    pub archived: bool,
+    pub featured: bool,
+    /// Off the lists: only moderators see the row, in the forum itself.
+    pub listed: bool,
     /// Deleted, waiting for its retention period: shown greyed to its author and to staff.
     pub deleted: bool,
     pub id: i64,

@@ -6060,6 +6060,8 @@ msg-n_more_matching_posts_in_this_topic = { $n ->
          [one] { $n } autre message correspondant
        *[other] { $n } autres messages correspondants
     } dans ce sujet
+# Unlisted
+msg-unlisted = Non répertorié
 # Create account
 msg-create_account = Créer un compte
 # Delete this topic permanently?
@@ -6454,6 +6456,10 @@ js-pinned = Épinglé
 js-solved = Résolu
 # Locked
 js-locked = Verrouillé
+# Archived
+js-archived = Archivé
+# Unlisted
+js-unlisted = Non répertorié
 # deleted member
 js-deleted_member = membre supprimé
 # A summary made by AI

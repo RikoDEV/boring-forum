@@ -6055,6 +6055,8 @@ msg-the_post_is_removed_from_the_topic_moderators_can_still = Допис при�
 msg-similar_in_meaning = Схожі за змістом
 # {n} more matching posts in this topic
 msg-n_more_matching_posts_in_this_topic = Ще відповідних дописів у цій темі: { $n }
+# Unlisted
+msg-unlisted = Не в списках
 # Create account
 msg-create_account = Створити обліковий запис
 # Delete this topic permanently?
@@ -6449,6 +6451,10 @@ js-pinned = Закріплено
 js-solved = Розв’язано
 # Locked
 js-locked = Замкнено
+# Archived
+js-archived = В архіві
+# Unlisted
+js-unlisted = Не в списках
 # deleted member
 js-deleted_member = видалений учасник
 # A summary made by AI

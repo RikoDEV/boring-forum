@@ -6055,6 +6055,8 @@ msg-the_post_is_removed_from_the_topic_moderators_can_still = Сообщение
 msg-similar_in_meaning = Похожие по смыслу
 # {n} more matching posts in this topic
 msg-n_more_matching_posts_in_this_topic = Ещё подходящих сообщений в этой теме: { $n }
+# Unlisted
+msg-unlisted = Не в списках
 # Create account
 msg-create_account = Создать учётную запись
 # Delete this topic permanently?
@@ -6449,6 +6451,10 @@ js-pinned = Закреплено
 js-solved = Решено
 # Locked
 js-locked = Замкнуто
+# Archived
+js-archived = В архиве
+# Unlisted
+js-unlisted = Не в списках
 # deleted member
 js-deleted_member = удалённый участник
 # A summary made by AI

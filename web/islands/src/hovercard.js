@@ -240,6 +240,8 @@ function buildTopic(t) {
   if (t.pinned) flag("is-accent", "pin", tr("Pinned"));
   if (t.solved) flag("is-ok", "circle-check", tr("Solved"));
   if (t.locked) flag("", "lock", tr("Locked"));
+  if (t.archived) flag("", "archive", tr("Archived"));
+  if (t.unlisted) flag("", "eye-off", tr("Unlisted"));
   body.append(where);
 
   const title = el("a", { class: "bf-tc-title", href: t.url });

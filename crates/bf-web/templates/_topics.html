@@ -30,6 +30,9 @@
               {% if t.deleted %}<span class="bf-badge is-bad">{{ layout.icon("trash-2")|safe }} {{ layout.t.msg("Deleted") }}</span>{% endif %}
               {% if t.pinned %}<span class="bf-badge is-accent">{{ layout.icon("pin")|safe }} {{ layout.t.t("topics.pinned") }}</span>{% endif %}
               {% if t.locked %}<span class="bf-badge">{{ layout.icon("lock")|safe }} {{ layout.t.t("topics.locked") }}</span>{% endif %}
+              {% if t.archived %}<span class="bf-badge">{{ layout.icon("archive")|safe }} {{ layout.t.t("topic.archived") }}</span>{% endif %}
+              {% if !t.listed %}<span class="bf-badge">{{ layout.icon("eye-off")|safe }} {{ layout.t.msg("Unlisted") }}</span>{% endif %}
+              {% if t.featured %}<span class="bf-badge is-accent">{{ layout.icon("star")|safe }} {{ layout.t.t("topic.featured") }}</span>{% endif %}
               {% if let Some(px) = t.prefix %}<span class="bf-badge is-accent">{{ px }}</span>{% endif %}
               {% if let Some(x) = layout.partial("topic_title", [("title", t.title.as_str()), ("url", t.url.as_str())]) %}{{ x|safe }}{% else %}<a href="{{ t.url }}">{{ t.title }}</a>{% endif %}
               {{- layout.slot("topic_row_after_title")|safe }}

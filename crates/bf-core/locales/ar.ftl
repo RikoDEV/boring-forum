@@ -6482,6 +6482,8 @@ msg-n_more_matching_posts_in_this_topic = { $n ->
          [many] { $n } منشورًا مطابقًا آخر
        *[other] { $n } منشور مطابق آخر
     } في هذا الموضوع
+# Unlisted
+msg-unlisted = غير مدرج
 # Create account
 msg-create_account = إنشاء الحساب
 # Delete this topic permanently?
@@ -6876,6 +6878,10 @@ js-pinned = مثبّت
 js-solved = محلول
 # Locked
 js-locked = مقفل
+# Archived
+js-archived = مؤرشف
+# Unlisted
+js-unlisted = غير مدرج
 # deleted member
 js-deleted_member = عضو محذوف
 # A summary made by AI

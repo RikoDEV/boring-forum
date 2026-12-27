@@ -6158,6 +6158,8 @@ msg-n_more_matching_posts_in_this_topic = Jeszcze { $n ->
        *[few] { $n } pasujące posty
          [many] { $n } pasujących postów
     } w tym temacie
+# Unlisted
+msg-unlisted = Ukryty na listach
 # Create account
 msg-create_account = Utwórz konto
 # Delete this topic permanently?
@@ -6552,6 +6554,10 @@ js-pinned = Przypięty
 js-solved = Rozwiązany
 # Locked
 js-locked = Zablokowany
+# Archived
+js-archived = Zarchiwizowany
+# Unlisted
+js-unlisted = Ukryty na listach
 # deleted member
 js-deleted_member = usunięty użytkownik
 # A summary made by AI

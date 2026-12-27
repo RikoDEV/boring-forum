@@ -26,6 +26,7 @@
     {%- if pinned %}<span class="bf-badge is-accent">{{ layout.icon("pin")|safe }} {{ layout.t.t("topics.pinned") }}</span> {% endif %}
     {%- if locked %}<span class="bf-badge">{{ layout.icon("lock")|safe }} {{ layout.t.t("topics.locked") }}</span> {% endif %}
     {%- if archived %}<span class="bf-badge">{{ layout.icon("archive")|safe }} {{ layout.t.t("topic.archived") }}</span> {% endif %}
+    {%- if !listed %}<span class="bf-badge">{{ layout.icon("eye-off")|safe }} {{ layout.t.msg("Unlisted") }}</span> {% endif %}
     {%- if featured %}<span class="bf-badge is-accent">{{ layout.icon("star")|safe }} {{ layout.t.t("topic.featured") }}</span> {% endif %}
     {%- if let Some(px) = prefix %}<span class="bf-badge is-accent">{{ px }}</span> {% endif %}{{ title -}}
   </h1>

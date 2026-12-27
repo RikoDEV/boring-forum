@@ -239,9 +239,8 @@ pub async fn topic_detail(
         created_at: t.created_at,
         last_posted_at: t.last_posted_at,
         can_reply: perms.has(Perms::REPLY)
-            && !t.locked
-            && !t.archived
-            && (!archive_forum || perms.has(Perms::MODERATE)),
+            && t.state != "deleted"
+            && (!(t.locked || t.archived || archive_forum) || perms.has(Perms::MODERATE)),
         can_moderate: perms.has(Perms::MODERATE),
         posts: rows.iter().map(post_json).collect(),
     })

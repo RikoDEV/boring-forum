@@ -3801,6 +3801,7 @@ msg-n_more_matching_posts_in_this_topic = { $n ->
          [one] { $n } more matching post
        *[other] { $n } more matching posts
     } in this topic
+msg-unlisted = Unlisted
 msg-create_account = Create account
 msg-delete_this_topic_permanently = Delete this topic permanently?
 msg-the_topic_and_all_its_posts_are_removed_for_good_this = The topic and all its posts are removed for good. This cannot be undone.
@@ -3998,6 +3999,8 @@ js-profile = Profile
 js-pinned = Pinned
 js-solved = Solved
 js-locked = Locked
+js-archived = Archived
+js-unlisted = Unlisted
 js-deleted_member = deleted member
 js-a_summary_made_by_ai = A summary made by AI
 js-last_reply_by = Last reply by

@@ -101,6 +101,8 @@ async fn topic_card(State(state): State<AppState>, v: Viewer, Path(id): Path<i64
         "image": image,
         "pinned": t.pinned,
         "locked": t.locked,
+        "archived": t.archived,
+        "unlisted": !t.listed,
         "solved": t.solved_post_number.is_some(),
         "tags": t.tag_pairs.iter().filter_map(|p| p.split_once('|')).map(|(n, _)| n).collect::<Vec<_>>(),
         "unread": t.unread(),
