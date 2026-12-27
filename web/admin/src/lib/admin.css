@@ -3402,3 +3402,8 @@ a.acp-linkbtn:hover {
 [dir="rtl"] .acp-fold[aria-expanded="false"] .bf-icon {
   rotate: 90deg;
 }
+
+/* As in the site's layout/flex-items.css: these are flex boxes, where the icon's alignment does nothing. */
+:is(.acp-nav > a, .acp-crumbs, .acp-settings-tab, .acp-icon-btn) > .bf-icon {
+  vertical-align: baseline;
+}

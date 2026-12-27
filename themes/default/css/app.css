@@ -58,3 +58,6 @@
 
 /* Content */
 @import url("content/cooked.css") layer(app);
+
+/* Last: takes back what the rules above set */
+@import url("layout/flex-items.css") layer(app);

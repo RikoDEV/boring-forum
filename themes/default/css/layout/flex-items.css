@@ -1,0 +1,56 @@
+/* An icon, avatar or pill carries the `vertical-align` that sets it on a line of text. A flex or grid
+   item has no line to sit on, so there the declaration does nothing and the browser's CSS overview lists
+   it as unused: it is taken back in the parents below, all of them flex or grid boxes. Last in the
+   layer, to win over the rules it undoes. */
+:is(
+  .btn,
+  .bf-icon-btn,
+  .share,
+  .crumbs,
+  .header-search,
+  .chat-btn,
+  .bf-forum-icon,
+  .bf-last,
+  .bf-byline,
+  .bf-author,
+  .bf-topic-tags,
+  .bf-medal-shape,
+  .bf-empty-icon,
+  .bf-join-icon,
+  .bf-op-icon,
+  .bf-session-icon,
+  .bf-session-os,
+  .bf-history-icon,
+  .bf-browsing-count,
+  .bf-browsing-avatar,
+  .bf-browsing-chip,
+  .bf-um-tab,
+  .bf-quick-edit,
+  .bf-react-main,
+  .bf-step,
+  .bf-tile,
+  .bf-group-card,
+  .bf-toggle,
+  .bf-chip,
+  .bf-search-pill,
+  .bf-search-bar,
+  .bf-set-row,
+  .bf-post-compact,
+  .composer-more-item,
+  .bf-sheet-title,
+  .bf-opt-preview,
+  .bf-avatar-wrap,
+  .bf-layout-fab,
+  .bf-trust-level-head,
+  summary.link,
+  .bf-manage-groups summary,
+  .bf-meta > span,
+  .post-actions > a,
+  .bf-avatar-edit > label,
+  :is(.bf-um-profile, .bf-menu-body) :is(a, button),
+  :is(.bf-segments, .bf-settings-nav) > a,
+  :is(.bf-dir, .bf-feed, .bf-people, .bf-latest, .bf-stat-rows) > li
+)
+  > :is(.bf-icon, .avatar, .bf-presence, .bf-badge) {
+  vertical-align: baseline;
+}

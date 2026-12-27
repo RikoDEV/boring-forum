@@ -27,6 +27,7 @@
 //   2026-11-28: admin CSS 12.6 (12.54), for the banner ad preview.
 //   2026-12-24: admin CSS 12.9 (12.83), for the staff log timeline (components/history.css).
 //   2026-12-24: admin CSS 13.1 (12.94), for section separation in boxes and lists.
+//   2026-12-27: app 29.8 (29.70), CSS served 33.2 (33.03), for layout/flex-items.css.
 //   2026-11-28: guest JS first 17.6 (17.51), for catching up on messages missed while the live
 //   connection was down.
 //   2026-12-20: guest JS first 17.7 (17.64), for the loader that keeps password managers out of
@@ -94,9 +95,9 @@ const BUDGET = {
   math: 85,
   chunk: 13.9,
   total: 290,
-  cssServed: 33,
+  cssServed: 33.2,
   critical: 4.2,
-  app: 29.5,
+  app: 29.8,
   page: 4.4,
   adminJs: 51.5,
   adminCss: 13.1,
