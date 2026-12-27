@@ -8,6 +8,7 @@
 use serde::Serialize;
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
+use std::collections::HashSet;
 use std::sync::{Arc, LazyLock, RwLock};
 
 /// The base colours of a palette, as (key, design token, label), in the order the editor shows them.
@@ -134,12 +135,37 @@ pub fn declarations(light: &Value, dark: &Value) -> String {
     css
 }
 
+/// A declaration without its spaces, to compare one written by hand with a generated one.
+fn squeezed(declaration: &str) -> String {
+    declaration.chars().filter(|c| !c.is_whitespace()).collect()
+}
+
+/// The declarations of the built-in `tokens.css`, which every page carries already.
+static BUILT_IN: LazyLock<HashSet<String>> = LazyLock::new(|| {
+    include_str!("../../../themes/default/css/tokens/tokens.css").split([';', '{', '}', '/']).map(squeezed).collect()
+});
+
+/// The palettes' declarations that say something else than the built-in tokens. The derived shades
+/// are formulas there too, so they follow the colours that are left.
+fn changes(light: &Value, dark: &Value) -> String {
+    declarations(light, dark)
+        .split_inclusive(';')
+        .filter(|d| !BUILT_IN.contains(&squeezed(&d.replace(';', ""))))
+        .collect()
+}
+
 /// The stylesheet for a set of schemes. The default light and dark palettes also apply to `:root`,
-/// so everyone who has not picked a scheme gets them.
+/// so everyone who has not picked a scheme gets them; there only what differs from the built-in
+/// tokens is written, which for the Standard scheme is nothing. A scheme's own rule is complete: a
+/// member's pick wins over the colours of the theme and the site, and a preview of it can sit in a
+/// page that shows another.
 pub fn render(list: &[Source], light: &str, dark: &str) -> String {
     let mut css = String::new();
     if let (Some(l), Some(d)) = (list.iter().find(|s| s.slug == light), list.iter().find(|s| s.slug == dark)) {
-        css.push_str(&format!(":root{{{}}}\n", declarations(l.light, d.dark)));
+        let changed = changes(l.light, d.dark);
+        if !changed.is_empty() {
+            css.push_str(&format!(":root{{{changed}}}\n"));
+        }
     }
     for s in list {
         css.push_str(&format!(
@@ -236,6 +262,16 @@ mod tests {
         assert_eq!(on("#6fb1f5"), "#0b0f14");
         assert_eq!(on("#ffffff"), "#0b0f14");
         assert!(contrast("#000000", "#ffffff") > 20.0);
+    }
+
+    #[test]
+    fn the_standard_scheme_is_the_built_in_tokens() {
+        let light = palette("#0b64c0");
+        let dark = json!({"background":"#111419","surface":"#191d23","text":"#e6e9ee","muted":"#9fa9b6","border":"#2c323b","accent":"#6fb1f5",
+               "header_background":"#191d23","header_text":"#e6e9ee","success":"#6fcf97","warning":"#e4b567","danger":"#f28b82"});
+        // Nothing to send: a declaration left here is one that tokens.css says differently.
+        assert_eq!(changes(&light, &dark), "");
+        assert_eq!(changes(&palette("#17693c"), &dark), "--bf-color-accent:light-dark(#17693c,#6fb1f5);");
     }
 
     #[test]

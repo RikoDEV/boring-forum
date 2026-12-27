@@ -58,26 +58,29 @@
   --bf-z-modal: 80;
   --bf-motion: 150ms ease-out;
 
+  /* The Standard colour scheme, and the shades worked out from it with the formulas every scheme uses
+     (crates/bf-web/src/schemes.rs). A site's scheme then sends only what it changes: keep the two alike
+     (a test compares them), or every page declares these twice. */
   --bf-color-bg: light-dark(#f5f6f8, #111419);
   --bf-color-surface: light-dark(#ffffff, #191d23);
-  --bf-color-surface-2: light-dark(#f0f2f5, #22272e);
+  --bf-color-surface-2: color-mix(in srgb, var(--bf-color-surface) 94%, var(--bf-color-text));
   --bf-color-text: light-dark(#1a1f27, #e6e9ee);
   --bf-color-muted: light-dark(#596371, #9fa9b6);
   --bf-color-border: light-dark(#e1e4e9, #2c323b);
-  --bf-color-border-strong: light-dark(#c4cad3, #454c58);
+  --bf-color-border-strong: color-mix(in srgb, var(--bf-color-border) 82%, var(--bf-color-text));
   --bf-color-accent: light-dark(#0b64c0, #6fb1f5);
-  --bf-color-accent-hover: light-dark(#09529e, #92c5f8);
-  --bf-color-accent-text: light-dark(#ffffff, #0b1a2b);
-  --bf-color-accent-soft: light-dark(#e7f0fa, #1b2d42);
-  --bf-color-header-bg: var(--bf-color-surface);
-  --bf-color-header-text: var(--bf-color-text);
-  --bf-color-focus: light-dark(#0b64c0, #92c5f8);
+  --bf-color-accent-hover: color-mix(in srgb, var(--bf-color-accent) 82%, var(--bf-color-text));
+  --bf-color-accent-text: light-dark(#ffffff, #0b0f14);
+  --bf-color-accent-soft: color-mix(in srgb, var(--bf-color-accent) 12%, var(--bf-color-surface));
+  --bf-color-header-bg: light-dark(#ffffff, #191d23);
+  --bf-color-header-text: light-dark(#1a1f27, #e6e9ee);
+  --bf-color-focus: var(--bf-color-accent);
   --bf-color-success: light-dark(#17693c, #6fcf97);
-  --bf-color-success-soft: light-dark(#e3f4ea, #17301f);
+  --bf-color-success-soft: color-mix(in srgb, var(--bf-color-success) 13%, var(--bf-color-surface));
   --bf-color-warning: light-dark(#8a5300, #e4b567);
-  --bf-color-warning-soft: light-dark(#fbf0db, #36290f);
+  --bf-color-warning-soft: color-mix(in srgb, var(--bf-color-warning) 13%, var(--bf-color-surface));
   --bf-color-danger: light-dark(#b42318, #f28b82);
-  --bf-color-danger-soft: light-dark(#fdeceb, #3d1d1b);
+  --bf-color-danger-soft: color-mix(in srgb, var(--bf-color-danger) 13%, var(--bf-color-surface));
   --bf-color-code-string: light-dark(#17693c, #7cc59a);
   --bf-color-code-keyword: light-dark(#a23b5f, #e48aa9);
   --bf-color-code-constant: light-dark(#8a5300, #e0a85c);
