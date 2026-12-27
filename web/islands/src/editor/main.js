@@ -9,7 +9,24 @@ import { startChat } from "./chat.js";
 import { dialog } from "../dialog.js";
 import { siteSudo } from "../sudo.js";
 import { composing, csrf, el, icon as svgIcon, jsonHeaders, mk, mkc, tr } from "../dom.js";
-import { extractUrls } from "./urls.js";
+import { extractUrls, urlPasteRange } from "./urls.js";
+import {
+  bullets,
+  continueList,
+  fenced,
+  footnote,
+  format,
+  heading,
+  link,
+  nextHeading,
+  numbers,
+  quote,
+  rule,
+  tasks,
+  wrap,
+} from "./commands.js";
+import { inCode } from "./markdown.js";
+import { FORMATTED, toMarkdown } from "./paste.js";
 import { IMAGE, finders, imageMarkdown, isPicture, openImageEditor, readImage, removeImage } from "./image.js";
 import { openMenu } from "./menu.js";
 import { COLUMNS, GridWidget, gridAt, gridBlocks, gridImages, groupImages, setColumns, ungroup } from "./grid.js";
@@ -17,233 +34,9 @@ import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 // No syntax highlighting: @codemirror/lang-markdown pulls in the HTML, CSS and JS
 // grammars (170 KB gz, over the 120 KB budget), and the preview covers the need.
 
-const wrap =
-  (before, after = before) =>
-  (view) => {
-    const changes = view.state.changeByRange((r) => {
-      const text = view.state.sliceDoc(r.from, r.to);
-      return {
-        changes: { from: r.from, to: r.to, insert: before + text + after },
-        range: EditorSelection.range(r.from + before.length, r.from + before.length + text.length),
-      };
-    });
-    view.dispatch(view.state.update(changes, { scrollIntoView: true, userEvent: "input" }));
-    view.focus();
-    return true;
-  };
-
-// Surrounds the selection with marks, or takes them off when it is already surrounded (so the
-// same shortcut turns bold on and off). A single `*` next to another `*` is part of bold.
-const format =
-  (m, a = m) =>
-  (view) => {
-    const doc = view.state.doc;
-    const at = (from, len) => doc.sliceString(Math.max(0, from), Math.max(0, from) + len);
-    const edge = (from, mark) => mark.length > 1 || at(from, 1) !== mark;
-    const changes = view.state.changeByRange((r) => {
-      const text = doc.sliceString(r.from, r.to);
-      if (
-        r.from >= m.length &&
-        at(r.from - m.length, m.length) === m &&
-        at(r.to, a.length) === a &&
-        edge(r.from - m.length - 1, m) &&
-        edge(r.to + a.length, a)
-      ) {
-        return {
-          changes: [
-            { from: r.from - m.length, to: r.from },
-            { from: r.to, to: r.to + a.length },
-          ],
-          range: EditorSelection.range(r.from - m.length, r.to - m.length),
-        };
-      }
-      if (
-        text.length >= m.length + a.length &&
-        text.startsWith(m) &&
-        text.endsWith(a) &&
-        (m.length > 1 || (text[1] !== m && text[text.length - 2] !== a))
-      ) {
-        const inner = text.slice(m.length, text.length - a.length);
-        return {
-          changes: { from: r.from, to: r.to, insert: inner },
-          range: EditorSelection.range(r.from, r.from + inner.length),
-        };
-      }
-      return {
-        changes: { from: r.from, to: r.to, insert: m + text + a },
-        range: EditorSelection.range(r.from + m.length, r.from + m.length + text.length),
-      };
-    });
-    view.dispatch(view.state.update(changes, { scrollIntoView: true, userEvent: "input" }));
-    view.focus();
-    return true;
-  };
-
-const LIST = /^(\s*)(?:[-*+]|\d+[.)])\s(?:\[[ xX]\]\s)?/;
-// Gives every selected line a prefix, or takes it off when they all have it. `strip` matches
-// whatever prefix a line has now (its first group is kept), so a bulleted line can become numbered.
-const lineEdit = (test, strip, make) => (view) => {
-  const doc = view.state.doc;
-  const lines = [];
-  for (const r of view.state.selection.ranges) {
-    for (let pos = r.from; pos <= r.to;) {
-      const line = doc.lineAt(pos);
-      if (!lines.some((l) => l.from === line.from)) lines.push(line);
-      pos = line.to + 1;
-    }
-  }
-  const off = lines.every((l) => test.test(l.text));
-  const changes = lines.map((l, i) => {
-    const m = strip.exec(l.text);
-    return { from: l.from, to: l.from + (m ? m[0].length : 0), insert: (m?.[1] ?? "") + (off ? "" : make(i)) };
-  });
-  view.dispatch({ changes, userEvent: "input" });
-  view.focus();
-  return true;
-};
-const bullets = lineEdit(/^\s*[-*+] (?!\[[ xX]\] )/, LIST, () => "- ");
-const numbers = lineEdit(/^\s*\d+[.)] /, LIST, (i) => `${i + 1}. `);
-const tasks = lineEdit(/^\s*[-*+] \[[ xX]\] /, LIST, () => "- [ ] ");
-const quote = lineEdit(/^> ?/, /^()> ?/, () => "> ");
-const heading = (level) => lineEdit(new RegExp(`^#{${level}} `), /^()#{1,6} /, () => `${"#".repeat(level)} `);
-// The heading button: none, then ## ### ####, then none again.
-const nextHeading = (view) => {
-  const level = /^(#{1,6}) /.exec(view.state.doc.lineAt(view.state.selection.main.head).text)?.[1].length ?? 0;
-  return heading(level < 2 ? 2 : level < 4 ? level + 1 : 4)(view);
-};
-
-// Its own lines, fenced: code, a hidden block, display math.
-const fenced = (open, close) => (view) => {
-  const doc = view.state.doc;
-  const changes = view.state.changeByRange((r) => {
-    const text = doc.sliceString(r.from, r.to);
-    const lead = r.from > doc.lineAt(r.from).from ? "\n" : "";
-    const tail = r.to < doc.lineAt(r.to).to ? "\n" : "";
-    const start = r.from + lead.length + open.length + 1;
-    return {
-      changes: { from: r.from, to: r.to, insert: `${lead}${open}\n${text}\n${close}${tail}` },
-      range: EditorSelection.range(start, start + text.length),
-    };
-  });
-  view.dispatch(view.state.update(changes, { scrollIntoView: true, userEvent: "input" }));
-  view.focus();
-  return true;
-};
-const rule = (view) => {
-  const line = view.state.doc.lineAt(view.state.selection.main.to);
-  view.dispatch({
-    changes: { from: line.to, insert: "\n\n---\n" },
-    selection: { anchor: line.to + 6 },
-    userEvent: "input",
-  });
-  view.focus();
-  return true;
-};
-// `[^n]` where the cursor is, and its definition at the end, where the cursor goes.
-const footnote = (view) => {
-  const doc = view.state.doc;
-  const n = (doc.toString().match(/^\[\^\d+\]:/gm) ?? []).length + 1;
-  const at = view.state.selection.main.to;
-  const mark = `[^${n}]`;
-  const def = `\n\n${mark}: `;
-  view.dispatch({
-    changes: [
-      { from: at, insert: mark },
-      { from: doc.length, insert: def },
-    ],
-    selection: { anchor: doc.length + mark.length + def.length },
-    userEvent: "input",
-  });
-  view.focus();
-  return true;
-};
-// A web address selected becomes the link's target; other text becomes its label.
-const link = (view) => {
-  const r = view.state.selection.main;
-  const text = view.state.sliceDoc(r.from, r.to);
-  const url = /^https?:\/\/\S+$/.test(text.trim());
-  const insert = url ? `[](${text.trim()})` : text ? `[${text}](https://)` : "[](https://)";
-  const head = url || !text ? r.from + 1 : r.from + text.length + 3;
-  view.dispatch({
-    changes: { from: r.from, to: r.to, insert },
-    selection: url || !text ? { anchor: head } : { anchor: head, head: head + 8 },
-    userEvent: "input",
-  });
-  view.focus();
-  return true;
-};
-// Enter at the end of a list item or quote line starts the next one; on an empty one it ends the list.
-const NEXT = /^(\s*)(?:(?:([-*+])|(\d+)([.)]))\s(?:(\[[ xX]\])\s)?|(>\s?))/;
-const continueList = (view) => {
-  const { state } = view;
-  const r = state.selection.main;
-  const line = state.doc.lineAt(r.from);
-  const m = NEXT.exec(line.text);
-  if (!r.empty || r.from !== line.to || !m) return false;
-  // Inside a code fence a dash is just text.
-  if (((state.sliceDoc(0, line.from).match(/^\s*(```|~~~)/gm) ?? []).length & 1) === 1) return false;
-  if (line.text.length === m[0].length) {
-    view.dispatch({ changes: { from: line.from, to: line.to }, selection: { anchor: line.from }, userEvent: "delete" });
-    return true;
-  }
-  const mark = m[6] ? "> " : `${m[2] ?? `${+m[3] + 1}${m[4]}`} ${m[5] ? "[ ] " : ""}`;
-  view.dispatch({
-    changes: { from: r.from, insert: `\n${m[1]}${mark}` },
-    selection: { anchor: r.from + 1 + m[1].length + mark.length },
-    userEvent: "input",
-  });
-  return true;
-};
-
-// Formatted text pasted from a web page or a document becomes Markdown. Only the common
-// formatting survives; anything else is its text.
-function htmlToMarkdown(html) {
-  const doc = new DOMParser().parseFromString(previewPolicy.createHTML(html), "text/html");
-  const kids = (n, ctx) => [...n.childNodes].map((c) => node(c, ctx)).join("");
-  const around = (n, mark, ctx) => {
-    const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(kids(n, ctx));
-    return m[2] ? `${m[1]}${mark}${m[2]}${mark}${m[3]}` : m[0];
-  };
-  const node = (n, ctx = {}) => {
-    if (n.nodeType === 3) return ctx.pre ? n.textContent : n.textContent.replace(/\s+/g, " ");
-    if (n.nodeType !== 1) return "";
-    const t = n.localName;
-    if (/^(script|style|meta|head|title|svg|img)$/.test(t)) return "";
-    if (t === "b" || t === "strong") return around(n, "**", ctx);
-    if (t === "i" || t === "em") return around(n, "*", ctx);
-    if (t === "s" || t === "del" || t === "strike") return around(n, "~~", ctx);
-    if (t === "code") return around(n, "`", ctx);
-    if (t === "br") return "\n";
-    if (t === "a") {
-      const href = n.getAttribute("href") ?? "";
-      const label = kids(n, ctx).trim();
-      return /^(https?:|mailto:)/i.test(href) && label ? `[${label}](${href})` : label;
-    }
-    if (/^h[1-6]$/.test(t)) return `\n\n${"#".repeat(Math.max(2, +t[1]))} ${kids(n, ctx).trim()}\n\n`;
-    if (t === "pre") return `\n\n\`\`\`\n${n.textContent.replace(/\n$/, "")}\n\`\`\`\n\n`;
-    if (t === "blockquote") {
-      const quoted = kids(n, ctx)
-        .trim()
-        .split("\n")
-        .map((l) => `> ${l}`);
-      return `\n\n${quoted.join("\n")}\n\n`;
-    }
-    if (t === "ul" || t === "ol") {
-      const items = [...n.children].filter((c) => c.localName === "li");
-      const body = items.map(
-        (li, i) => `${t === "ol" ? `${i + 1}.` : "-"} ${kids(li, ctx).trim().replace(/\n+/g, " ")}`,
-      );
-      return `\n\n${body.join("\n")}\n\n`;
-    }
-    if (t === "p" || t === "div" || t === "tr") return `\n\n${kids(n, ctx)}\n\n`;
-    return kids(n, ctx);
-  };
-  return kids(doc.body, {})
-    .replace(/[ \t]+\n/g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
-const FORMATTED = /<(b|strong|i|em|a|h[1-6]|ul|ol|li|blockquote|pre|code|s|del)[\s>]/i;
+// Formatted HTML from the clipboard as Markdown.
+const htmlToMarkdown = (html) =>
+  toMarkdown(new DOMParser().parseFromString(previewPolicy.createHTML(html), "text/html").body);
 
 // The shortcut label: ⌘ on a Mac, Ctrl elsewhere.
 const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
@@ -278,16 +71,16 @@ const INSERT = [
   ["list-checks", tr("Task list"), tasks],
   ["table", tr("Table"), "table"],
   ["image", tr("Picture grid"), imageGrid],
-  ["code-xml", tr("Code block"), fenced("```", "```")],
+  ["code-xml", tr("Code block"), fenced("```")],
   ["underline", tr("Underline"), format("++"), "Mod-u"],
   ["strikethrough", tr("Strikethrough"), format("~~"), "Mod-Shift-x"],
   ["palette", tr("Colour"), "palette"],
   ["minus", tr("Horizontal rule"), rule],
   ["asterisk", tr("Footnote"), footnote],
-  ["eye-off", tr("Collapsed spoiler"), fenced("```spoiler", "```")],
-  ["lock", tr("Hidden until someone replies"), fenced("```hide", "```")],
+  ["eye-off", tr("Collapsed spoiler"), fenced("```spoiler")],
+  ["lock", tr("Hidden until someone replies"), fenced("```hide")],
   ["sigma", tr("Math"), format("$"), "", "math"],
-  ["sigma", tr("Math block"), fenced("$$", "$$"), "", "math"],
+  ["sigma", tr("Math block"), fenced("$$"), "", "math"],
 ];
 
 // A button with an icon from the page's sprite.
@@ -1046,7 +839,7 @@ const openColorMenu = (view, anchor) =>
       b.style.background = hex;
       b.addEventListener("click", () => {
         close();
-        wrap("[", `]{${name}}`)(view);
+        format("[", `]{${name}}`)(view);
       });
       pop.append(b);
     }
@@ -1671,31 +1464,41 @@ export function mount(textarea, opts = {}) {
         EditorView.domEventHandlers({
           paste: (e, v) => {
             const data = e.clipboardData;
-            if (!data || insertFiles(data.files)) return !!data;
+            if (!data) return false;
             const r = v.state.selection.main;
             const plain = data.getData("text/plain").trim();
-            // A web address pasted over selected text makes it a link.
-            if (r.from !== r.to && /^https?:\/\/\S+$/.test(plain)) {
+            const html = data.getData("text/html");
+            const words = plain && html ? htmlToMarkdown(html) : "";
+            // A spreadsheet or a word processor puts a picture of the copied text beside it: the text counts.
+            if (!words && insertFiles(data.files)) return true;
+            const put = (from, to, insert) => {
               e.preventDefault();
-              const label = v.state.sliceDoc(r.from, r.to);
               v.dispatch({
-                changes: { from: r.from, to: r.to, insert: `[${label}](${plain})` },
+                changes: { from, to, insert },
+                selection: { anchor: from + insert.length },
                 userEvent: "input.paste",
+                scrollIntoView: true,
               });
               return true;
-            }
-            // Formatted text becomes Markdown, except in a code fence or the raw view.
-            const html = data.getData("text/html");
-            if (!rawMode && html && FORMATTED.test(html)) {
-              const fenced = ((v.state.sliceDoc(0, r.from).match(/^\s*```/gm) ?? []).length & 1) === 1;
-              const md = fenced ? "" : htmlToMarkdown(html);
-              if (md) {
-                e.preventDefault();
-                v.dispatch({ ...v.state.replaceSelection(md), userEvent: "input.paste", scrollIntoView: true });
-                return true;
+            };
+            const first = v.state.doc.lineAt(r.from);
+            const last = v.state.doc.lineAt(r.to);
+            // In code everything is just text.
+            if (inCode(v.state.sliceDoc(0, r.from), v.state.sliceDoc(r.to, last.to))) return false;
+            if (/^https?:\/\/\S+$/.test(plain)) {
+              // In a link, or over an address, it becomes the address; over other text, a link of it.
+              const text = v.state.sliceDoc(first.from, last.to);
+              const target = urlPasteRange(text, r.from - first.from, r.to - first.from);
+              if (target) return put(first.from + target.from, first.from + target.to, plain);
+              const label = v.state.sliceDoc(r.from, r.to);
+              const word = label.trim();
+              if (word && !/\n\s*\n/.test(word)) {
+                const from = r.from + label.indexOf(word);
+                return put(from, from + word.length, `[${word}](${plain})`);
               }
             }
-            return false;
+            // Formatted text becomes Markdown, except in the raw view.
+            return !rawMode && words && FORMATTED.test(html) ? put(r.from, r.to, words) : false;
           },
           dragover: (e) => {
             if (!movingImage) return false;
@@ -2331,7 +2134,7 @@ export function mount(textarea, opts = {}) {
           { label: tr("Bulleted list"), icon: "list", keys: kb("Mod-Shift-8"), run: () => bullets(view) },
           { label: tr("Numbered list"), icon: "list-ordered", keys: kb("Mod-Shift-7"), run: () => numbers(view) },
           { label: tr("Task list"), icon: "list-checks", run: () => tasks(view) },
-          { label: tr("Code block"), icon: "code-xml", run: () => fenced("```", "```")(view) },
+          { label: tr("Code block"), icon: "code-xml", run: () => fenced("```")(view) },
         ],
       },
       {
