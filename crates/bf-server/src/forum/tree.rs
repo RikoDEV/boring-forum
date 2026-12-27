@@ -151,6 +151,22 @@ impl Tree {
         self.nodes.iter().find(|n| n.id == id)
     }
 
+    /// The forums whose topics `id`'s row in a list stands for: itself and every forum below it, as far
+    /// as the actor may READ them.
+    pub(crate) fn covered(&self, actor: &Actor, id: i64) -> Vec<&Node> {
+        let mut found: Vec<&Node> = self.node(id).into_iter().collect();
+        let mut at = 0;
+        while let Some(parent) = found.get(at).map(|n| n.id) {
+            // The tree has no cycles, but a stored one must not hang a page.
+            let below = self.nodes.iter().filter(|n| n.parent_id == Some(parent));
+            let new: Vec<&Node> = below.filter(|n| !found.iter().any(|f| f.id == n.id)).collect();
+            found.extend(new);
+            at += 1;
+        }
+        found.retain(|n| self.perms(actor, n.id).has(Perms::READ));
+        found
+    }
+
     pub(crate) fn readable(&self, actor: &Actor) -> Vec<i64> {
         self.nodes.iter().filter(|n| self.perms(actor, n.id).has(Perms::READ)).map(|n| n.id).collect()
     }
@@ -255,6 +271,20 @@ mod tree_tests {
         t.nodes[0].inherit_perms = true;
         assert!(t.perms(&member(&[]), 2).has(Perms::CREATE));
         assert_eq!(t.grants_of(1).len(), 1);
+    }
+
+    #[test]
+    fn a_row_covers_the_readable_forums_below_it() {
+        let ids = |t: &Tree, id| t.covered(&member(&[]), id).iter().map(|n| n.id).collect::<Vec<_>>();
+        let mut t = tree(Perms::VIEW.union(Perms::READ));
+        t.nodes.extend([node(3, Some(2)), node(4, Some(3)), node(5, Some(2))]);
+        for n in &mut t.nodes[2..4] {
+            n.inherit_perms = true;
+        }
+        // Forum 5 has no grants: its topics must not show through its parent.
+        assert_eq!(ids(&t, 2), [2, 3, 4]);
+        assert_eq!(ids(&t, 4), [4]);
+        assert!(ids(&t, 5).is_empty());
     }
 
     #[test]

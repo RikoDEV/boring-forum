@@ -25,6 +25,7 @@ use bf_db::forum::topics::TopicRow;
 use bf_db::forum::{nodes, topics};
 use bf_web::pages::{CategoryBlock, ForumCard, ForumPage, HomePage, TopicComposer, TopicLine, render};
 use serde::Deserialize;
+use std::collections::{HashMap, HashSet};
 
 pub fn cached_pages() -> Router<AppState> {
     Router::new().route("/", get(home)).route("/c/{seg}", get(forum_by_slug)).route("/c/{seg}/{id}", get(forum))
@@ -62,8 +63,20 @@ pub(crate) fn topic_line(t: &TopicRow) -> TopicLine {
     }
 }
 
-fn forum_card(tree: &Tree, actor: &Actor, n: &Node, t: &bf_core::i18n::T) -> ForumCard {
+/// A forum's row. Its count, latest topic and unread mark take in the forums below it: a forum
+/// that only holds subforums would look empty otherwise.
+fn forum_card(
+    tree: &Tree,
+    actor: &Actor,
+    n: &Node,
+    t: &bf_core::i18n::T,
+    last_topics: &LastTopics,
+    unread: &HashSet<i64>,
+) -> ForumCard {
     let (title, description_html) = crate::forum::translations::node_text(t, n);
+    // VIEW shows the forum exists; its topics are for those who may READ.
+    let covered = tree.covered(actor, n.id);
+    let below: i32 = covered.iter().filter(|c| c.id != n.id).map(|c| c.post_count).sum();
     ForumCard {
         id: n.id,
         icon: n.icon.clone(),
@@ -73,28 +86,31 @@ fn forum_card(tree: &Tree, actor: &Actor, n: &Node, t: &bf_core::i18n::T) -> For
         title,
         description_html,
         topic_count: n.topic_count,
-        post_count: n.post_count,
+        post_count: n.post_count + below,
         children: tree
             .nodes
             .iter()
             .filter(|c| c.parent_id == Some(n.id) && tree.perms(actor, c.id).has(Perms::VIEW))
             .map(|c| (forum_path(c.id, &c.slug), tree.title(t, c)))
             .collect(),
-        last: None,
-        unread: false,
+        last: covered.iter().filter_map(|c| last_topics.get(&c.id)).max_by_key(|(at, _)| *at).map(|(_, l)| l.clone()),
+        unread: covered.iter().any(|c| unread.contains(&c.id)),
     }
 }
 
+/// Each forum's latest topic: when it was posted in (seconds), and (url, title, poster, when).
+type LastTopics = HashMap<i64, (i64, (String, String, String, bf_web::ago::Ago))>;
+
 /// `node|item|slug|poster|epoch|title`; the title comes last because it may contain `|`.
-fn parse_last_topics(rows: &[String]) -> std::collections::HashMap<i64, (String, String, String, bf_web::ago::Ago)> {
+fn parse_last_topics(rows: &[String]) -> LastTopics {
     rows.iter()
         .filter_map(|row| {
             let mut f = row.splitn(6, '|');
             let (node, item, slug) = (f.next()?.parse().ok()?, f.next()?.parse().ok()?, f.next()?);
-            let (poster, at, title) = (f.next()?, f.next()?.parse().ok()?, f.next()?);
-            let at = bf_core::time::Timestamp::from_timestamp(at, 0)?;
+            let (poster, epoch, title) = (f.next()?, f.next()?.parse().ok()?, f.next()?);
+            let at = bf_core::time::Timestamp::from_timestamp(epoch, 0)?;
             let poster = if poster.is_empty() { "deleted" } else { poster };
-            Some((node, (topic_path(item, slug), title.to_owned(), poster.to_owned(), ago(at))))
+            Some((node, (epoch, (topic_path(item, slug), title.to_owned(), poster.to_owned(), ago(at)))))
         })
         .collect()
 }
@@ -120,19 +136,14 @@ async fn home(State(state): State<AppState>, v: Viewer, headers: HeaderMap) -> R
     let uid = v.user.as_ref().map(|u| u.id);
     let readable = tree.readable(&v.actor);
     let latest = topics::latest_topics(pool, &readable, uid.map(bf_core::ids::UserId::get), false, 20).await.db()?;
-    let unread_forums: std::collections::HashSet<i64> = match uid {
+    let unread_forums: HashSet<i64> = match uid {
         Some(u) => topics::unread_nodes(pool, &readable, u.get()).await.db()?.into_iter().collect(),
-        None => std::collections::HashSet::new(),
+        None => HashSet::new(),
     };
     let visible = |n: &&Node| tree.perms(&v.actor, n.id).has(Perms::VIEW);
     let st = bf_db::admin::maintenance::index_stats(pool).await.db()?;
     let last_topics = parse_last_topics(&st.last_topics);
-    let card = |n: &Node| ForumCard {
-        // VIEW shows the forum exists; its topics are for those who may READ.
-        last: last_topics.get(&n.id).cloned().filter(|_| tree.perms(&v.actor, n.id).has(Perms::READ)),
-        unread: unread_forums.contains(&n.id),
-        ..forum_card(&tree, &v.actor, n, &v.t())
-    };
+    let card = |n: &Node| forum_card(&tree, &v.actor, n, &v.t(), &last_topics, &unread_forums);
     // Top-level nodes in order: a category is a headed box of its forums; a forum that sits at the
     // top level (moved out of its category) is a forum box of its own, and neighbours share one.
     let mut categories: Vec<CategoryBlock> = Vec::new();
@@ -373,7 +384,7 @@ async fn forum(
     let sub_last = if tree.nodes.iter().any(|c| c.parent_id == Some(id)) {
         parse_last_topics(&bf_db::admin::maintenance::index_stats(pool).await.db()?.last_topics)
     } else {
-        std::collections::HashMap::default()
+        LastTopics::default()
     };
     // A forum can ask for a trust level; below it the button stays, disabled, and says why.
     // Only a forum takes topics: not a category's or an archive's page.
@@ -429,11 +440,7 @@ async fn forum(
             .nodes
             .iter()
             .filter(|c| c.parent_id == Some(id) && tree.perms(&v.actor, c.id).has(Perms::VIEW))
-            .map(|c| ForumCard {
-                // VIEW shows the subforum exists; its topics are for those who may READ.
-                last: sub_last.get(&c.id).cloned().filter(|_| tree.perms(&v.actor, c.id).has(Perms::READ)),
-                ..forum_card(&tree, &v.actor, c, &v.t())
-            })
+            .map(|c| forum_card(&tree, &v.actor, c, &v.t(), &sub_last, &HashSet::new()))
             .collect(),
         topics: topics
             .iter()
