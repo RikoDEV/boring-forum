@@ -8,7 +8,8 @@ const forum = useForum();
 let s: Seed, alice: Client, bob: Client, guest: Client;
 
 // The schemes' stylesheet is inline in every page; its policy must name it, or the browser drops it.
-const inline = (html: string) => html.match(/<style>(:root\{--bf-color[\s\S]*?)<\/style>/)?.[1];
+// It opens with a bare `:root` rule only when the site's default differs from the built-in colours.
+const inline = (html: string) => html.match(/<style>(:root(?:\{--bf-color|\[data-scheme=)[\s\S]*?)<\/style>/)?.[1];
 const sheet = async (c: Client) => {
   const page = await c.get("/");
   const css = inline(page.text)!;
@@ -38,7 +39,9 @@ describe("colour schemes", () => {
 
   it("are one stylesheet inline in every page, with the default applied to everyone", async () => {
     const css = await sheet(guest);
-    expect(css).toContain(":root{--bf-color-bg:light-dark(#f5f6f8,#111419)");
+    // The Standard scheme is the built-in tokens, which the page has already: it is not sent twice.
+    expect((await guest.get("/")).text).toMatch(/@layer tokens\{:root\{[^}]*--bf-color-bg: ?light-dark\(#f5f6f8, ?#111419\)/);
+    expect(css).not.toContain(":root{");
     expect(css).toContain('[data-scheme="forest"]');
     expect(css).toContain("--bf-color-accent-soft:color-mix(");
     expect(inline((await bob.get("/")).text)).toBe(inline((await guest.get("/")).text));
@@ -54,6 +57,7 @@ describe("colour schemes", () => {
       expect((await edit({ ...scheme.light, accent: bad })).status).toBe(422);
     expect((await edit({ ...scheme.light, accent: undefined })).status).toBe(422);
     expect((await edit(scheme.light, "  ")).status).toBe(422);
+    scheme.dark.accent = "#12cdab";
     expect((await edit({ ...scheme.light, accent: "#AB12CD" })).status).toBe(204);
     expect(await sheet(guest)).toContain('[data-scheme="night-owl"]');
     expect(await sheet(guest)).toContain("--bf-color-accent:light-dark(#ab12cd,");
@@ -68,7 +72,7 @@ describe("colour schemes", () => {
     const list = json(await alice.get("/api/v1/admin/color-schemes")).schemes;
     const owl = list.find((x: any) => x.slug === "night-owl");
     expect((await api(alice, "/default", { id: owl.id, light: true, dark: true }, "PUT")).status).toBe(204);
-    expect(await sheet(guest)).toMatch(/^:root\{--bf-color-bg:[^}]*--bf-color-accent:light-dark\(#ab12cd,/);
+    expect(await sheet(guest)).toMatch(/^:root\{--bf-color-accent:light-dark\(#ab12cd,#12cdab\);/);
     expect((await api(alice, "/default", { id: 99999, light: true }, "PUT")).status).toBe(404);
     // The default cannot be deleted; once another is, it can, and members who had it go back to the default.
     expect((await api(alice, `/${owl.id}`, undefined, "DELETE")).status).toBe(422);
@@ -76,10 +80,12 @@ describe("colour schemes", () => {
     // Light and dark mode can have different defaults: one scheme's light palette, another's dark.
     expect((await api(alice, "/default", { id: standard.id, light: true }, "PUT")).status).toBe(204);
     expect((await api(alice, `/${owl.id}`, undefined, "DELETE")).status).toBe(422);
-    expect(await sheet(guest)).toMatch(/^:root\{[^}]*--bf-color-accent:light-dark\(#0b64c0,#[0-9a-f]{6}\)/);
+    expect(await sheet(guest)).toMatch(/^:root\{--bf-color-accent:light-dark\(#0b64c0,#12cdab\);/);
     expect((await api(alice, "/default", { id: standard.id, dark: true }, "PUT")).status).toBe(204);
     expect((await api(alice, `/${owl.id}`, undefined, "DELETE")).status).toBe(204);
     expect((await bob.get("/")).text).not.toMatch(/<html[^>]*data-scheme=/);
-    expect(await sheet(guest)).not.toContain('data-scheme="night-owl"');
+    const back = await sheet(guest);
+    expect(back).not.toContain('data-scheme="night-owl"');
+    expect(back).not.toContain(":root{");
   });
 });
