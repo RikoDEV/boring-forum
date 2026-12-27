@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="themes/default/brand/logo-readme.svg" alt="Boring Forum" width="420">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/banner-dark.svg">
+  <img src="docs/img/banner-light.svg" alt="Boring Forum" width="100%">
+</picture>
 
 **A fast, self-hosted community forum in a single binary.**
 
